@@ -59,6 +59,7 @@
       box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
       background: #ffffff;
       overflow: hidden;
+      isolation: isolate;
     }
     #pdfCanvas {
       display: block;
@@ -66,7 +67,7 @@
       height: 100%;
     }
 
-    /* Lapisan Highlight Kuning (Hanya tampil di Mode Jawaban) */
+    /* Lapisan Highlight Kuning Stabilo Cerah Kontras (Hanya tampil di Mode Jawaban) */
     #highlightLayer {
       position: absolute;
       inset: 0;
@@ -75,15 +76,15 @@
     }
     .hl-rect-saved {
       position: absolute;
-      background-color: rgba(250, 204, 21, 0.44);
+      background-color: #ffff00;
       mix-blend-mode: multiply;
       border-radius: 2px;
     }
     .hl-rect-draft {
       position: absolute;
-      background-color: rgba(253, 224, 71, 0.52);
+      background-color: #ffff00;
       mix-blend-mode: multiply;
-      outline: 1.5px dashed rgba(217, 119, 6, 0.75);
+      outline: 1.5px dashed #d97706;
       border-radius: 2px;
     }
 
@@ -293,7 +294,7 @@
               <span>🔀</span>
               <span>Acak</span>
             </button>
-            <button id="btnHighlightText" onclick="applyHighlightToSelection()" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 text-[10.5px] sm:text-xs font-bold border border-amber-400/50 transition flex items-center gap-0.5 sm:gap-1" title="Blok teks lalu klik untuk memberi stabilo kuning">
+            <button id="btnHighlightText" onpointerdown="captureCurrentSelection()" onclick="applyHighlightToSelection()" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 text-[10.5px] sm:text-xs font-bold border border-amber-400/50 transition flex items-center gap-0.5 sm:gap-1" title="Blok teks lalu klik untuk memberi atau menghapus stabilo kuning">
               <span>🖍️</span>
               <span>Highlight</span>
             </button>
@@ -1330,19 +1331,66 @@ with check (bucket_id = 'kisi-pdf');`;
       return {
         page: getCurrentOrigPage(),
         rects: normRects,
-        text,
-        timestamp: Date.now()
+        text
       };
     }
 
+    function captureCurrentSelection() {
+      if (!activeCourse) return;
+      const extracted = extractSelectionNormalizedRects();
+      if (extracted) {
+        cachedTextSelection = extracted;
+      }
+    }
+
     function setupSelectionTracker() {
-      document.addEventListener('selectionchange', () => {
-        if (!activeCourse) return;
-        const extracted = extractSelectionNormalizedRects();
-        if (extracted) {
-          cachedTextSelection = extracted;
+      document.addEventListener('selectionchange', captureCurrentSelection);
+      document.addEventListener('touchend', () => setTimeout(captureCurrentSelection, 30));
+      document.addEventListener('mouseup', () => setTimeout(captureCurrentSelection, 10));
+    }
+
+    function rectsOverlapRatio(r1, r2) {
+      const xOverlap = Math.max(0, Math.min(r1.x + r1.w, r2.x + r2.w) - Math.max(r1.x, r2.x));
+      const yOverlap = Math.max(0, Math.min(r1.y + r1.h, r2.y + r2.h) - Math.max(r1.y, r2.y));
+      const interArea = xOverlap * yOverlap;
+      if (interArea <= 0) return 0;
+      const area1 = r1.w * r1.h;
+      const area2 = r2.w * r2.h;
+      const minArea = Math.min(area1, area2);
+      return minArea > 0 ? interArea / minArea : 0;
+    }
+
+    function findOverlappingHighlight(page, targetRects) {
+      if (!activeCourse || !Array.isArray(targetRects) || targetRects.length === 0) return null;
+
+      // Cek draf yang belum disimpan terlebih dahulu
+      for (let i = draftHighlights.length - 1; i >= 0; i--) {
+        const item = draftHighlights[i];
+        if (item.page !== page) continue;
+        for (const r1 of targetRects) {
+          for (const r2 of (item.rects || [])) {
+            if (rectsOverlapRatio(r1, r2) >= 0.35) {
+              return { ...item, isDraft: true };
+            }
+          }
         }
-      });
+      }
+
+      // Cek stabilo yang sudah tersimpan di cloud
+      const savedMap = getSavedHighlightsMap(activeCourse);
+      const pageList = Array.isArray(savedMap[String(page)]) ? savedMap[String(page)] : [];
+      for (let i = pageList.length - 1; i >= 0; i--) {
+        const item = pageList[i];
+        for (const r1 of targetRects) {
+          for (const r2 of (item.rects || [])) {
+            if (rectsOverlapRatio(r1, r2) >= 0.35) {
+              return { ...item, page, isDraft: false };
+            }
+          }
+        }
+      }
+
+      return null;
     }
 
     function findHighlightAtPoint(clientX, clientY) {
@@ -1482,7 +1530,7 @@ with check (bucket_id = 'kisi-pdf');`;
       if (!activeCourse) return;
 
       let selectionData = extractSelectionNormalizedRects();
-      if (!selectionData && cachedTextSelection && cachedTextSelection.page === getCurrentOrigPage() && (Date.now() - cachedTextSelection.timestamp) < 2000) {
+      if (!selectionData && cachedTextSelection && cachedTextSelection.page === getCurrentOrigPage()) {
         selectionData = cachedTextSelection;
       }
 
@@ -1499,6 +1547,24 @@ with check (bucket_id = 'kisi-pdf');`;
         return;
       }
 
+      cachedTextSelection = null;
+      try {
+        if (window.getSelection) window.getSelection().removeAllRanges();
+      } catch (e) {}
+
+      // Jika teks yang diblok sudah memiliki highlight, tawarkan hapus agar bersih kembali
+      const existingHl = findOverlappingHighlight(selectionData.page, selectionData.rects);
+      if (existingHl) {
+        if (!isAnswerMode) {
+          isAnswerMode = true;
+          saveActiveSession();
+          updateStudyUI();
+          renderCurrentPage();
+        }
+        openDeleteHighlightModal(existingHl);
+        return;
+      }
+
       const newHighlight = {
         id: `hl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         page: selectionData.page,
@@ -1508,12 +1574,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
       draftHighlights.push(newHighlight);
       redoHighlightStack = [];
-      cachedTextSelection = null;
       saveDraftHighlightsLocally();
-
-      try {
-        if (window.getSelection) window.getSelection().removeAllRanges();
-      } catch (e) {}
 
       // Pastikan langsung berada di Mode Jawaban agar stabilo langsung terlihat
       if (!isAnswerMode) {
@@ -1782,14 +1843,18 @@ with check (bucket_id = 'kisi-pdf');`;
               const rectH = r.h * height;
               const rectY = height - ((r.y + r.h) * height);
 
-              page.drawRectangle({
+              const drawOpts = {
                 x: rectX,
                 y: rectY,
                 width: rectW,
                 height: rectH,
-                color: PDFLib.rgb(0.98, 0.80, 0.08),
-                opacity: 0.38
-              });
+                color: PDFLib.rgb(1, 1, 0),
+                opacity: PDFLib.BlendMode ? 0.95 : 0.45
+              };
+              if (PDFLib.BlendMode && PDFLib.BlendMode.Multiply) {
+                drawOpts.blendMode = PDFLib.BlendMode.Multiply;
+              }
+              page.drawRectangle(drawOpts);
             }
           }
         }
