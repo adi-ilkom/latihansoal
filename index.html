@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KisiFlip Cloud — Latihan Kisi-Kisi PDF</title>
+
+  <!-- PWA & Mobile Native Feel Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KisiFlip Cloud" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- Inline SVG Favicon (Indigo Book Flip Icon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M16 20c0-2.2 1.8-4 4-4h10c3.3 0 6 2.7 6 6v26c0-2.2-1.8-4-4-4H20c-2.2 0-4-1.8-4-4V20z' fill='%23ffffff' fill-opacity='0.95'/%3E%3Cpath d='M48 20c0-2.2-1.8-4-4-4H34c-3.3 0-6 2.7-6 6v26c0-2.2 1.8-4 4-4h12c2.2 0 4-1.8 4-4V20z' fill='%23c7d2fe' fill-opacity='0.95'/%3E%3Ccircle cx='46' cy='46' r='10' fill='%23f59e0b'/%3E%3Cpath d='M43 46l2 2 4-4' stroke='%23ffffff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Supabase JS Client v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- PDF.js v3.11.174 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Animasi Toast */
+    @keyframes toastSlideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 14px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-anim {
+      animation: toastSlideUp 0.2s ease-out forwards;
+    }
+    /* Canvas PDF rapi & tajam */
+    .pdf-canvas-stack canvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 0.5rem;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+      background-color: #ffffff;
+    }
+    /* Scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 0: PANEL KONFIGURASI SUPABASE (MUNCUL JIKA CREDENTIALS BELUM DIISI) -->
+  <!-- ======================================================================= -->
+  <div id="configView" class="hidden flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+      <!-- Header Dark Accent -->
+      <div class="bg-slate-900 text-white px-6 py-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">KisiFlip Cloud</h1>
+            <p class="text-xs text-slate-300">Hubungkan Proyek Supabase Anda</p>
+          </div>
+        </div>
+        <button onclick="openSqlGuideModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 text-xs font-semibold transition">
+          📜 Skrip SQL Setup
+        </button>
+      </div>
+
+      <!-- Form Konfigurasi -->
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs sm:text-sm leading-relaxed">
+          <strong class="font-bold">Tips Sinkron Otomatis Laptop ↔ HP:</strong> Anda bisa uji coba langsung di sini dulu. Setelah jalan mulus, tempelkan <b>Project URL</b> &amp; <b>Anon Key</b> ke bagian paling atas <code class="px-1.5 py-0.5 rounded bg-indigo-100 font-mono text-xs">&lt;script&gt;</code> di file <code class="px-1.5 py-0.5 rounded bg-indigo-100 font-mono text-xs">index.html</code> sebelum diunggah ke GitHub Pages agar semua perangkat langsung login otomatis.
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="cfgUrl" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+            <input id="cfgUrl" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          </div>
+          <div>
+            <label for="cfgKey" class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
+            <textarea id="cfgKey" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"></textarea>
+          </div>
+        </div>
+
+        <div id="cfgErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed"></div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button id="btnTestConnect" onclick="saveAndTestConfig()" class="flex-1 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+            <span>🔗 Hubungkan &amp; Masuk Rak</span>
+          </button>
+          <button id="btnCancelConfig" onclick="cancelConfigView()" class="hidden py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+            Kembali
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 1: RAK MATA KULIAH (CLOUD DASHBOARD)                               -->
+  <!-- ======================================================================= -->
+  <div id="dashboardView" class="hidden flex-1 flex flex-col">
+    <!-- Top Bar Dark Accent -->
+    <header class="bg-slate-900 text-white sticky top-0 z-20 shadow-md">
+      <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-inner shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">KisiFlip Cloud</h1>
+            <p class="text-[11px] sm:text-xs text-slate-400">Rak Kisi-Kisi PDF · Sinkron Laptop &amp; HP</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openAddCourseModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+            <span>+ Tambah Mata Kuliah</span>
+          </button>
+          <button onclick="downloadBackupJSON()" title="Unduh Cadangan Semua Trigger & Progres (.json)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">Backup JSON</span>
+          </button>
+          <button onclick="openConfigFromDashboard()" title="Pengaturan Supabase & SQL" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Konten Utama Rak Mata Kuliah -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+      <!-- Banner Peringatan Koneksi / Supabase Auto-Pause -->
+      <div id="cloudErrorBanner" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 shadow-sm">
+        <div class="flex items-start gap-3">
+          <span class="text-xl shrink-0">⚠️</span>
+          <div class="flex-1 space-y-2">
+            <h3 class="font-bold text-sm sm:text-base">Tidak Dapat Terhubung ke Server Supabase</h3>
+            <p id="cloudErrorDetail" class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+              Koneksi internet mungkin terputus, atau proyek Supabase gratis Anda sedang masuk mode tidur (<b>Auto-Pause</b>) karena tidak dibuka selama lebih dari 7 hari. Data PDF dan catatan trigger Anda tetap aman 100%. Buka dashboard Supabase lalu klik tombol <b>Restore Project</b>, tunggu 1–2 menit, kemudian muat ulang halaman ini.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="fetchCourses()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+                🔄 Coba Muat Ulang
+              </button>
+              <button onclick="openSqlGuideModal()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold transition">
+                📜 Cek Panduan SQL
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Bagian Daftar -->
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Rak Mata Kuliah Anda</h2>
+          <p id="coursesCountSub" class="text-xs text-slate-500">Memuat daftar dari cloud...</p>
+        </div>
+        <button onclick="fetchCourses()" title="Segarkan Data dari Cloud" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+          <span>🔄</span>
+          <span>Segarkan</span>
+        </button>
+      </div>
+
+      <!-- Loading Skeleton -->
+      <div id="coursesLoading" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 animate-pulse space-y-3">
+          <div class="h-5 bg-slate-200 rounded w-2/3"></div>
+          <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+          <div class="h-2 bg-slate-100 rounded w-full"></div>
+          <div class="h-10 bg-slate-200 rounded-xl w-full mt-2"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 animate-pulse space-y-3">
+          <div class="h-5 bg-slate-200 rounded w-1/2"></div>
+          <div class="h-3 bg-slate-100 rounded w-1/3"></div>
+          <div class="h-2 bg-slate-100 rounded w-full"></div>
+          <div class="h-10 bg-slate-200 rounded-xl w-full mt-2"></div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="coursesEmpty" class="hidden bg-white rounded-3xl border border-dashed border-slate-300 p-8 sm:p-12 text-center max-w-lg mx-auto my-6">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl">
+          📚
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Rak Mata Kuliah Masih Kosong</h3>
+        <p class="text-sm text-slate-500 mt-1.5 leading-relaxed">
+          Unggah pasangan <b>PDF Soal (Polos)</b> dan <b>PDF Kunci (Highlight)</b> sekali saja dari laptop. Semua mata kuliah dan catatan trigger akan otomatis muncul di HP Anda.
+        </p>
+        <button onclick="openAddCourseModal()" class="mt-5 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition">
+          + Tambah Mata Kuliah Pertama
+        </button>
+      </div>
+
+      <!-- Grid Kartu Mata Kuliah -->
+      <div id="coursesGrid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 2: LAYAR LATIHAN (MODE FLIP INSTAN)                                -->
+  <!-- ======================================================================= -->
+  <div id="practiceView" class="hidden fixed inset-0 flex flex-col bg-slate-100 z-30">
+    <!-- A. BAR ATAS -->
+    <header class="bg-slate-900 text-white px-2.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-md z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Tombol Kembali ke Rak -->
+        <button onclick="exitPracticeToDashboard()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold flex items-center gap-1 shrink-0 transition">
+          <span>←</span>
+          <span class="hidden sm:inline">Rak</span>
+        </button>
+
+        <!-- Info Matkul & Status -->
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="practiceCourseName" class="text-xs sm:text-sm font-bold text-white truncate max-w-[130px] sm:max-w-[220px]">Mata Kuliah</span>
+            <span id="cloudSyncPill" class="text-[10px] sm:text-[11px] font-medium text-slate-400 whitespace-nowrap shrink-0">☁️ Tersimpan</span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            <span id="practiceProgressText" class="text-[11px] sm:text-xs font-semibold text-slate-300 whitespace-nowrap">Soal 1/100 · Hal. 1</span>
+            <span id="practiceStatusPill" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide uppercase bg-blue-600 text-white">
+              SOAL POLOS
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Kanan Atas: [🔖 N] & [⚙] -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openTriggersModalForActive()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+          <span>🔖</span>
+          <span id="topTriggerCount" class="font-extrabold">0</span>
+        </button>
+
+        <div class="relative">
+          <button id="btnGearMenu" onclick="toggleGearMenu()" title="Menu Latihan" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+
+          <!-- Dropdown Menu Gear -->
+          <div id="gearDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-40">
+            <button id="gearExitReviewBtn" onclick="toggleGearMenu(); exitReviewMode();" class="hidden w-full text-left px-4 py-2.5 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-50 flex items-center gap-2 transition">
+              <span>↩️</span>
+              <span>Kembali ke Semua Soal</span>
+            </button>
+            <button onclick="toggleGearMenu(); confirmReshuffleCourse();" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-2 transition">
+              <span>🔀</span>
+              <div>
+                <div>Acak Ulang Urutan</div>
+                <div class="text-[11px] font-normal text-slate-500">Semua catatan trigger tetap aman</div>
+              </div>
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <div class="px-4 py-2 text-[11px] text-slate-400 leading-relaxed">
+              Shortcut PC: <b>Spasi</b> Flip · <b>←/→</b> Pindah · <b>B</b> Trigger
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sub-bar Mode Ulang Halaman Tersimpan -->
+    <div id="reviewModeBanner" class="hidden bg-amber-100 border-b border-amber-300 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 text-amber-950 text-xs">
+      <div class="font-bold flex items-center gap-1.5">
+        <span>🔁</span>
+        <span id="reviewModeLabel">Mode Ulang Halaman Tersimpan</span>
+      </div>
+      <button onclick="exitReviewMode()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition shrink-0">
+        Kembali ke Semua Soal
+      </button>
+    </div>
+
+    <!-- B. AREA TENGAH (VIEWPORT PDF DENGAN DUAL STACKED CANVASES) -->
+    <main class="relative flex-1 overflow-hidden flex flex-col bg-slate-200/70">
+      <!-- Kontrol Zoom Mengambang -->
+      <div class="absolute top-3 right-3 z-10 flex items-center gap-0.5 bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-1 shadow-md">
+        <button onclick="changeZoom(-0.2)" title="Perkecil" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base flex items-center justify-center transition">−</button>
+        <button onclick="resetZoom()" id="zoomLabel" title="Reset ke 100%" class="px-2 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center transition min-w-[46px]">100%</button>
+        <button onclick="changeZoom(0.2)" title="Perbesar" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base flex items-center justify-center transition">+</button>
+      </div>
+
+      <!-- Overlay Loading PDF Awal / Halaman -->
+      <div id="practiceLoadingOverlay" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-100/90 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 px-6 py-5 max-w-xs w-full text-center space-y-3">
+          <svg class="w-8 h-8 animate-spin text-indigo-600 mx-auto" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <div>
+            <p id="practiceLoadingTitle" class="text-sm font-bold text-slate-900">Memuat PDF dari Cloud...</p>
+            <p id="practiceLoadingSub" class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Viewport Scrollable untuk 2 Canvas Bertumpuk -->
+      <div id="pdfViewport" class="flex-1 overflow-auto p-3 sm:p-5 flex justify-center items-start cursor-pointer select-none">
+        <div id="canvasStack" class="pdf-canvas-stack relative inline-block">
+          <!-- Canvas 1: Soal Polos -->
+          <canvas id="canvasPolos"></canvas>
+          <!-- Canvas 2: Kunci Jawaban (Pre-rendered di belakang layar agar Flip INSTAN!) -->
+          <canvas id="canvasKunci" class="hidden"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- C. BANNER KATA TRIGGER (ATURAN KETAT ANTI-BOCOR: HANYA MUNCUL SAAT MODE KUNCI!) -->
+    <div id="triggerBanner" class="hidden bg-amber-50 border-t-2 border-amber-300 px-3 sm:px-4 py-2.5 shrink-0 shadow-inner">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+        <button onclick="openTriggerDrawer()" class="flex-1 text-left flex items-start gap-2 min-w-0 group">
+          <span class="text-base shrink-0 mt-0.5">💡</span>
+          <div class="text-xs sm:text-sm text-amber-950 leading-snug break-words">
+            <span class="font-extrabold text-amber-900">Trigger:</span>
+            <span id="triggerBannerText" class="ml-1 font-medium"></span>
+          </div>
+        </button>
+        <button onclick="openTriggerDrawer()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold transition">
+          Edit
+        </button>
+      </div>
+    </div>
+
+    <!-- D. DRAWER RINGKAS SIMPAN / EDIT KATA TRIGGER -->
+    <div id="triggerDrawer" class="hidden bg-white border-t-2 border-amber-400 px-3 sm:px-4 py-3.5 shrink-0 shadow-2xl z-20">
+      <div class="max-w-3xl mx-auto space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="triggerDrawerTitle" class="text-xs sm:text-sm font-bold text-slate-900">🔖 Simpan Halaman &amp; Kata Trigger</span>
+          <button id="btnRemoveTriggerInDrawer" onclick="removeCurrentPageTrigger()" class="text-xs font-bold text-red-600 hover:text-red-700 hover:underline px-2 py-1">
+            Hapus Bookmark
+          </button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="triggerDrawerInput" type="text" placeholder="Ketik kata trigger pengingat (hanya muncul saat Kunci dibuka)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="saveCurrentPageTrigger()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-sm transition">
+              Simpan
+            </button>
+            <button onclick="closeTriggerDrawer()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+              Tutup
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- E. BAR NAVIGASI BAWAH (RAMAH JEMPOL HP & KEYBOARD PC) -->
+    <footer class="bg-white border-t border-slate-200 px-3 sm:px-4 py-2.5 shrink-0 z-20">
+      <div class="max-w-2xl mx-auto grid grid-cols-12 gap-2 items-center">
+        <!-- [←] Sebelumnya -->
+        <button id="btnPrev" onclick="prevQuestion()" title="Soal Sebelumnya (Panah Kiri)" class="col-span-2 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-800 flex items-center justify-center transition active:scale-95">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <!-- [👁️ Lihat Kunci] / [📄 Lihat Soal] -->
+        <button id="btnFlip" onclick="toggleFlip()" title="Flip Soal / Kunci (Spasi atau Ketuk PDF)" class="col-span-6 h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 transition active:scale-[0.98]">
+          <span id="btnFlipIcon">👁️</span>
+          <span id="btnFlipText">Lihat Kunci</span>
+        </button>
+
+        <!-- [🔖] Bookmark / Kata Trigger -->
+        <button id="btnBookmark" onclick="handleBookmarkButton()" title="Simpan Halaman & Kata Trigger (Tombol B)" class="col-span-2 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xl transition active:scale-95 border border-transparent">
+          🔖
+        </button>
+
+        <!-- [→] Berikutnya -->
+        <button id="btnNext" onclick="nextQuestion()" title="Soal Berikutnya (Panah Kanan)" class="col-span-2 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center transition active:scale-95">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: TAMBAH MATA KULIAH (UPLOAD PASANGAN PDF KE CLOUD)              -->
+  <!-- ======================================================================= -->
+  <div id="addCourseModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white w-full max-w-xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">+ Tambah Mata Kuliah</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Unggah pasangan PDF Soal &amp; Kunci ke Cloud</p>
+        </div>
+        <button id="btnCloseAddModal" onclick="closeAddCourseModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Nama Mata Kuliah -->
+        <div>
+          <label for="addCourseName" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Mata Kuliah</label>
+          <input id="addCourseName" type="text" placeholder="Contoh: Pendidikan Pancasila" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+        </div>
+
+        <!-- 2 File Inputs Berpasangan -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- PDF Soal Polos -->
+          <label class="block rounded-2xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 p-4 text-center cursor-pointer transition">
+            <input type="file" id="addFilePolos" accept="application/pdf" class="hidden" onchange="onSelectAddFile('polos', event)" />
+            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg">📄</div>
+            <div class="text-xs font-bold text-slate-800">1. PDF Soal (Polos)</div>
+            <div id="addPolosStatus" class="text-[11px] text-slate-500 mt-1 break-all">Pilih file PDF...</div>
+          </label>
+
+          <!-- PDF Kunci Highlight -->
+          <label class="block rounded-2xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 p-4 text-center cursor-pointer transition">
+            <input type="file" id="addFileKunci" accept="application/pdf" class="hidden" onchange="onSelectAddFile('kunci', event)" />
+            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">✅</div>
+            <div class="text-xs font-bold text-slate-800">2. PDF Kunci (Highlight)</div>
+            <div id="addKunciStatus" class="text-[11px] text-slate-500 mt-1 break-all">Pilih file PDF...</div>
+          </label>
+        </div>
+
+        <!-- Status Deteksi Otomatis Halaman -->
+        <div id="addDetectBanner" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-semibold flex items-center gap-2">
+          <span>✨</span>
+          <span id="addDetectText">Terdeteksi: 0 halaman (Siap)</span>
+        </div>
+
+        <!-- Peringatan Ukuran > 48 MB -->
+        <div id="addSizeWarning" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs leading-relaxed"></div>
+
+        <!-- Peringatan Jumlah Halaman Berbeda -->
+        <div id="addMismatchWarning" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs leading-relaxed"></div>
+
+        <!-- Progress Upload -->
+        <div id="addUploadProgressBox" class="hidden p-4 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
+            <span id="addUploadStatusText">Menyiapkan unggahan...</span>
+            <span id="addUploadPercent">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-indigo-200 overflow-hidden">
+            <div id="addUploadBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+        <button id="btnCancelAddCourse" onclick="closeAddCourseModal()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition">
+          Batal
+        </button>
+        <button id="btnSubmitAddCourse" onclick="submitAddCourse()" disabled class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:pointer-events-none text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition">
+          🔀 Acak &amp; Simpan ke Cloud
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: DAFTAR HALAMAN TERSIMPAN & KATA TRIGGER                        -->
+  <!-- ======================================================================= -->
+  <div id="triggersModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white w-full max-w-2xl max-h-[88vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <span>🔖 Daftar Halaman Tersimpan</span>
+          </h3>
+          <p id="triggersModalSub" class="text-xs text-slate-300 truncate mt-0.5"></p>
+        </div>
+        <button onclick="closeTriggersModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Filter Pencarian -->
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 shrink-0">
+        <input id="triggersSearchInput" type="text" oninput="renderTriggersModalList()" placeholder="Cari nomor halaman atau kata trigger..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      </div>
+
+      <!-- Form Tambah Manual (Collapsible) -->
+      <div id="manualTriggerForm" class="hidden px-5 py-3.5 bg-amber-50 border-b border-amber-200 shrink-0">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="manualPageNum" type="number" min="1" placeholder="No. Hal" class="w-full sm:w-28 px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="manualTriggerText" type="text" placeholder="Kata trigger (opsional)..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <div class="flex gap-2">
+            <button onclick="submitManualTrigger()" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition">Simpan</button>
+            <button onclick="toggleManualTriggerForm(false)" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-semibold transition">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Item -->
+      <div id="triggersListContainer" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+
+      <!-- Footer 3 Aksi Utama -->
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button id="btnStartReviewSaved" onclick="startReviewFromModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-bold shadow-sm transition">
+          🔁 Ulangi Halaman Tersimpan (0)
+        </button>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button onclick="toggleManualTriggerForm(true)" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            + Tambah Manual
+          </button>
+          <button onclick="copyAllTriggersInModal()" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
+            📋 Salin Semua Catatan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: EDIT TRIGGER DARI DAFTAR                                       -->
+  <!-- ======================================================================= -->
+  <div id="editTriggerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
+      <h4 id="editTriggerModalTitle" class="text-base font-bold text-slate-900">Edit Kata Trigger</h4>
+      <input id="editTriggerModalInput" type="text" placeholder="Ketik kata trigger pengingat..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeEditTriggerModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Batal</button>
+        <button onclick="saveEditTriggerModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: SELESAI SESI                                                   -->
+  <!-- ======================================================================= -->
+  <div id="finishModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-6 text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">🎉</div>
+      <div>
+        <h3 id="finishModalTitle" class="text-xl font-extrabold text-slate-900">Sesi Selesai!</h3>
+        <p id="finishModalDesc" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+      <div class="space-y-2.5 pt-1">
+        <button id="btnFinishReview" onclick="closeFinishModal(); startReviewMode(state.activeCourse);" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition">
+          🔁 Ulangi Halaman Tersimpan
+        </button>
+        <button onclick="closeFinishModal(); reshuffleActiveCourse();" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+          🔀 Acak Ulang Semua Soal (Trigger Tetap Aman)
+        </button>
+        <button onclick="closeFinishModal(); exitPracticeToDashboard();" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition">
+          ← Kembali ke Rak Mata Kuliah
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: KONFIRMASI KUSTOM (PENGGANTI confirm())                        -->
+  <!-- ======================================================================= -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
+      <h4 id="confirmTitle" class="text-base font-extrabold text-slate-900">Konfirmasi</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button onclick="resolveConfirmModal(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Batal</button>
+        <button id="confirmActionBtn" onclick="resolveConfirmModal(true)" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 6: PANDUAN & SKRIP SQL SETUP SUPABASE                             -->
+  <!-- ======================================================================= -->
+  <div id="sqlGuideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white w-full max-w-2xl max-h-[88vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">📜 Skrip SQL Setup Supabase (Sekali Jalankan)</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Tempel di menu SQL Editor Supabase lalu klik Run</p>
+        </div>
+        <button onclick="closeSqlGuideModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          Skrip ini otomatis membuat tabel <code class="px-1.5 py-0.5 bg-slate-100 rounded font-mono text-xs">courses</code>, bucket publik <code class="px-1.5 py-0.5 bg-slate-100 rounded font-mono text-xs">kisi-pdf</code>, dan izin akses agar unggah PDF serta sinkronisasi catatan berjalan mulus di laptop &amp; HP:
+        </p>
+        <pre id="sqlScriptBlock" class="p-4 rounded-2xl bg-slate-900 text-emerald-300 text-[11px] sm:text-xs font-mono overflow-x-auto leading-relaxed whitespace-pre">-- 1. Buat tabel courses
+create table if not exists public.courses (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  total_pages integer not null,
+  polos_path text not null,
+  kunci_path text not null,
+  polos_url text not null,
+  kunci_url text not null,
+  shuffle_order jsonb not null default '[]'::jsonb,
+  current_index integer not null default 0,
+  saved_triggers jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 2. Matikan RLS di tabel courses agar laptop & HP langsung sinkron
+alter table public.courses disable row level security;
+
+-- 3. Buat Storage Bucket publik 'kisi-pdf'
+insert into storage.buckets (id, name, public)
+values ('kisi-pdf', 'kisi-pdf', true)
+on conflict (id) do update set public = true;
+
+-- 4. Beri izin baca, unggah, ubah, dan hapus di bucket 'kisi-pdf'
+drop policy if exists "Public Access kisi-pdf" on storage.objects;
+create policy "Public Access kisi-pdf"
+on storage.objects for all
+using (bucket_id = 'kisi-pdf')
+with check (bucket_id = 'kisi-pdf');</pre>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+        <button onclick="copySqlScript()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+          📋 Salin Skrip SQL
+        </button>
+        <button onclick="closeSqlGuideModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- NOTIFIKASI TOAST                                                        -->
+  <!-- ======================================================================= -->
+  <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT UTAMA                                                        -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // KONFIGURASI SUPABASE (TEMPEL SEKALI DI SINI SEBELUM UPLOAD KE GITHUB)
+    // =========================================================================
+    const SUPABASE_URL = 'https://jfdmxhmeqyschdmnwzsb.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_102wyyl_Tj4kJBiUJsFFEQ_Q1BoNVyZ';
+
+    // Nama tabel & bucket sesuai skema Supabase
+    const TABLE_COURSES = 'courses';
+    const STORAGE_BUCKET = 'kisi-pdf';
+    const MAX_FILE_WARN_MB = 48;
+
+    // Fallback localStorage untuk konfigurasi saat uji coba sebelum edit index.html
+    const LS_URL_KEY = 'kisiflip_supabase_url';
+    const LS_KEY_KEY = 'kisiflip_supabase_anon_key';
+
+    // Konfigurasi Worker PDF.js v3.11.174
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // Client Supabase aktif
+    let supabaseClient = null;
+
+    // State Global Aplikasi
+    const state = {
+      courses: [],
+      activeCourse: null,
+
+      // Objek PDF.js untuk mata kuliah yang sedang dibuka
+      pdfPolos: null,
+      pdfKunci: null,
+      loadedCourseId: null,
+
+      // Mode Latihan
+      isPracticeOpen: false,
+      isShowingKunci: false,
+      isReviewMode: false,
+      reviewOrder: [],
+      reviewIndex: 0,
+
+      // Zoom & Render PDF.js (Anti-Race Condition & Pre-render Instan)
+      zoomScale: 1.0,
+      renderToken: 0,
+      renderTaskPolos: null,
+      renderTaskKunci: null,
+      polosReadyPage: null,
+      kunciReadyPage: null,
+
+      // Debounce Auto-Save current_index ke Supabase
+      saveIndexTimer: null,
+      pendingSaveCourseId: null,
+      pendingSaveIndex: null,
+
+      // Modal Tambah Mata Kuliah
+      addPolosFile: null,
+      addKunciFile: null,
+      addPolosPages: 0,
+      addKunciPages: 0,
+      isUploadingCourse: false,
+
+      // Modal Triggers (bisa dibuka dari Dashboard maupun Layar Latihan)
+      modalTargetCourseId: null,
+      editingTriggerPage: null,
+
+      // Modal Konfirmasi
+      confirmCallback: null,
+    };
+
+    // =========================================================================
+    // UTILITAS UMUM (ESCAPE HTML, CLIPBOARD, TOAST, FISHER-YATES)
+    // =========================================================================
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Berhasil disalin ke clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast(successMsg);
+        } else {
+          showToast('Gagal menyalin otomatis. Coba salin manual.', 'error');
+        }
+      } catch (e) {
+        showToast('Gagal menyalin ke clipboard.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const styleMap = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+      };
+      const cls = styleMap[type] || styleMap.info;
+      container.innerHTML = `
+        <div class="toast-anim px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-semibold max-w-[90vw] text-center ${cls}">
+          ${escapeHTML(message)}
+        </div>
+      `;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        container.innerHTML = '';
+      }, 2800);
+    }
+
+    // Pengacakan murni tanpa bias (Fisher-Yates Shuffle)
+    function fisherYatesShuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function generateShuffledOrder(totalPages) {
+      const arr = [];
+      for (let i = 1; i <= totalPages; i++) arr.push(i);
+      return fisherYatesShuffle(arr);
+    }
+
+    function normalizeCourse(row) {
+      const total = Math.max(1, parseInt(row.total_pages, 10) || 1);
+      let order = Array.isArray(row.shuffle_order) ? row.shuffle_order : [];
+      if (order.length !== total) {
+        order = generateShuffledOrder(total);
+      }
+      let idx = parseInt(row.current_index, 10);
+      if (isNaN(idx) || idx < 0) idx = 0;
+      if (idx >= order.length) idx = order.length - 1;
+
+      const triggers = row.saved_triggers && typeof row.saved_triggers === 'object' && !Array.isArray(row.saved_triggers)
+        ? row.saved_triggers
+        : {};
+
+      return {
+        ...row,
+        total_pages: total,
+        shuffle_order: order,
+        current_index: idx,
+        saved_triggers: triggers,
+      };
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      } catch (_) {
+        return '';
+      }
+    }
+
+    // =========================================================================
+    // KONFIGURASI & INISIALISASI SUPABASE
+    // =========================================================================
+    function isHardcodedConfigValid() {
+      return (
+        SUPABASE_URL &&
+        !SUPABASE_URL.startsWith('ISI_') &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_ANON_KEY.startsWith('ISI_')
+      );
+    }
+
+    function getActiveCredentials() {
+      if (isHardcodedConfigValid()) {
+        return { url: SUPABASE_URL.trim(), key: SUPABASE_ANON_KEY.trim(), source: 'hardcoded' };
+      }
+      const lsUrl = (localStorage.getItem(LS_URL_KEY) || '').trim();
+      const lsKey = (localStorage.getItem(LS_KEY_KEY) || '').trim();
+      if (lsUrl && lsKey) {
+        return { url: lsUrl, key: lsKey, source: 'localStorage' };
+      }
+      return null;
+    }
+
+    function initSupabaseClient(url, key) {
+      supabaseClient = window.supabase.createClient(url, key);
+    }
+
+    function showConfigView(allowCancel = false) {
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('practiceView').classList.add('hidden');
+      document.getElementById('configView').classList.remove('hidden');
+      document.getElementById('cfgErrorBox').classList.add('hidden');
+
+      const creds = getActiveCredentials();
+      document.getElementById('cfgUrl').value = creds ? creds.url : '';
+      document.getElementById('cfgKey').value = creds ? creds.key : '';
+
+      const cancelBtn = document.getElementById('btnCancelConfig');
+      if (allowCancel && supabaseClient) {
+        cancelBtn.classList.remove('hidden');
+      } else {
+        cancelBtn.classList.add('hidden');
+      }
+    }
+
+    function openConfigFromDashboard() {
+      showConfigView(true);
+    }
+
+    function cancelConfigView() {
+      document.getElementById('configView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+    }
+
+    async function saveAndTestConfig() {
+      const url = document.getElementById('cfgUrl').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('cfgKey').value.trim();
+      const errBox = document.getElementById('cfgErrorBox');
+      const btn = document.getElementById('btnTestConnect');
+
+      errBox.classList.add('hidden');
+
+      if (!url || !url.startsWith('https://')) {
+        errBox.textContent = 'Project URL harus diawali dengan https:// (contoh: https://xxxx.supabase.co).';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!key || key.length < 20) {
+        errBox.textContent = 'Anon Public Key terlihat tidak valid. Pastikan menyalin kunci anon/public secara lengkap.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Menghubungkan...';
+
+      try {
+        const testClient = window.supabase.createClient(url, key);
+        const { error } = await testClient.from(TABLE_COURSES).select('id').limit(1);
+
+        if (error) {
+          throw error;
+        }
+
+        localStorage.setItem(LS_URL_KEY, url);
+        localStorage.setItem(LS_KEY_KEY, key);
+        supabaseClient = testClient;
+
+        document.getElementById('configView').classList.add('hidden');
+        document.getElementById('dashboardView').classList.remove('hidden');
+        showToast('Berhasil terhubung ke Supabase!', 'success');
+        await fetchCourses();
+      } catch (err) {
+        console.error('Gagal tes koneksi Supabase:', err);
+        let msg = 'Gagal terhubung ke Supabase. ';
+        if (err && err.code === '42P01') {
+          msg += 'Tabel "courses" belum ditemukan. Klik tombol "Skrip SQL Setup" di pojok kanan atas, salin dan jalankan di SQL Editor Supabase Anda.';
+        } else if (err && err.message) {
+          msg += `Detail: ${err.message}. Pastikan URL, Key, dan status proyek (tidak sedang Pause) sudah benar.`;
+        } else {
+          msg += 'Periksa koneksi internet, URL, Key, atau pastikan proyek Supabase tidak sedang Pause.';
+        }
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔗 Hubungkan &amp; Masuk Rak</span>';
+      }
+    }
+
+    // Modal SQL Guide
+    function openSqlGuideModal() {
+      document.getElementById('sqlGuideModal').classList.remove('hidden');
+    }
+    function closeSqlGuideModal() {
+      document.getElementById('sqlGuideModal').classList.add('hidden');
+    }
+    function copySqlScript() {
+      const sql = document.getElementById('sqlScriptBlock').textContent;
+      copyTextToClipboard(sql, 'Skrip SQL berhasil disalin! Tempel di SQL Editor Supabase.');
+    }
+
+    // =========================================================================
+    // VIEW 1: RAK MATA KULIAH (CLOUD DASHBOARD)
+    // =========================================================================
+    async function fetchCourses() {
+      if (!supabaseClient) return;
+
+      document.getElementById('cloudErrorBanner').classList.add('hidden');
+      document.getElementById('coursesLoading').classList.remove('hidden');
+      document.getElementById('coursesEmpty').classList.add('hidden');
+      document.getElementById('coursesGrid').classList.add('hidden');
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLE_COURSES)
+          .select('*')
+          .order('updated_at', { ascending: false });
+
+        if (error) throw error;
+
+        state.courses = (data || []).map(normalizeCourse);
+        renderCoursesGrid();
+      } catch (err) {
+        console.error('Error memuat mata kuliah:', err);
+        document.getElementById('coursesLoading').classList.add('hidden');
+        document.getElementById('coursesCountSub').textContent = 'Gagal memuat dari cloud';
+
+        const detailEl = document.getElementById('cloudErrorDetail');
+        if (err && err.code === '42P01') {
+          detailEl.innerHTML = 'Tabel <b>courses</b> belum dibuat di Supabase Anda. Klik tombol <b>Cek Panduan SQL</b> di bawah, salin skripnya, lalu jalankan di <b>SQL Editor</b> Supabase.';
+        } else {
+          detailEl.innerHTML = 'Koneksi internet terputus, atau proyek Supabase gratis Anda sedang masuk mode tidur (<b>Auto-Pause</b>) karena tidak diakses lebih dari 7 hari. <b>Data PDF &amp; catatan trigger Anda tetap aman 100%.</b> Buka dashboard Supabase → klik <b>Restore Project</b> → tunggu 1–2 menit lalu tekan <b>Coba Muat Ulang</b>.';
+        }
+        document.getElementById('cloudErrorBanner').classList.remove('hidden');
+      }
+    }
+
+    function renderCoursesGrid() {
+      document.getElementById('coursesLoading').classList.add('hidden');
+      const grid = document.getElementById('coursesGrid');
+      const empty = document.getElementById('coursesEmpty');
+      const sub = document.getElementById('coursesCountSub');
+
+      if (state.courses.length === 0) {
+        sub.textContent = '0 mata kuliah tersimpan di cloud';
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      const totalTriggersAll = state.courses.reduce(
+        (acc, c) => acc + Object.keys(c.saved_triggers || {}).length,
+        0
+      );
+      sub.textContent = `${state.courses.length} mata kuliah · ${totalTriggersAll} total catatan trigger`;
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      grid.innerHTML = state.courses
+        .map((c) => {
+          const currentPos = Math.min(c.current_index + 1, c.total_pages);
+          const pct = Math.round((currentPos / c.total_pages) * 100);
+          const triggerCount = Object.keys(c.saved_triggers || {}).length;
+          const updatedLabel = formatDateShort(c.updated_at);
+
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug break-words">${escapeHTML(c.name)}</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">${c.total_pages} Halaman ${updatedLabel ? `· Diperbarui ${updatedLabel}` : ''}</p>
+                  </div>
+                  <span class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold whitespace-nowrap">
+                    🔖 ${triggerCount} Trigger
+                  </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs font-semibold">
+                    <span class="text-slate-600">Progres: <b class="text-slate-900">Soal ${currentPos} / ${c.total_pages}</b></span>
+                    <span class="text-indigo-600 font-bold">${pct}%</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full bg-indigo-600 rounded-full transition-all" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tombol Aksi Kartu -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button onclick="openCoursePractice('${c.id}', false)" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                  ${c.current_index > 0 ? '▶ Lanjutkan' : '▶ Mulai Latihan'}
+                </button>
+                <button onclick="openTriggersModalForCourse('${c.id}')" class="py-2.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition">
+                  Daftar Trigger
+                </button>
+                <button onclick="confirmDeleteCourse('${c.id}')" title="Hapus Mata Kuliah Permanen" class="py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs sm:text-sm font-bold transition">
+                  Hapus
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function confirmDeleteCourse(courseId) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course) return;
+      const trigCount = Object.keys(course.saved_triggers || {}).length;
+
+      openConfirmModal(
+        'Hapus Mata Kuliah Permanen?',
+        `Anda yakin ingin menghapus "${course.name}"? Kedua file PDF di cloud Storage dan seluruh ${trigCount} catatan kata trigger di dalamnya akan dihapus secara PERMANEN dan tidak dapat dikembalikan.`,
+        'Ya, Hapus Permanen',
+        async () => {
+          showToast('Menghapus file PDF & data dari cloud...');
+          try {
+            // 1. Hapus kedua PDF dari bucket kisi-pdf
+            const pathsToRemove = [course.polos_path, course.kunci_path].filter(Boolean);
+            if (pathsToRemove.length > 0) {
+              const { error: storageErr } = await supabaseClient.storage
+                .from(STORAGE_BUCKET)
+                .remove(pathsToRemove);
+              if (storageErr) {
+                console.warn('Peringatan hapus storage:', storageErr);
+              }
+            }
+
+            // 2. Hapus baris dari tabel courses
+            const { error: dbErr } = await supabaseClient
+              .from(TABLE_COURSES)
+              .delete()
+              .eq('id', courseId);
+
+            if (dbErr) throw dbErr;
+
+            // Reset cache jika yang dihapus adalah course yang terakhir dibuka
+            if (state.loadedCourseId === courseId) {
+              state.loadedCourseId = null;
+              state.pdfPolos = null;
+              state.pdfKunci = null;
+            }
+
+            state.courses = state.courses.filter((c) => c.id !== courseId);
+            renderCoursesGrid();
+            showToast(`"${course.name}" berhasil dihapus permanen.`, 'success');
+          } catch (err) {
+            console.error('Gagal menghapus mata kuliah:', err);
+            showToast('Gagal menghapus dari Supabase. Periksa koneksi Anda.', 'error');
+          }
+        }
+      );
+    }
+
+    function downloadBackupJSON() {
+      if (!state.courses || state.courses.length === 0) {
+        showToast('Belum ada data mata kuliah untuk dicadangkan.', 'error');
+        return;
+      }
+      const payload = {
+        exported_at: new Date().toISOString(),
+        app: 'KisiFlip Cloud',
+        courses: state.courses.map((c) => ({
+          id: c.id,
+          name: c.name,
+          total_pages: c.total_pages,
+          current_index: c.current_index,
+          shuffle_order: c.shuffle_order,
+          saved_triggers: c.saved_triggers || {},
+          updated_at: c.updated_at,
+        })),
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `kisiflip_cloud_backup_${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Backup JSON (${state.courses.length} mata kuliah) berhasil diunduh!`, 'success');
+    }
+
+    // =========================================================================
+    // MODAL TAMBAH MATA KULIAH (DETEKSI PDF LOKAL + UPLOAD KE SUPABASE)
+    // =========================================================================
+    function openAddCourseModal() {
+      state.addPolosFile = null;
+      state.addKunciFile = null;
+      state.addPolosPages = 0;
+      state.addKunciPages = 0;
+      state.isUploadingCourse = false;
+
+      document.getElementById('addCourseName').value = '';
+      document.getElementById('addFilePolos').value = '';
+      document.getElementById('addFileKunci').value = '';
+      document.getElementById('addPolosStatus').textContent = 'Pilih file PDF...';
+      document.getElementById('addKunciStatus').textContent = 'Pilih file PDF...';
+      document.getElementById('addDetectBanner').classList.add('hidden');
+      document.getElementById('addSizeWarning').classList.add('hidden');
+      document.getElementById('addMismatchWarning').classList.add('hidden');
+      document.getElementById('addUploadProgressBox').classList.add('hidden');
+      document.getElementById('btnSubmitAddCourse').disabled = true;
+      document.getElementById('btnCancelAddCourse').disabled = false;
+      document.getElementById('btnCloseAddModal').disabled = false;
+
+      document.getElementById('addCourseModal').classList.remove('hidden');
+    }
+
+    function closeAddCourseModal() {
+      if (state.isUploadingCourse) return;
+      document.getElementById('addCourseModal').classList.add('hidden');
+    }
+
+    async function onSelectAddFile(type, event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('Mohon pilih file berformat PDF.', 'error');
+        return;
+      }
+
+      const statusEl = document.getElementById(type === 'polos' ? 'addPolosStatus' : 'addKunciStatus');
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      statusEl.textContent = `Membaca (${sizeMB} MB)...`;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
+        const numPages = pdfDoc.numPages;
+
+        if (type === 'polos') {
+          state.addPolosFile = file;
+          state.addPolosPages = numPages;
+          // Otomatis isi nama matkul jika masih kosong
+          const nameInput = document.getElementById('addCourseName');
+          if (!nameInput.value.trim()) {
+            nameInput.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+          }
+        } else {
+          state.addKunciFile = file;
+          state.addKunciPages = numPages;
+        }
+
+        statusEl.innerHTML = `<span class="text-slate-800 font-semibold">${escapeHTML(file.name)}</span><br/><span class="text-indigo-600 font-bold">${numPages} hal · ${sizeMB} MB</span>`;
+        validateAddCourseForm();
+      } catch (err) {
+        console.error('Gagal membaca PDF lokal:', err);
+        statusEl.textContent = 'Gagal membaca PDF!';
+        showToast('File PDF gagal dibaca. Pastikan tidak rusak/dipassword.', 'error');
+      }
+    }
+
+    function validateAddCourseForm() {
+      const sizeWarn = document.getElementById('addSizeWarning');
+      const mismatchWarn = document.getElementById('addMismatchWarning');
+      const detectBanner = document.getElementById('addDetectBanner');
+      const submitBtn = document.getElementById('btnSubmitAddCourse');
+
+      // Cek peringatan ukuran > 48 MB
+      const bigFiles = [];
+      if (state.addPolosFile && state.addPolosFile.size > MAX_FILE_WARN_MB * 1024 * 1024) {
+        bigFiles.push(`PDF Polos (${(state.addPolosFile.size / 1048576).toFixed(1)} MB)`);
+      }
+      if (state.addKunciFile && state.addKunciFile.size > MAX_FILE_WARN_MB * 1024 * 1024) {
+        bigFiles.push(`PDF Kunci (${(state.addKunciFile.size / 1048576).toFixed(1)} MB)`);
+      }
+
+      if (bigFiles.length > 0) {
+        sizeWarn.innerHTML = `<b>Peringatan Ukuran File:</b> ${bigFiles.join(' & ')} melebihi 48 MB. Batas maksimal Supabase gratis adalah <b>50 MB per file</b>. Sebaiknya kompres PDF dulu agar unggahan berhasil dan ringan dibuka di HP.`;
+        sizeWarn.classList.remove('hidden');
+      } else {
+        sizeWarn.classList.add('hidden');
+      }
+
+      if (state.addPolosFile && state.addKunciFile && state.addPolosPages > 0 && state.addKunciPages > 0) {
+        const minPages = Math.min(state.addPolosPages, state.addKunciPages);
+        document.getElementById('addDetectText').textContent = `Terdeteksi: ${minPages} halaman (Siap)`;
+        detectBanner.classList.remove('hidden');
+
+        if (state.addPolosPages !== state.addKunciPages) {
+          mismatchWarn.innerHTML = `<b>Jumlah halaman berbeda!</b> PDF Soal memiliki <b>${state.addPolosPages} halaman</b> sedangkan PDF Kunci memiliki <b>${state.addKunciPages} halaman</b>. Jika Anda melanjutkan, sistem akan memakai <b>${minPages} halaman</b> agar tetap sinkron.`;
+          mismatchWarn.classList.remove('hidden');
+        } else {
+          mismatchWarn.classList.add('hidden');
+        }
+
+        submitBtn.disabled = false;
+      } else {
+        detectBanner.classList.add('hidden');
+        mismatchWarn.classList.add('hidden');
+        submitBtn.disabled = true;
+      }
+    }
+
+    function setUploadProgress(text, percent) {
+      document.getElementById('addUploadStatusText').textContent = text;
+      document.getElementById('addUploadPercent').textContent = `${percent}%`;
+      document.getElementById('addUploadBar').style.width = `${percent}%`;
+    }
+
+    async function submitAddCourse() {
+      if (state.isUploadingCourse) return;
+      const courseName = document.getElementById('addCourseName').value.trim();
+      if (!courseName) {
+        showToast('Isi Nama Mata Kuliah terlebih dahulu.', 'error');
+        document.getElementById('addCourseName').focus();
+        return;
+      }
+      if (!state.addPolosFile || !state.addKunciFile) {
+        showToast('Pilih kedua file PDF Soal dan PDF Kunci.', 'error');
+        return;
+      }
+
+      state.isUploadingCourse = true;
+      document.getElementById('btnSubmitAddCourse').disabled = true;
+      document.getElementById('btnCancelAddCourse').disabled = true;
+      document.getElementById('btnCloseAddModal').disabled = true;
+      document.getElementById('addUploadProgressBox').classList.remove('hidden');
+
+      const ts = Date.now();
+      const rand = Math.random().toString(36).slice(2, 8);
+      const polosPath = `${ts}_${rand}_polos.pdf`;
+      const kunciPath = `${ts}_${rand}_kunci.pdf`;
+
+      let uploadedPolos = false;
+      let uploadedKunci = false;
+
+      try {
+        // 1. Upload PDF Polos
+        setUploadProgress('Mengunggah PDF Soal Polos (1/2)...', 25);
+        const { error: upPolosErr } = await supabaseClient.storage
+          .from(STORAGE_BUCKET)
+          .upload(polosPath, state.addPolosFile, {
+            contentType: 'application/pdf',
+            upsert: false,
+          });
+        if (upPolosErr) throw new Error(`Gagal unggah PDF Polos: ${upPolosErr.message}`);
+        uploadedPolos = true;
+
+        // 2. Upload PDF Kunci
+        setUploadProgress('Mengunggah PDF Kunci Jawaban (2/2)...', 65);
+        const { error: upKunciErr } = await supabaseClient.storage
+          .from(STORAGE_BUCKET)
+          .upload(kunciPath, state.addKunciFile, {
+            contentType: 'application/pdf',
+            upsert: false,
+          });
+        if (upKunciErr) throw new Error(`Gagal unggah PDF Kunci: ${upKunciErr.message}`);
+        uploadedKunci = true;
+
+        // 3. Ambil Public URLs
+        setUploadProgress('Mengacak urutan & menyimpan ke database...', 88);
+        const { data: polosUrlData } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(polosPath);
+        const { data: kunciUrlData } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(kunciPath);
+
+        const totalPages = Math.min(state.addPolosPages, state.addKunciPages);
+        const shuffleOrder = generateShuffledOrder(totalPages);
+        const nowIso = new Date().toISOString();
+
+        // 4. Insert ke tabel courses
+        const { error: insertErr } = await supabaseClient.from(TABLE_COURSES).insert([
+          {
+            name: courseName,
+            total_pages: totalPages,
+            polos_path: polosPath,
+            kunci_path: kunciPath,
+            polos_url: polosUrlData.publicUrl,
+            kunci_url: kunciUrlData.publicUrl,
+            shuffle_order: shuffleOrder,
+            current_index: 0,
+            saved_triggers: {},
+            updated_at: nowIso,
+          },
+        ]);
+
+        if (insertErr) throw new Error(`Gagal menyimpan ke database: ${insertErr.message}`);
+
+        setUploadProgress('Selesai!', 100);
+        state.isUploadingCourse = false;
+        closeAddCourseModal();
+        showToast(`"${courseName}" berhasil disimpan ke cloud!`, 'success');
+        await fetchCourses();
+      } catch (err) {
+        console.error('Error tambah mata kuliah:', err);
+        // Bersihkan file yatim di storage jika insert gagal
+        const cleanup = [];
+        if (uploadedPolos) cleanup.push(polosPath);
+        if (uploadedKunci) cleanup.push(kunciPath);
+        if (cleanup.length > 0) {
+          supabaseClient.storage.from(STORAGE_BUCKET).remove(cleanup).catch(() => {});
+        }
+        showToast(err.message || 'Gagal menyimpan ke cloud. Cek ukuran file (<50MB) & izin bucket.', 'error');
+        state.isUploadingCourse = false;
+        document.getElementById('btnSubmitAddCourse').disabled = false;
+        document.getElementById('btnCancelAddCourse').disabled = false;
+        document.getElementById('btnCloseAddModal').disabled = false;
+        document.getElementById('addUploadProgressBox').classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // VIEW 2: LAYAR LATIHAN (LOAD PDF CLOUD + FLIP INSTAN TANPA KEDIP)
+    // =========================================================================
+    async function openCoursePractice(courseId, startInReview = false, jumpToPageNum = null) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course) return;
+
+      state.activeCourse = course;
+      state.isPracticeOpen = true;
+      state.isShowingKunci = false;
+      state.zoomScale = 1.0;
+
+      // Setup mode review atau mode penuh
+      if (startInReview) {
+        const savedPages = Object.keys(course.saved_triggers || {}).map((k) => parseInt(k, 10)).filter((n) => !isNaN(n));
+        if (savedPages.length > 0) {
+          state.isReviewMode = true;
+          state.reviewOrder = fisherYatesShuffle(savedPages);
+          state.reviewIndex = 0;
+        } else {
+          state.isReviewMode = false;
+        }
+      } else {
+        state.isReviewMode = false;
+        if (jumpToPageNum !== null) {
+          const idx = course.shuffle_order.indexOf(jumpToPageNum);
+          if (idx !== -1) {
+            course.current_index = idx;
+            scheduleIndexSave(course.id, idx);
+          }
+        }
+      }
+
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('practiceView').classList.remove('hidden');
+      closeTriggerDrawer();
+      updatePracticeHeaderAndControls();
+
+      // Muat PDF dari cloud jika belum ter-cache untuk mata kuliah ini
+      if (state.loadedCourseId !== course.id || !state.pdfPolos || !state.pdfKunci) {
+        showPracticeLoading('Mengunduh PDF dari Cloud...', 'Memuat file Soal & Kunci secara paralel');
+        try {
+          const [polosDoc, kunciDoc] = await Promise.all([
+            pdfjsLib.getDocument({ url: course.polos_url }).promise,
+            pdfjsLib.getDocument({ url: course.kunci_url }).promise,
+          ]);
+          state.pdfPolos = polosDoc;
+          state.pdfKunci = kunciDoc;
+          state.loadedCourseId = course.id;
+        } catch (err) {
+          console.error('Gagal memuat PDF dari URL cloud:', err);
+          hidePracticeLoading();
+          showToast('Gagal memuat PDF dari cloud. Pastikan bucket kisi-pdf bersifat Public & internet aktif.', 'error');
+          exitPracticeToDashboard();
+          return;
+        }
+      }
+
+      await loadCurrentQuestion();
+    }
+
+    function showPracticeLoading(title, sub = '') {
+      document.getElementById('practiceLoadingTitle').textContent = title;
+      document.getElementById('practiceLoadingSub').textContent = sub;
+      document.getElementById('practiceLoadingOverlay').classList.remove('hidden');
+    }
+
+    function hidePracticeLoading() {
+      document.getElementById('practiceLoadingOverlay').classList.add('hidden');
+    }
+
+    function getCurrentPageNumber() {
+      const c = state.activeCourse;
+      if (!c) return 1;
+      if (state.isReviewMode) {
+        return state.reviewOrder[state.reviewIndex] || 1;
+      }
+      return c.shuffle_order[c.current_index] || 1;
+    }
+
+    function getActiveIndex() {
+      if (!state.activeCourse) return 0;
+      return state.isReviewMode ? state.reviewIndex : state.activeCourse.current_index;
+    }
+
+    function getActiveTotal() {
+      if (!state.activeCourse) return 0;
+      return state.isReviewMode ? state.reviewOrder.length : state.activeCourse.shuffle_order.length;
+    }
+
+    async function loadCurrentQuestion() {
+      if (!state.activeCourse || !state.pdfPolos || !state.pdfKunci) return;
+
+      // Selalu mulai dari Mode SOAL POLOS saat pindah nomor agar kata trigger tersembunyi dulu
+      state.isShowingKunci = false;
+      closeTriggerDrawer();
+      updatePracticeHeaderAndControls();
+
+      const pageNum = getCurrentPageNumber();
+      await renderPagePair(pageNum);
+    }
+
+    async function renderPagePair(pageNum) {
+      const token = ++state.renderToken;
+      state.polosReadyPage = null;
+      state.kunciReadyPage = null;
+
+      syncCanvasVisibility();
+      showPracticeLoading(`Memuat Halaman ${pageNum}...`, '');
+
+      try {
+        if (!state.isShowingKunci) {
+          // 1. Prioritas utama: render Polos agar segera terlihat
+          await renderSingleCanvas(state.pdfPolos, pageNum, 'canvasPolos', 'renderTaskPolos', token);
+          if (token !== state.renderToken) return;
+          state.polosReadyPage = pageNum;
+          hidePracticeLoading();
+
+          // 2. Diam-diam pre-render Kunci di canvas tersembunyi agar FLIP INSTAN 0ms!
+          renderSingleCanvas(state.pdfKunci, pageNum, 'canvasKunci', 'renderTaskKunci', token)
+            .then(() => {
+              if (token === state.renderToken) {
+                state.kunciReadyPage = pageNum;
+                if (state.isShowingKunci) hidePracticeLoading();
+              }
+            })
+            .catch(() => {});
+        } else {
+          await renderSingleCanvas(state.pdfKunci, pageNum, 'canvasKunci', 'renderTaskKunci', token);
+          if (token !== state.renderToken) return;
+          state.kunciReadyPage = pageNum;
+          hidePracticeLoading();
+
+          renderSingleCanvas(state.pdfPolos, pageNum, 'canvasPolos', 'renderTaskPolos', token)
+            .then(() => {
+              if (token === state.renderToken) {
+                state.polosReadyPage = pageNum;
+                if (!state.isShowingKunci) hidePracticeLoading();
+              }
+            })
+            .catch(() => {});
+        }
+      } catch (err) {
+        if (err && err.name !== 'RenderingCancelledException') {
+          console.error('Error render PDF:', err);
+          showToast(`Gagal merender halaman ${pageNum}.`, 'error');
+        }
+        if (token === state.renderToken) hidePracticeLoading();
+      }
+    }
+
+    async function renderSingleCanvas(pdfDoc, pageNum, canvasId, taskProp, token) {
+      if (!pdfDoc) return;
+
+      // Batalkan render sebelumnya agar tidak bentrok saat tap Next/Prev cepat
+      if (state[taskProp]) {
+        try {
+          state[taskProp].cancel();
+        } catch (_) {}
+        state[taskProp] = null;
+      }
+
+      const safePage = Math.min(Math.max(1, pageNum), pdfDoc.numPages);
+      const page = await pdfDoc.getPage(safePage);
+      if (token !== state.renderToken) return;
+
+      const vpEl = document.getElementById('pdfViewport');
+      const availW = Math.max(vpEl.clientWidth - 28, 280);
+      const availH = Math.max(vpEl.clientHeight - 28, 300);
+
+      const unscaled = page.getViewport({ scale: 1 });
+      const fitW = availW / unscaled.width;
+      const fitH = availH / unscaled.height;
+      // Mobile: pas lebar layar agar teks terbaca jelas; Desktop: seimbang lebar & tinggi
+      const baseScale = window.innerWidth < 640 ? fitW : Math.min(fitW, fitH * 1.15);
+      const scale = Math.max(0.4, baseScale * state.zoomScale);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      canvas.width = Math.floor(viewport.width * dpr);
+      canvas.height = Math.floor(viewport.height * dpr);
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+      const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null;
+      const task = page.render({ canvasContext: ctx, transform, viewport });
+      state[taskProp] = task;
+
+      try {
+        await task.promise;
+      } catch (err) {
+        if (err && err.name === 'RenderingCancelledException') return;
+        throw err;
+      } finally {
+        if (state[taskProp] === task) state[taskProp] = null;
+      }
+    }
+
+    function syncCanvasVisibility() {
+      const cPolos = document.getElementById('canvasPolos');
+      const cKunci = document.getElementById('canvasKunci');
+      if (state.isShowingKunci) {
+        cPolos.classList.add('hidden');
+        cKunci.classList.remove('hidden');
+      } else {
+        cKunci.classList.add('hidden');
+        cPolos.classList.remove('hidden');
+      }
+    }
+
+    function toggleFlip() {
+      if (!state.isPracticeOpen || !state.activeCourse) return;
+      state.isShowingKunci = !state.isShowingKunci;
+      syncCanvasVisibility();
+
+      // Jika user sangat cepat klik Flip sebelum pre-render belakang layar selesai, tampilkan loading sejenak
+      const currPage = getCurrentPageNumber();
+      if (state.isShowingKunci && state.kunciReadyPage !== currPage) {
+        showPracticeLoading('Menyiapkan Kunci...', '');
+      } else if (!state.isShowingKunci && state.polosReadyPage !== currPage) {
+        showPracticeLoading('Menyiapkan Soal...', '');
+      } else {
+        hidePracticeLoading();
+      }
+
+      updatePracticeHeaderAndControls();
+    }
+
+    function updatePracticeHeaderAndControls() {
+      const c = state.activeCourse;
+      if (!c) return;
+
+      const idx = getActiveIndex();
+      const total = getActiveTotal();
+      const pageNum = getCurrentPageNumber();
+      const triggers = c.saved_triggers || {};
+      const triggerCount = Object.keys(triggers).length;
+      const isSaved = Object.prototype.hasOwnProperty.call(triggers, String(pageNum));
+      const noteText = isSaved ? (triggers[String(pageNum)] || '').trim() : '';
+
+      // Top Bar
+      document.getElementById('practiceCourseName').textContent = c.name;
+      document.getElementById('practiceProgressText').textContent = `Soal ${idx + 1}/${total} · Hal. ${pageNum}`;
+      document.getElementById('topTriggerCount').textContent = triggerCount;
+
+      // Sub-bar Mode Ulang & Menu Gear
+      const revBanner = document.getElementById('reviewModeBanner');
+      const gearExitBtn = document.getElementById('gearExitReviewBtn');
+      if (state.isReviewMode) {
+        document.getElementById('reviewModeLabel').textContent = `Mode Ulang Halaman Tersimpan (${idx + 1}/${total})`;
+        revBanner.classList.remove('hidden');
+        gearExitBtn.classList.remove('hidden');
+      } else {
+        revBanner.classList.add('hidden');
+        gearExitBtn.classList.add('hidden');
+      }
+
+      // Status Pill & Tombol Flip
+      const pill = document.getElementById('practiceStatusPill');
+      const btnFlip = document.getElementById('btnFlip');
+      const btnFlipIcon = document.getElementById('btnFlipIcon');
+      const btnFlipText = document.getElementById('btnFlipText');
+
+      if (state.isShowingKunci) {
+        pill.textContent = 'KUNCI JAWABAN';
+        pill.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide uppercase bg-emerald-600 text-white';
+
+        btnFlip.className = 'col-span-6 h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition active:scale-[0.98]';
+        btnFlipIcon.textContent = '📄';
+        btnFlipText.textContent = 'Lihat Soal';
+      } else {
+        pill.textContent = 'SOAL POLOS';
+        pill.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide uppercase bg-blue-600 text-white';
+
+        btnFlip.className = 'col-span-6 h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 transition active:scale-[0.98]';
+        btnFlipIcon.textContent = '👁️';
+        btnFlipText.textContent = 'Lihat Kunci';
+      }
+
+      // ATURAN KETAT ANTI-BOCOR TRIGGER BANNER:
+      // Tersembunyi 100% di Mode Soal Polos; muncul seketika di Mode Kunci jika halaman tersimpan!
+      const banner = document.getElementById('triggerBanner');
+      if (state.isShowingKunci && isSaved) {
+        const textEl = document.getElementById('triggerBannerText');
+        if (noteText.length > 0) {
+          textEl.textContent = noteText;
+          textEl.className = 'ml-1 font-semibold text-amber-950';
+        } else {
+          textEl.textContent = '(Tersimpan tanpa catatan - ketuk untuk tambah)';
+          textEl.className = 'ml-1 italic text-amber-800/80';
+        }
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Tombol Bookmark menyala amber jika tersimpan
+      const btnBm = document.getElementById('btnBookmark');
+      if (isSaved) {
+        btnBm.className = 'col-span-2 h-12 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 flex items-center justify-center text-xl transition active:scale-95 shadow-sm border border-amber-500';
+      } else {
+        btnBm.className = 'col-span-2 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xl transition active:scale-95 border border-transparent';
+      }
+
+      // Prev disabled di soal pertama
+      document.getElementById('btnPrev').disabled = idx <= 0;
+
+      // Zoom label
+      document.getElementById('zoomLabel').textContent = `${Math.round(state.zoomScale * 100)}%`;
+    }
+
+    // Navigasi Soal & Auto-Save Debounced ke Supabase
+    function prevQuestion() {
+      const idx = getActiveIndex();
+      if (idx <= 0) return;
+
+      if (state.isReviewMode) {
+        state.reviewIndex--;
+      } else {
+        state.activeCourse.current_index = Math.max(0, state.activeCourse.current_index - 1);
+        scheduleIndexSave(state.activeCourse.id, state.activeCourse.current_index);
+      }
+      loadCurrentQuestion();
+    }
+
+    function nextQuestion() {
+      const idx = getActiveIndex();
+      const total = getActiveTotal();
+
+      if (idx >= total - 1) {
+        openFinishModal();
+        return;
+      }
+
+      if (state.isReviewMode) {
+        state.reviewIndex++;
+      } else {
+        state.activeCourse.current_index = Math.min(total - 1, state.activeCourse.current_index + 1);
+        scheduleIndexSave(state.activeCourse.id, state.activeCourse.current_index);
+      }
+      loadCurrentQuestion();
+    }
+
+    function setSyncStatus(status) {
+      const el = document.getElementById('cloudSyncPill');
+      if (!el) return;
+      if (status === 'saving') {
+        el.textContent = '⏳ Menyimpan...';
+        el.className = 'text-[10px] sm:text-[11px] font-semibold text-amber-300 whitespace-nowrap shrink-0';
+      } else if (status === 'error') {
+        el.textContent = '⚠️ Gagal Sinkron';
+        el.className = 'text-[10px] sm:text-[11px] font-semibold text-red-400 whitespace-nowrap shrink-0';
+      } else {
+        el.textContent = '☁️ Tersimpan';
+        el.className = 'text-[10px] sm:text-[11px] font-medium text-emerald-400 whitespace-nowrap shrink-0';
+      }
+    }
+
+    function scheduleIndexSave(courseId, newIndex) {
+      state.pendingSaveCourseId = courseId;
+      state.pendingSaveIndex = newIndex;
+      setSyncStatus('saving');
+
+      clearTimeout(state.saveIndexTimer);
+      state.saveIndexTimer = setTimeout(() => {
+        flushPendingIndexSave();
+      }, 400);
+    }
+
+    async function flushPendingIndexSave() {
+      if (!state.pendingSaveCourseId || state.pendingSaveIndex === null) return;
+      clearTimeout(state.saveIndexTimer);
+      const cid = state.pendingSaveCourseId;
+      const idx = state.pendingSaveIndex;
+      state.pendingSaveCourseId = null;
+      state.pendingSaveIndex = null;
+
+      try {
+        const nowIso = new Date().toISOString();
+        const { error } = await supabaseClient
+          .from(TABLE_COURSES)
+          .update({ current_index: idx, updated_at: nowIso })
+          .eq('id', cid);
+
+        if (error) throw error;
+        const c = state.courses.find((x) => x.id === cid);
+        if (c) c.updated_at = nowIso;
+        setSyncStatus('saved');
+      } catch (err) {
+        console.error('Gagal auto-save progres:', err);
+        setSyncStatus('error');
+      }
+    }
+
+    async function exitPracticeToDashboard() {
+      await flushPendingIndexSave();
+      state.isPracticeOpen = false;
+      state.isReviewMode = false;
+      document.getElementById('gearDropdown').classList.add('hidden');
+      document.getElementById('practiceView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      fetchCourses();
+    }
+
+    // Zoom Controls
+    function changeZoom(delta) {
+      state.zoomScale = Math.min(2.6, Math.max(0.6, +(state.zoomScale + delta).toFixed(2)));
+      document.getElementById('zoomLabel').textContent = `${Math.round(state.zoomScale * 100)}%`;
+      renderPagePair(getCurrentPageNumber());
+    }
+
+    function resetZoom() {
+      state.zoomScale = 1.0;
+      document.getElementById('zoomLabel').textContent = '100%';
+      renderPagePair(getCurrentPageNumber());
+    }
+
+    // Deteksi Klik/Tap vs Drag pada PDF Viewport agar scroll tidak memicu Flip
+    function initCanvasTapToFlip() {
+      const vp = document.getElementById('pdfViewport');
+      let startX = 0;
+      let startY = 0;
+      let startT = 0;
+
+      vp.addEventListener('pointerdown', (e) => {
+        startX = e.clientX;
+        startY = e.clientY;
+        startT = Date.now();
+      });
+
+      vp.addEventListener('pointerup', (e) => {
+        const dx = Math.abs(e.clientX - startX);
+        const dy = Math.abs(e.clientY - startY);
+        const dt = Date.now() - startT;
+        if (dx < 8 && dy < 8 && dt < 400) {
+          toggleFlip();
+        }
+      });
+    }
+
+    // Menu Gear & Acak Ulang Aman (Trigger 100% Dipertahankan)
+    function toggleGearMenu() {
+      document.getElementById('gearDropdown').classList.toggle('hidden');
+    }
+
+    function confirmReshuffleCourse() {
+      if (!state.activeCourse) return;
+      openConfirmModal(
+        'Acak Ulang Urutan Soal?',
+        `Urutan ${state.activeCourse.total_pages} soal akan diacak ulang mulai dari Soal ke-1. Seluruh catatan kata trigger tersimpan Anda tetap AMAN 100% dan tidak akan terhapus.`,
+        'Ya, Acak Ulang',
+        () => reshuffleActiveCourse()
+      );
+    }
+
+    async function reshuffleActiveCourse() {
+      const c = state.activeCourse;
+      if (!c) return;
+
+      await flushPendingIndexSave();
+      state.isReviewMode = false;
+
+      const newOrder = generateShuffledOrder(c.total_pages);
+      const nowIso = new Date().toISOString();
+
+      c.shuffle_order = newOrder;
+      c.current_index = 0;
+      c.updated_at = nowIso;
+
+      setSyncStatus('saving');
+      try {
+        // STRICTLY ONLY updates shuffle_order & current_index — saved_triggers untouched!
+        const { error } = await supabaseClient
+          .from(TABLE_COURSES)
+          .update({
+            shuffle_order: newOrder,
+            current_index: 0,
+            updated_at: nowIso,
+          })
+          .eq('id', c.id);
+
+        if (error) throw error;
+        setSyncStatus('saved');
+        showToast('Urutan berhasil diacak ulang! Semua catatan trigger tetap aman.', 'success');
+      } catch (err) {
+        console.error('Gagal acak ulang:', err);
+        setSyncStatus('error');
+        showToast('Gagal menyinkronkan urutan baru ke cloud.', 'error');
+      }
+
+      loadCurrentQuestion();
+    }
+
+    // =========================================================================
+    // BOOKMARK & KATA TRIGGER (SYNC INSTAN KE SUPABASE)
+    // =========================================================================
+    async function syncTriggersToCloud(course) {
+      setSyncStatus('saving');
+      const nowIso = new Date().toISOString();
+      try {
+        const { error } = await supabaseClient
+          .from(TABLE_COURSES)
+          .update({
+            saved_triggers: course.saved_triggers,
+            updated_at: nowIso,
+          })
+          .eq('id', course.id);
+
+        if (error) throw error;
+        course.updated_at = nowIso;
+        setSyncStatus('saved');
+        return true;
+      } catch (err) {
+        console.error('Gagal sync saved_triggers:', err);
+        setSyncStatus('error');
+        showToast('Gagal menyimpan catatan ke cloud. Cek koneksi internet.', 'error');
+        return false;
+      }
+    }
+
+    async function handleBookmarkButton() {
+      const c = state.activeCourse;
+      if (!c) return;
+      const pageKey = String(getCurrentPageNumber());
+
+      if (!Object.prototype.hasOwnProperty.call(c.saved_triggers, pageKey)) {
+        // Segera tandai halaman ini dan sinkronkan agar kalau user langsung tutup drawer tetap tersimpan
+        c.saved_triggers[pageKey] = '';
+        updatePracticeHeaderAndControls();
+        showToast(`Halaman ${pageKey} disimpan!`);
+        syncTriggersToCloud(c);
+      }
+      openTriggerDrawer();
+    }
+
+    function openTriggerDrawer() {
+      const c = state.activeCourse;
+      if (!c) return;
+      const pageKey = String(getCurrentPageNumber());
+      const existing = c.saved_triggers[pageKey] || '';
+
+      document.getElementById('triggerDrawerTitle').textContent = `🔖 Hal. ${pageKey} Tersimpan — Kata Trigger`;
+      const input = document.getElementById('triggerDrawerInput');
+      input.value = existing;
+
+      document.getElementById('triggerDrawer').classList.remove('hidden');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeTriggerDrawer() {
+      document.getElementById('triggerDrawer').classList.add('hidden');
+    }
+
+    async function saveCurrentPageTrigger() {
+      const c = state.activeCourse;
+      if (!c) return;
+      const pageKey = String(getCurrentPageNumber());
+      const note = document.getElementById('triggerDrawerInput').value.trim();
+
+      c.saved_triggers[pageKey] = note;
+      closeTriggerDrawer();
+      updatePracticeHeaderAndControls();
+
+      const ok = await syncTriggersToCloud(c);
+      if (ok) {
+        showToast(note ? `Trigger Hal. ${pageKey} tersimpan di cloud!` : `Halaman ${pageKey} tersimpan.`, 'success');
+      }
+    }
+
+    function removeCurrentPageTrigger() {
+      const c = state.activeCourse;
+      if (!c) return;
+      const pageKey = String(getCurrentPageNumber());
+
+      openConfirmModal(
+        'Hapus Bookmark Halaman?',
+        `Hapus Halaman ${pageKey} beserta kata triggernya dari daftar tersimpan?`,
+        'Ya, Hapus',
+        async () => {
+          delete c.saved_triggers[pageKey];
+          closeTriggerDrawer();
+          updatePracticeHeaderAndControls();
+          const ok = await syncTriggersToCloud(c);
+          if (ok) showToast(`Halaman ${pageKey} dihapus dari daftar tersimpan.`);
+        }
+      );
+    }
+
+    document.getElementById('triggerDrawerInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCurrentPageTrigger();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeTriggerDrawer();
+      }
+    });
+
+    // =========================================================================
+    // MODAL DAFTAR TRIGGER (BERFUNGSI DARI DASHBOARD MAUPUN LAYAR LATIHAN)
+    // =========================================================================
+    function openTriggersModalForActive() {
+      if (!state.activeCourse) return;
+      openTriggersModalForCourse(state.activeCourse.id);
+    }
+
+    function openTriggersModalForCourse(courseId) {
+      const course = state.courses.find((c) => c.id === courseId) || state.activeCourse;
+      if (!course) return;
+
+      state.modalTargetCourseId = course.id;
+      document.getElementById('triggersSearchInput').value = '';
+      toggleManualTriggerForm(false);
+      renderTriggersModalList();
+      document.getElementById('triggersModal').classList.remove('hidden');
+    }
+
+    function closeTriggersModal() {
+      document.getElementById('triggersModal').classList.add('hidden');
+    }
+
+    function getModalTargetCourse() {
+      return state.courses.find((c) => c.id === state.modalTargetCourseId) || state.activeCourse;
+    }
+
+    function renderTriggersModalList() {
+      const course = getModalTargetCourse();
+      if (!course) return;
+
+      const entries = Object.entries(course.saved_triggers || {})
+        .map(([p, note]) => ({ page: parseInt(p, 10), note: (note || '').trim() }))
+        .filter((x) => !isNaN(x.page))
+        .sort((a, b) => a.page - b.page);
+
+      const q = document.getElementById('triggersSearchInput').value.trim().toLowerCase();
+      const filtered = entries.filter(
+        (item) => String(item.page).includes(q) || item.note.toLowerCase().includes(q)
+      );
+
+      document.getElementById('triggersModalSub').textContent = `${course.name} · ${entries.length} halaman tersimpan`;
+
+      const btnReview = document.getElementById('btnStartReviewSaved');
+      btnReview.textContent = `🔁 Ulangi Halaman Tersimpan (${entries.length})`;
+      btnReview.disabled = entries.length === 0;
+
+      const container = document.getElementById('triggersListContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 text-sm text-slate-500">
+            ${entries.length === 0 ? 'Belum ada halaman tersimpan. Klik tombol 🔖 saat latihan atau "+ Tambah Manual" di bawah.' : 'Tidak ada halaman atau kata trigger yang cocok dengan pencarian.'}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const noteHtml = item.note
+            ? `<p class="text-xs sm:text-sm text-slate-800 mt-1 break-words font-medium">${escapeHTML(item.note)}</p>`
+            : `<p class="text-xs italic text-slate-400 mt-1">Belum ada kata trigger</p>`;
+
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0">
+                <span class="inline-block px-2 py-0.5 rounded-md bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold">
+                  Hal. ${item.page}
+                </span>
+                ${noteHtml}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="jumpToPageFromModal(${item.page})" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                  Buka
+                </button>
+                <button onclick="openEditTriggerModal(${item.page})" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">
+                  Edit
+                </button>
+                <button onclick="deleteTriggerFromModal(${item.page})" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
+                  Hapus
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleManualTriggerForm(show) {
+      const form = document.getElementById('manualTriggerForm');
+      const course = getModalTargetCourse();
+      if (show && course) {
+        form.classList.remove('hidden');
+        const pInput = document.getElementById('manualPageNum');
+        pInput.max = course.total_pages;
+        pInput.value = '';
+        document.getElementById('manualTriggerText').value = '';
+        pInput.focus();
+      } else {
+        form.classList.add('hidden');
+      }
+    }
+
+    async function submitManualTrigger() {
+      const course = getModalTargetCourse();
+      if (!course) return;
+
+      const pageVal = parseInt(document.getElementById('manualPageNum').value, 10);
+      const noteVal = document.getElementById('manualTriggerText').value.trim();
+
+      if (isNaN(pageVal) || pageVal < 1 || pageVal > course.total_pages) {
+        showToast(`Masukkan nomor halaman antara 1 sampai ${course.total_pages}.`, 'error');
+        return;
+      }
+
+      course.saved_triggers[String(pageVal)] = noteVal;
+      toggleManualTriggerForm(false);
+      renderTriggersModalList();
+      if (state.isPracticeOpen && state.activeCourse && state.activeCourse.id === course.id) {
+        updatePracticeHeaderAndControls();
+      } else {
+        renderCoursesGrid();
+      }
+
+      const ok = await syncTriggersToCloud(course);
+      if (ok) showToast(`Halaman ${pageVal} ditambahkan ke daftar tersimpan!`, 'success');
+    }
+
+    function openEditTriggerModal(pageNum) {
+      const course = getModalTargetCourse();
+      if (!course) return;
+      state.editingTriggerPage = pageNum;
+      document.getElementById('editTriggerModalTitle').textContent = `Edit Kata Trigger — Hal. ${pageNum}`;
+      const input = document.getElementById('editTriggerModalInput');
+      input.value = course.saved_triggers[String(pageNum)] || '';
+      document.getElementById('editTriggerModal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeEditTriggerModal() {
+      document.getElementById('editTriggerModal').classList.add('hidden');
+      state.editingTriggerPage = null;
+    }
+
+    async function saveEditTriggerModal() {
+      const course = getModalTargetCourse();
+      if (!course || state.editingTriggerPage === null) return;
+
+      const pageKey = String(state.editingTriggerPage);
+      const newNote = document.getElementById('editTriggerModalInput').value.trim();
+      course.saved_triggers[pageKey] = newNote;
+
+      closeEditTriggerModal();
+      renderTriggersModalList();
+      if (state.isPracticeOpen && state.activeCourse && state.activeCourse.id === course.id) {
+        updatePracticeHeaderAndControls();
+      }
+      const ok = await syncTriggersToCloud(course);
+      if (ok) showToast(`Kata trigger Hal. ${pageKey} diperbarui!`, 'success');
+    }
+
+    document.getElementById('editTriggerModalInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEditTriggerModal();
+      }
+    });
+
+    function deleteTriggerFromModal(pageNum) {
+      const course = getModalTargetCourse();
+      if (!course) return;
+
+      openConfirmModal(
+        'Hapus Catatan Halaman?',
+        `Hapus Halaman ${pageNum} beserta kata triggernya dari daftar tersimpan?`,
+        'Ya, Hapus',
+        async () => {
+          delete course.saved_triggers[String(pageNum)];
+
+          // Jika sedang di Review Mode untuk mata kuliah ini, keluarkan halaman tsb dari antrean
+          if (state.isPracticeOpen && state.isReviewMode && state.activeCourse && state.activeCourse.id === course.id) {
+            state.reviewOrder = state.reviewOrder.filter((n) => n !== pageNum);
+            if (state.reviewOrder.length === 0) {
+              state.isReviewMode = false;
+            } else if (state.reviewIndex >= state.reviewOrder.length) {
+              state.reviewIndex = state.reviewOrder.length - 1;
+            }
+          }
+
+          renderTriggersModalList();
+          if (state.isPracticeOpen && state.activeCourse && state.activeCourse.id === course.id) {
+            updatePracticeHeaderAndControls();
+          } else {
+            renderCoursesGrid();
+          }
+
+          const ok = await syncTriggersToCloud(course);
+          if (ok) showToast(`Halaman ${pageNum} dihapus.`);
+        }
+      );
+    }
+
+    function jumpToPageFromModal(pageNum) {
+      const course = getModalTargetCourse();
+      if (!course) return;
+      closeTriggersModal();
+
+      // Jika sudah berada di layar latihan untuk mata kuliah yang sama
+      if (state.isPracticeOpen && state.activeCourse && state.activeCourse.id === course.id) {
+        if (state.isReviewMode) {
+          const rIdx = state.reviewOrder.indexOf(pageNum);
+          if (rIdx !== -1) {
+            state.reviewIndex = rIdx;
+            loadCurrentQuestion();
+            return;
+          }
+          state.isReviewMode = false;
+        }
+        const mIdx = course.shuffle_order.indexOf(pageNum);
+        if (mIdx !== -1) {
+          course.current_index = mIdx;
+          scheduleIndexSave(course.id, mIdx);
+          loadCurrentQuestion();
+        }
+      } else {
+        // Dibuka dari Rak Mata Kuliah -> langsung buka sesi dan lompat ke halaman tersebut
+        openCoursePractice(course.id, false, pageNum);
+      }
+    }
+
+    function startReviewFromModal() {
+      const course = getModalTargetCourse();
+      if (!course) return;
+      closeTriggersModal();
+      startReviewMode(course);
+    }
+
+    function startReviewMode(course) {
+      if (!course) return;
+      const savedPages = Object.keys(course.saved_triggers || {})
+        .map((k) => parseInt(k, 10))
+        .filter((n) => !isNaN(n));
+
+      if (savedPages.length === 0) {
+        showToast('Belum ada halaman tersimpan untuk diulang.', 'error');
+        return;
+      }
+
+      if (state.isPracticeOpen && state.activeCourse && state.activeCourse.id === course.id) {
+        state.isReviewMode = true;
+        state.reviewOrder = fisherYatesShuffle(savedPages);
+        state.reviewIndex = 0;
+        loadCurrentQuestion();
+        showToast(`Mode Ulang dimulai: ${savedPages.length} halaman tersimpan (diacak).`);
+      } else {
+        openCoursePractice(course.id, true);
+      }
+    }
+
+    function exitReviewMode() {
+      if (!state.isReviewMode) return;
+      state.isReviewMode = false;
+      loadCurrentQuestion();
+      showToast('Kembali ke progres utama semua soal.');
+    }
+
+    function copyAllTriggersInModal() {
+      const course = getModalTargetCourse();
+      if (!course) return;
+      const entries = Object.entries(course.saved_triggers || {})
+        .map(([p, note]) => ({ page: parseInt(p, 10), note: (note || '').trim() }))
+        .filter((x) => !isNaN(x.page))
+        .sort((a, b) => a.page - b.page);
+
+      if (entries.length === 0) {
+        showToast('Belum ada catatan untuk disalin.', 'error');
+        return;
+      }
+
+      const text = [
+        `Daftar Halaman Tersimpan — ${course.name}`,
+        ...entries.map((e) => (e.note ? `- Hal. ${e.page}: ${e.note}` : `- Hal. ${e.page}`)),
+      ].join('\n');
+
+      copyTextToClipboard(text, 'Seluruh catatan trigger berhasil disalin!');
+    }
+
+    // =========================================================================
+    // MODAL SELESAI SESI & KONFIRMASI KUSTOM
+    // =========================================================================
+    function openFinishModal() {
+      const c = state.activeCourse;
+      if (!c) return;
+      const trigCount = Object.keys(c.saved_triggers || {}).length;
+
+      document.getElementById('finishModalTitle').textContent = state.isReviewMode
+        ? 'Ulang Halaman Tersimpan Selesai!'
+        : 'Semua Soal Selesai!';
+      document.getElementById('finishModalDesc').textContent = state.isReviewMode
+        ? `Kamu telah menyelesaikan ${state.reviewOrder.length} halaman tersimpan untuk ${c.name}.`
+        : `Mantap! Kamu telah menuntaskan seluruh ${c.total_pages} soal ${c.name}. Ada ${trigCount} halaman tersimpan.`;
+
+      const btnRev = document.getElementById('btnFinishReview');
+      if (trigCount > 0) {
+        btnRev.classList.remove('hidden');
+        btnRev.textContent = `🔁 Ulangi Halaman Tersimpan (${trigCount})`;
+      } else {
+        btnRev.classList.add('hidden');
+      }
+
+      document.getElementById('finishModal').classList.remove('hidden');
+    }
+
+    function closeFinishModal() {
+      document.getElementById('finishModal').classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, okLabel, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmActionBtn').textContent = okLabel || 'Ya, Lanjutkan';
+      state.confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function resolveConfirmModal(ok) {
+      document.getElementById('confirmModal').classList.add('hidden');
+      const cb = state.confirmCallback;
+      state.confirmCallback = null;
+      if (ok && typeof cb === 'function') cb();
+    }
+
+    // =========================================================================
+    // SHORTCUT KEYBOARD DESKTOP, RESIZE & FLUSH SAAT KELUAR TAB
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === 'Escape') {
+        if (!document.getElementById('confirmModal').classList.contains('hidden')) return resolveConfirmModal(false);
+        if (!document.getElementById('editTriggerModal').classList.contains('hidden')) return closeEditTriggerModal();
+        if (!document.getElementById('sqlGuideModal').classList.contains('hidden')) return closeSqlGuideModal();
+        if (!document.getElementById('triggersModal').classList.contains('hidden')) return closeTriggersModal();
+        if (!document.getElementById('finishModal').classList.contains('hidden')) return closeFinishModal();
+        if (!document.getElementById('addCourseModal').classList.contains('hidden')) return closeAddCourseModal();
+        if (!document.getElementById('triggerDrawer').classList.contains('hidden')) return closeTriggerDrawer();
+        document.getElementById('gearDropdown').classList.add('hidden');
+        return;
+      }
+
+      const anyModalOpen =
+        !document.getElementById('confirmModal').classList.contains('hidden') ||
+        !document.getElementById('editTriggerModal').classList.contains('hidden') ||
+        !document.getElementById('triggersModal').classList.contains('hidden') ||
+        !document.getElementById('finishModal').classList.contains('hidden') ||
+        !document.getElementById('addCourseModal').classList.contains('hidden') ||
+        !document.getElementById('sqlGuideModal').classList.contains('hidden');
+
+      if (!state.isPracticeOpen || anyModalOpen) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleFlip();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevQuestion();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextQuestion();
+      } else if (e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        handleBookmarkButton();
+      }
+    });
+
+    // Tutup dropdown gear saat klik di luar
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('gearDropdown');
+      const btn = document.getElementById('btnGearMenu');
+      if (!dd.classList.contains('hidden') && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    // Re-render halus saat layar dirotasi / resize
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (!state.isPracticeOpen) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        renderPagePair(getCurrentPageNumber());
+      }, 260);
+    });
+
+    // Pastikan progres tersimpan saat tab ditutup / pindah aplikasi di HP
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingIndexSave();
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      flushPendingIndexSave();
+    });
+
+    // =========================================================================
+    // BOOTSTRAP APLIKASI
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initCanvasTapToFlip();
+
+      const creds = getActiveCredentials();
+      if (creds) {
+        initSupabaseClient(creds.url, creds.key);
+        document.getElementById('dashboardView').classList.remove('hidden');
+        fetchCourses();
+      } else {
+        showConfigView(false);
+      }
+    });
+  </script>
+</body>
+</html>
