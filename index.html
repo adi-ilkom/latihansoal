@@ -59,33 +59,11 @@
       box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
       background: #ffffff;
       overflow: hidden;
-      isolation: isolate;
     }
     #pdfCanvas {
       display: block;
       width: 100%;
       height: 100%;
-    }
-
-    /* Lapisan Highlight Kuning Stabilo Cerah Kontras (Hanya tampil di Mode Jawaban) */
-    #highlightLayer {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-    }
-    .hl-rect-saved {
-      position: absolute;
-      background-color: #ffff00;
-      mix-blend-mode: multiply;
-      border-radius: 2px;
-    }
-    .hl-rect-draft {
-      position: absolute;
-      background-color: #ffff00;
-      mix-blend-mode: multiply;
-      outline: 1.5px dashed #d97706;
-      border-radius: 2px;
     }
 
     /* Lapisan Teks Transparan PDF.js (Copy-paste & Blok Highlight) */
@@ -391,7 +369,7 @@
       </div>
     </div>
 
-    <!-- Area Canvas PDF + Lapisan Highlight + Lapisan Teks Copy-Paste -->
+    <!-- Area Canvas PDF + Lapisan Teks Copy-Paste -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-3 py-3 pb-28 flex flex-col items-center">
       <!-- Loader PDF -->
       <div id="pdfLoader" class="hidden my-16 flex flex-col items-center justify-center text-slate-500">
@@ -403,7 +381,6 @@
       <div id="canvasContainer" class="canvas-wrapper w-full overflow-x-auto py-1">
         <div id="pdfPageStage" class="cursor-pointer">
           <canvas id="pdfCanvas"></canvas>
-          <div id="highlightLayer"></div>
           <div id="textLayer" class="textLayer"></div>
         </div>
       </div>
@@ -1461,47 +1438,62 @@ with check (bucket_id = 'kisi-pdf');`;
       });
     }
 
-    // ==================== AKSI HIGHLIGHT, UNDO, REDO & SIMPAN ====================
-    function renderHighlightsOverlay() {
-      const layer = document.getElementById('highlightLayer');
-      if (!layer) return;
-      layer.innerHTML = '';
+    // ==================== GAMBAR HIGHLIGHT LANGSUNG DI KANVAS (MULTIPLY KONTRAS) ====================
+    function drawHighlightsOnCanvas(ctx, canvasWidth, canvasHeight, pageNum) {
+      if (!activeCourse || !isAnswerMode) return;
 
-      // Stabilo hanya ditampilkan saat Mode Jawaban aktif (Mode Soal tetap polos bersih)
-      if (!activeCourse || !isAnswerMode) {
-        layer.classList.add('hidden');
-        return;
+      const savedMap = getSavedHighlightsMap(activeCourse);
+      const savedList = Array.isArray(savedMap[String(pageNum)]) ? savedMap[String(pageNum)] : [];
+      const draftList = draftHighlights.filter(d => d.page === pageNum);
+
+      if (savedList.length === 0 && draftList.length === 0) return;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = '#ffff00';
+
+      for (const item of savedList) {
+        for (const r of (item.rects || [])) {
+          ctx.fillRect(
+            r.x * canvasWidth,
+            r.y * canvasHeight,
+            r.w * canvasWidth,
+            r.h * canvasHeight
+          );
+        }
       }
 
-      layer.classList.remove('hidden');
-      const origPage = getCurrentOrigPage();
-      const savedMap = getSavedHighlightsMap(activeCourse);
-      const savedList = Array.isArray(savedMap[String(origPage)]) ? savedMap[String(origPage)] : [];
-      const draftList = draftHighlights.filter(d => d.page === origPage);
+      for (const item of draftList) {
+        for (const r of (item.rects || [])) {
+          ctx.fillRect(
+            r.x * canvasWidth,
+            r.y * canvasHeight,
+            r.w * canvasWidth,
+            r.h * canvasHeight
+          );
+        }
+      }
 
-      savedList.forEach(item => {
-        (item.rects || []).forEach(r => {
-          const div = document.createElement('div');
-          div.className = 'hl-rect-saved';
-          div.style.left = `${(r.x * 100).toFixed(4)}%`;
-          div.style.top = `${(r.y * 100).toFixed(4)}%`;
-          div.style.width = `${(r.w * 100).toFixed(4)}%`;
-          div.style.height = `${(r.h * 100).toFixed(4)}%`;
-          layer.appendChild(div);
-        });
-      });
+      ctx.restore();
 
-      draftList.forEach(item => {
-        (item.rects || []).forEach(r => {
-          const div = document.createElement('div');
-          div.className = 'hl-rect-draft';
-          div.style.left = `${(r.x * 100).toFixed(4)}%`;
-          div.style.top = `${(r.y * 100).toFixed(4)}%`;
-          div.style.width = `${(r.w * 100).toFixed(4)}%`;
-          div.style.height = `${(r.h * 100).toFixed(4)}%`;
-          layer.appendChild(div);
-        });
-      });
+      // Garis putus-putus tipis pada draf yang belum disimpan agar mudah dibedakan sebelum klik Simpan
+      if (draftList.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = Math.max(1.5, canvasWidth / 500);
+        ctx.setLineDash([5, 3]);
+        for (const item of draftList) {
+          for (const r of (item.rects || [])) {
+            ctx.strokeRect(
+              r.x * canvasWidth,
+              r.y * canvasHeight,
+              r.w * canvasWidth,
+              r.h * canvasHeight
+            );
+          }
+        }
+        ctx.restore();
+      }
     }
 
     function updateHighlightDraftControls() {
@@ -1576,16 +1568,16 @@ with check (bucket_id = 'kisi-pdf');`;
       redoHighlightStack = [];
       saveDraftHighlightsLocally();
 
-      // Pastikan langsung berada di Mode Jawaban agar stabilo langsung terlihat
-      if (!isAnswerMode) {
-        isAnswerMode = true;
-        saveActiveSession();
-        updateStudyUI();
-        renderCurrentPage();
+      // Pastikan langsung berada di Mode Jawaban dan gambar ulang kanvas agar stabilo langsung menyala
+      const wasSoalMode = !isAnswerMode;
+      isAnswerMode = true;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+
+      if (wasSoalMode) {
         showToast('Highlight ditambahkan (Mode Jawaban) — klik Simpan bila selesai', 'success');
       } else {
-        renderHighlightsOverlay();
-        updateHighlightDraftControls();
         showToast('Highlight ditambahkan — klik Simpan untuk mengunci ke cloud', 'success');
       }
     }
@@ -1596,25 +1588,14 @@ with check (bucket_id = 'kisi-pdf');`;
       redoHighlightStack.push(popped);
       saveDraftHighlightsLocally();
 
-      // Jika highlight yang di-undo berada di halaman lain, lompat ke halaman tersebut agar jelas terlihat
       const targetDeckIdx = activeDeck.indexOf(popped.page);
       if (targetDeckIdx !== -1 && targetDeckIdx !== currentDeckIdx) {
         currentDeckIdx = targetDeckIdx;
-        isAnswerMode = true;
-        saveActiveSession();
-        updateStudyUI();
-        renderCurrentPage();
-      } else {
-        if (!isAnswerMode) {
-          isAnswerMode = true;
-          saveActiveSession();
-          updateStudyUI();
-          renderCurrentPage();
-        } else {
-          renderHighlightsOverlay();
-          updateHighlightDraftControls();
-        }
       }
+      isAnswerMode = true;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
       showToast(`Undo highlight (Hal. ${popped.page})`, 'info');
     }
 
@@ -1627,21 +1608,11 @@ with check (bucket_id = 'kisi-pdf');`;
       const targetDeckIdx = activeDeck.indexOf(restored.page);
       if (targetDeckIdx !== -1 && targetDeckIdx !== currentDeckIdx) {
         currentDeckIdx = targetDeckIdx;
-        isAnswerMode = true;
-        saveActiveSession();
-        updateStudyUI();
-        renderCurrentPage();
-      } else {
-        if (!isAnswerMode) {
-          isAnswerMode = true;
-          saveActiveSession();
-          updateStudyUI();
-          renderCurrentPage();
-        } else {
-          renderHighlightsOverlay();
-          updateHighlightDraftControls();
-        }
       }
+      isAnswerMode = true;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
       showToast(`Redo highlight (Hal. ${restored.page})`, 'info');
     }
 
@@ -1685,8 +1656,8 @@ with check (bucket_id = 'kisi-pdf');`;
         redoHighlightStack = [];
         saveDraftHighlightsLocally();
 
-        renderHighlightsOverlay();
         updateHighlightDraftControls();
+        renderCurrentPage();
         showToast(`✓ ${savedCount} highlight disimpan & dikunci ke cloud`, 'success');
       } catch (err) {
         showToast('Gagal menyimpan highlight: ' + err.message, 'error');
@@ -1718,8 +1689,8 @@ with check (bucket_id = 'kisi-pdf');`;
         draftHighlights = draftHighlights.filter(d => d.id !== target.id);
         saveDraftHighlightsLocally();
         closeDeleteHighlightModal(false);
-        renderHighlightsOverlay();
         updateHighlightDraftControls();
+        renderCurrentPage();
         showToast('Draf highlight dihapus', 'info');
         return;
       }
@@ -1753,7 +1724,7 @@ with check (bucket_id = 'kisi-pdf');`;
         if (listItem) listItem.saved_pages = JSON.parse(JSON.stringify(updatedSavedPages));
 
         closeDeleteHighlightModal(false);
-        renderHighlightsOverlay();
+        renderCurrentPage();
         showToast('Highlight berhasil dihapus', 'success');
       } catch (err) {
         showToast('Gagal menghapus highlight: ' + err.message, 'error');
@@ -1849,7 +1820,7 @@ with check (bucket_id = 'kisi-pdf');`;
                 width: rectW,
                 height: rectH,
                 color: PDFLib.rgb(1, 1, 0),
-                opacity: PDFLib.BlendMode ? 0.95 : 0.45
+                opacity: PDFLib.BlendMode ? 1 : 0.45
               };
               if (PDFLib.BlendMode && PDFLib.BlendMode.Multiply) {
                 drawOpts.blendMode = PDFLib.BlendMode.Multiply;
@@ -2770,7 +2741,6 @@ with check (bucket_id = 'kisi-pdf');`;
       }
 
       updateHighlightDraftControls();
-      renderHighlightsOverlay();
       document.getElementById('zoomLabel').textContent = `${Math.round(userZoom * 100)}%`;
     }
 
@@ -2816,6 +2786,9 @@ with check (bucket_id = 'kisi-pdf');`;
         if (myVersion !== renderVersion) return;
         currentRenderTask = null;
 
+        // Gambar stabilo kuning langsung ke kanvas (Multiply) agar kontras tajam di semua browser
+        drawHighlightsOnCanvas(ctx, canvas.width, canvas.height, pageNum);
+
         // Render Lapisan Teks Transparan agar copy-paste & blok highlight berjalan mulus
         textLayerDiv.innerHTML = '';
         textLayerDiv.style.setProperty('--scale-factor', displayScale);
@@ -2833,7 +2806,6 @@ with check (bucket_id = 'kisi-pdf');`;
         await textTask.promise;
         if (myVersion === renderVersion) {
           currentTextLayerTask = null;
-          renderHighlightsOverlay();
         }
       } catch (err) {
         if (err?.name !== 'RenderingCancelledException') {
