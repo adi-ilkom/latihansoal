@@ -375,6 +375,63 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL SELESAI (HALAMAN TERAKHIR) ==================== -->
+  <div id="completionModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-600 text-white flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="font-extrabold text-base">🎉 Selamat, Latihan Selesai!</h3>
+          <p id="completionCourseTitle" class="text-xs font-semibold text-emerald-100 mt-0.5 break-words"></p>
+        </div>
+        <button onclick="closeCompletionModal(false)" class="p-1.5 rounded-lg hover:bg-emerald-500 text-white shrink-0" title="Tutup & tetap di halaman terakhir">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-center space-y-1">
+          <p id="completionSummaryText" class="text-sm font-bold text-slate-800">150 / 150 soal selesai</p>
+          <p id="completionTriggerSummary" class="text-xs font-medium text-slate-500">0 soal trigger tersimpan</p>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 text-center">Mulai Putaran Baru dari Awal</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="restartFromCompletion('shuffle')" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>🔀</span>
+              <span>Acak</span>
+            </button>
+            <button type="button" onclick="restartFromCompletion('sequential')" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>🔁</span>
+              <span>Berurutan</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-slate-100">
+          <button id="btnCompletionStartTrigger" type="button" onclick="startTriggerFromCompletion()" class="hidden w-full py-2.5 px-4 rounded-xl bg-amber-100 hover:bg-amber-200/80 active:scale-[0.98] text-amber-900 text-xs font-bold border border-amber-300 transition flex items-center justify-center gap-1.5">
+            <span>★</span>
+            <span id="btnCompletionTriggerLabel">Latih Soal Trigger</span>
+          </button>
+
+          <button id="btnCompletionStartAll" type="button" onclick="startAllFromCompletion()" class="hidden w-full py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-800 text-xs font-bold border border-indigo-200 transition flex items-center justify-center gap-1.5">
+            <span>📚</span>
+            <span>Latih Semua Soal</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openNotesFromCompletion()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <span>📝</span>
+              <span>Buka Catatan</span>
+            </button>
+            <button type="button" onclick="finishAndGoHome()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <span>🏠</span>
+              <span>Pulang ke Rak</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL CATATAN POLOS PER MATA KULIAH ==================== -->
   <div id="notesModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
@@ -691,6 +748,9 @@
     const TABLE_COURSES = 'courses';
     const STORAGE_BUCKET = 'kisi-pdf';
     const COURSE_NOTE_KEY = '__course_note__';
+    const COURSE_COMPLETED_KEY = '__completed_count__';
+    const COURSE_PIN_KEY = '__pin_order__';
+    const RESERVED_META_KEYS = new Set([COURSE_NOTE_KEY, COURSE_COMPLETED_KEY, COURSE_PIN_KEY]);
 
     // Key penyimpanan preferensi & sesi lokal
     const LS_URL_KEY = 'latihansoal_supabase_url';
@@ -736,6 +796,7 @@
     let isSavedFilterOn = false;
     let isShuffled = false;
     let userZoom = 1.0;
+    let hasCountedCompletionThisPass = false;
 
     // State Navigasi Tombol Back HP / Browser
     let historyTrapActive = false;
@@ -784,12 +845,12 @@ on storage.objects for all
 using (bucket_id = 'kisi-pdf')
 with check (bucket_id = 'kisi-pdf');`;
 
-    // ==================== HELPER TRIGGER VS CATATAN ====================
+    // ==================== HELPER TRIGGER, CATATAN, TAMAT & PIN ====================
     function getTriggerMap(course) {
       const raw = (course && course.saved_pages) || {};
       const out = {};
       for (const k of Object.keys(raw)) {
-        if (k !== COURSE_NOTE_KEY) {
+        if (!RESERVED_META_KEYS.has(k)) {
           out[k] = raw[k];
         }
       }
@@ -803,6 +864,74 @@ with check (bucket_id = 'kisi-pdf');`;
     function getCourseNote(course) {
       const raw = (course && course.saved_pages) || {};
       return typeof raw[COURSE_NOTE_KEY] === 'string' ? raw[COURSE_NOTE_KEY] : '';
+    }
+
+    function getCompletedCount(course) {
+      const raw = (course && course.saved_pages) || {};
+      const val = Number(raw[COURSE_COMPLETED_KEY]);
+      return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+    }
+
+    function getPinOrder(course) {
+      const raw = (course && course.saved_pages) || {};
+      const val = Number(raw[COURSE_PIN_KEY]);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    }
+
+    function getSortedCoursesList() {
+      return [...coursesList].sort((a, b) => {
+        const pinA = getPinOrder(a);
+        const pinB = getPinOrder(b);
+        if (pinA > 0 && pinB > 0) return pinA - pinB; // Yang pertama di-pin berada di paling atas (#1)
+        if (pinA > 0) return -1;
+        if (pinB > 0) return 1;
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      });
+    }
+
+    // ==================== ACAK MURNI ANTI-KEMBAR (UNBIASED) ====================
+    function randomInt(maxExclusive) {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+        let val;
+        do {
+          window.crypto.getRandomValues(arr);
+          val = arr[0];
+        } while (val >= limit);
+        return val % maxExclusive;
+      }
+      return Math.floor(Math.random() * maxExclusive);
+    }
+
+    function isSameOrder(a, b) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
+    }
+
+    function generateFreshShuffleOrder(total, previousOrder = []) {
+      const sequential = Array.from({ length: total }, (_, i) => i + 1);
+      if (total <= 1) return sequential;
+      if (total === 2) {
+        const flipped = [2, 1];
+        return isSameOrder(previousOrder, flipped) ? [1, 2] : flipped;
+      }
+
+      let candidate = [...sequential];
+      for (let attempt = 0; attempt < 30; attempt++) {
+        candidate = [...sequential];
+        for (let i = candidate.length - 1; i > 0; i--) {
+          const j = randomInt(i + 1);
+          [candidate[i], candidate[j]] = [candidate[j], candidate[i]];
+        }
+        if (!isSameOrder(candidate, sequential) && !isSameOrder(candidate, previousOrder)) {
+          break;
+        }
+      }
+      return candidate;
     }
 
     // ==================== SIMPAN & PULIHKAN POSISI SAAT REFRESH ====================
@@ -886,7 +1015,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
     // ==================== NAVIGASI TOMBOL BACK HP & PANAH KIRI ATAS ====================
     function getTopOpenModal() {
-      const modalIds = ['notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'settingsModal', 'uploadModal'];
+      const modalIds = ['completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'settingsModal', 'uploadModal'];
       for (const id of modalIds) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return id;
@@ -942,8 +1071,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function goHomeToDashboard() {
-      // Tutup modal yang mungkin masih terbuka lalu langsung pulang ke halaman daftar mata kuliah
-      ['notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'settingsModal', 'uploadModal'].forEach(id => {
+      ['completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'settingsModal', 'uploadModal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       notesTargetCourseId = null;
@@ -959,7 +1087,8 @@ with check (bucket_id = 'kisi-pdf');`;
       // 1. Jika ada pop-up / modal yang sedang terbuka, tutup pop-up saja
       const openModal = getTopOpenModal();
       if (openModal) {
-        if (openModal === 'notesModal') closeNotesModal(fromPopstate);
+        if (openModal === 'completionModal') closeCompletionModal(fromPopstate);
+        else if (openModal === 'notesModal') closeNotesModal(fromPopstate);
         else if (openModal === 'triggerModal') closeTriggerModal(fromPopstate);
         else if (openModal === 'jumpModal') closeJumpModal(fromPopstate);
         else if (openModal === 'searchModal') closeSearchModal(fromPopstate);
@@ -970,24 +1099,20 @@ with check (bucket_id = 'kisi-pdf');`;
 
       // 2. Jika sedang di dalam Ruang Latihan
       if (activeCourse) {
-        // 2a. Sedang melihat Mode Trigger (★) → kembali ke soal latihan terakhir
         if (isSavedFilterOn) {
           exitSavedFilter();
           return;
         }
-        // 2b. Baru membuka halaman dari Hasil Cari → mundur ke daftar hasil pencarian dulu
         if (justCameFromSearch && searchReturnIdx !== null) {
           justCameFromSearch = false;
           openedSearchFromBack = true;
           openSearchModal(true);
           return;
         }
-        // 2c. Masih dalam mode hasil cari → kembali ke soal latihan sebelum mencari
         if (searchReturnIdx !== null) {
           returnFromSearch();
           return;
         }
-        // 2d. Mode latihan normal → kembali ke Rak Mata Kuliah
         exitStudyMode(fromPopstate);
       }
     }
@@ -1003,7 +1128,6 @@ with check (bucket_id = 'kisi-pdf');`;
       stage.addEventListener('click', e => {
         if (!userPrefs.tapToFlip) return;
 
-        // Jika pengguna sedang memblok/menyeleksi teks, jangan flip halaman
         const selectedText = window.getSelection ? window.getSelection().toString().trim() : '';
         if (selectedText.length > 0) return;
 
@@ -1244,24 +1368,37 @@ with check (bucket_id = 'kisi-pdf');`;
       grid.classList.remove('hidden');
       grid.innerHTML = '';
 
-      coursesList.forEach(course => {
+      const sortedCourses = getSortedCoursesList();
+      let pinRankCounter = 0;
+
+      sortedCourses.forEach(course => {
         const savedCount = getTriggerCount(course);
         const hasNote = getCourseNote(course).trim().length > 0;
+        const completedCount = getCompletedCount(course);
+        const isPinned = getPinOrder(course) > 0;
+        if (isPinned) pinRankCounter++;
+        const currentPinRank = isPinned ? pinRankCounter : 0;
+
         const total = course.total_pages || 1;
         const curr = Math.min((course.current_index || 0) + 1, total);
         const pct = Math.round((curr / total) * 100);
 
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between';
+        card.className = `bg-white rounded-2xl border ${isPinned ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200/90'} shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between`;
         card.innerHTML = `
           <div>
             <div class="flex items-start justify-between gap-2 mb-3">
               <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2">${escapeHtml(course.title)}</h3>
-              <button onclick="deleteCourse('${course.id}')" title="Hapus mata kuliah" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="togglePinCourse('${course.id}')" title="${isPinned ? `Disematkan urutan #${currentPinRank} (klik untuk lepas pin)` : 'Sematkan ke posisi teratas'}" class="px-2 py-1 rounded-lg text-xs font-bold transition ${isPinned ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'}">
+                  📌${isPinned ? ` #${currentPinRank}` : ''}
+                </button>
+                <button onclick="deleteCourse('${course.id}')" title="Hapus mata kuliah" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -1272,6 +1409,7 @@ with check (bucket_id = 'kisi-pdf');`;
               <button type="button" onclick="openNotesModal('${course.id}')" class="px-2.5 py-1 rounded-lg ${hasNote ? 'bg-indigo-100 hover:bg-indigo-200 border-indigo-300 text-indigo-800' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200/80 text-indigo-700'} active:scale-95 border text-xs font-semibold transition cursor-pointer" title="Buka catatan mata kuliah">
                 📝 Catatan${hasNote ? ' •' : ''}
               </button>
+              ${completedCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-bold">✓ Tamat ${completedCount}x</span>` : ''}
             </div>
 
             <div class="mb-4">
@@ -1291,6 +1429,44 @@ with check (bucket_id = 'kisi-pdf');`;
         `;
         grid.appendChild(card);
       });
+    }
+
+    async function togglePinCourse(courseId) {
+      const target = coursesList.find(c => c.id === courseId);
+      if (!target) return;
+
+      const updatedMap = { ...(target.saved_pages || {}) };
+      const currentlyPinned = getPinOrder(target) > 0;
+
+      if (currentlyPinned) {
+        delete updatedMap[COURSE_PIN_KEY];
+      } else {
+        const maxPin = coursesList.reduce((mx, c) => Math.max(mx, getPinOrder(c)), 0);
+        updatedMap[COURSE_PIN_KEY] = Math.max(Date.now(), maxPin + 1);
+      }
+
+      try {
+        const { error } = await sb.from(TABLE_COURSES).update({
+          saved_pages: updatedMap,
+          updated_at: new Date().toISOString()
+        }).eq('id', target.id);
+        if (error) throw error;
+
+        target.saved_pages = updatedMap;
+        if (activeCourse && activeCourse.id === target.id) {
+          activeCourse.saved_pages = { ...updatedMap };
+        }
+        renderCourseGrid();
+
+        if (currentlyPinned) {
+          showToast('Sematkan mata kuliah dilepas', 'info');
+        } else {
+          const rank = getSortedCoursesList().findIndex(c => c.id === target.id) + 1;
+          showToast(`Disematkan ke urutan #${rank} teratas`, 'success');
+        }
+      } catch (err) {
+        showToast('Gagal mengubah pin: ' + err.message, 'error');
+      }
     }
 
     function openCourseTriggerFromDashboard(courseId) {
@@ -1372,7 +1548,6 @@ with check (bucket_id = 'kisi-pdf');`;
         }).eq('id', target.id);
         if (error) throw error;
 
-        // Perbarui data di memori (daftar rak & mata kuliah aktif)
         const listItem = coursesList.find(c => c.id === target.id);
         if (listItem) listItem.saved_pages = { ...updatedMap };
         if (activeCourse && activeCourse.id === target.id) {
@@ -1611,6 +1786,7 @@ with check (bucket_id = 'kisi-pdf');`;
       searchReturnIdx = null;
       justCameFromSearch = false;
       openedSearchFromBack = false;
+      hasCountedCompletionThisPass = false;
       lastSearchQuery = '';
       document.getElementById('inputSearchKeyword').value = '';
       document.getElementById('searchResultsList').innerHTML =
@@ -1698,6 +1874,7 @@ with check (bucket_id = 'kisi-pdf');`;
       justCameFromSearch = false;
       openedSearchFromBack = false;
       isSavedFilterOn = false;
+      hasCountedCompletionThisPass = false;
 
       clearActiveSession();
       document.getElementById('studyView').classList.add('hidden');
@@ -1903,23 +2080,29 @@ with check (bucket_id = 'kisi-pdf');`;
       renderCurrentPage();
     }
 
-    function nextCard() {
+    async function nextCard() {
       if (!activeDeck.length) return;
       if (currentDeckIdx < activeDeck.length - 1) {
         currentDeckIdx++;
+        hasCountedCompletionThisPass = false;
+        isAnswerMode = false;
+        saveActiveSession();
+        updateStudyUI();
+        renderCurrentPage();
+        scheduleSyncProgress();
       } else {
-        currentDeckIdx = 0;
-        showToast('Kembali ke urutan pertama', 'info');
+        // Sampai di soal terakhir: catat riwayat tamat (untuk mode latihan biasa) lalu munculkan pop-up selesai
+        if (!isSavedFilterOn && searchReturnIdx === null && !hasCountedCompletionThisPass) {
+          hasCountedCompletionThisPass = true;
+          await incrementCourseCompletion();
+        }
+        openCompletionModal();
       }
-      isAnswerMode = false;
-      saveActiveSession();
-      updateStudyUI();
-      renderCurrentPage();
-      scheduleSyncProgress();
     }
 
     function prevCard() {
       if (!activeDeck.length) return;
+      hasCountedCompletionThisPass = false;
       if (currentDeckIdx > 0) {
         currentDeckIdx--;
       } else {
@@ -1950,14 +2133,9 @@ with check (bucket_id = 'kisi-pdf');`;
       if (!activeCourse) return;
       const total = activeCourse.total_pages || 1;
       if (!isShuffled) {
-        const arr = Array.from({ length: total }, (_, i) => i + 1);
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        cardOrder = arr;
+        cardOrder = generateFreshShuffleOrder(total, cardOrder);
         isShuffled = true;
-        showToast('Urutan soal diacak & disimpan ke cloud', 'success');
+        showToast('Urutan soal diacak baru & disimpan ke cloud', 'success');
       } else {
         cardOrder = Array.from({ length: total }, (_, i) => i + 1);
         isShuffled = false;
@@ -1967,6 +2145,7 @@ with check (bucket_id = 'kisi-pdf');`;
       searchReturnIdx = null;
       justCameFromSearch = false;
       openedSearchFromBack = false;
+      hasCountedCompletionThisPass = false;
       currentDeckIdx = 0;
       isAnswerMode = false;
       rebuildActiveDeck();
@@ -1979,6 +2158,148 @@ with check (bucket_id = 'kisi-pdf');`;
         current_index: 0,
         updated_at: new Date().toISOString()
       }).eq('id', activeCourse.id);
+    }
+
+    // ==================== POP-UP SELESAI & RIWAYAT TAMAT ====================
+    async function incrementCourseCompletion() {
+      if (!activeCourse) return;
+      const nextCount = getCompletedCount(activeCourse) + 1;
+      const updatedMap = { ...(activeCourse.saved_pages || {}), [COURSE_COMPLETED_KEY]: nextCount };
+
+      activeCourse.saved_pages = updatedMap;
+      const listItem = coursesList.find(c => c.id === activeCourse.id);
+      if (listItem) listItem.saved_pages = { ...updatedMap };
+
+      try {
+        await sb.from(TABLE_COURSES).update({
+          saved_pages: updatedMap,
+          updated_at: new Date().toISOString()
+        }).eq('id', activeCourse.id);
+      } catch (e) {
+        console.error('Update completion count error:', e);
+      }
+    }
+
+    function openCompletionModal() {
+      if (!activeCourse) return;
+      const total = activeDeck.length;
+      const triggerCount = getTriggerCount(activeCourse);
+      const completedCount = getCompletedCount(activeCourse);
+
+      document.getElementById('completionCourseTitle').textContent = activeCourse.title;
+      document.getElementById('completionSummaryText').textContent = isSavedFilterOn
+        ? `${total} / ${total} soal trigger selesai dicek`
+        : `${total} / ${total} soal selesai${completedCount > 0 ? ` • Tamat ${completedCount}x` : ''}`;
+      document.getElementById('completionTriggerSummary').textContent = `${triggerCount} soal trigger tersimpan di mata kuliah ini`;
+
+      const btnTrigger = document.getElementById('btnCompletionStartTrigger');
+      const btnAll = document.getElementById('btnCompletionStartAll');
+
+      if (isSavedFilterOn) {
+        btnTrigger.classList.add('hidden');
+        btnAll.classList.remove('hidden');
+      } else if (triggerCount > 0) {
+        btnAll.classList.add('hidden');
+        btnTrigger.classList.remove('hidden');
+        document.getElementById('btnCompletionTriggerLabel').textContent = `Latih Soal Trigger (${triggerCount} soal)`;
+      } else {
+        btnTrigger.classList.add('hidden');
+        btnAll.classList.add('hidden');
+      }
+
+      document.getElementById('completionModal').classList.remove('hidden');
+      ensureHistoryTrap();
+    }
+
+    function closeCompletionModal(fromPopstate = false) {
+      document.getElementById('completionModal').classList.add('hidden');
+      if (!fromPopstate) releaseHistoryTrapIfIdle();
+    }
+
+    async function restartFromCompletion(mode) {
+      if (!activeCourse) return;
+      const total = activeCourse.total_pages || 1;
+      hasCountedCompletionThisPass = false;
+
+      if (mode === 'shuffle') {
+        cardOrder = generateFreshShuffleOrder(total, cardOrder);
+        isShuffled = true;
+      } else {
+        cardOrder = Array.from({ length: total }, (_, i) => i + 1);
+        isShuffled = false;
+      }
+
+      searchReturnIdx = null;
+      justCameFromSearch = false;
+      openedSearchFromBack = false;
+      if (!isSavedFilterOn) {
+        lastNormalDeckIdx = null;
+      }
+      currentDeckIdx = 0;
+      isAnswerMode = false;
+      rebuildActiveDeck();
+      closeCompletionModal(false);
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+
+      showToast(
+        mode === 'shuffle'
+          ? 'Mulai dari #1 dengan urutan acak baru'
+          : 'Mulai dari #1 secara berurutan',
+        'success'
+      );
+
+      try {
+        await sb.from(TABLE_COURSES).update({
+          shuffled_order: isShuffled ? cardOrder : [],
+          current_index: 0,
+          updated_at: new Date().toISOString()
+        }).eq('id', activeCourse.id);
+      } catch (e) {
+        console.error('Restart sync error:', e);
+      }
+    }
+
+    function startTriggerFromCompletion() {
+      closeCompletionModal(false);
+      if (!isSavedFilterOn) {
+        toggleSavedFilter();
+      }
+    }
+
+    function startAllFromCompletion() {
+      closeCompletionModal(false);
+      if (!activeCourse) return;
+      isSavedFilterOn = false;
+      lastNormalDeckIdx = null;
+      hasCountedCompletionThisPass = false;
+      rebuildActiveDeck();
+      currentDeckIdx = 0;
+      isAnswerMode = false;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+      scheduleSyncProgress();
+    }
+
+    function openNotesFromCompletion() {
+      if (!activeCourse) return;
+      const cid = activeCourse.id;
+      closeCompletionModal(false);
+      openNotesModal(cid);
+    }
+
+    async function finishAndGoHome() {
+      if (activeCourse) {
+        try {
+          await sb.from(TABLE_COURSES).update({
+            current_index: 0,
+            updated_at: new Date().toISOString()
+          }).eq('id', activeCourse.id);
+        } catch (e) {}
+      }
+      goHomeToDashboard();
     }
 
     // ==================== MODE TRIGGER (★) + KEMBALI KE POSISI LATIHAN ====================
@@ -1995,7 +2316,6 @@ with check (bucket_id = 'kisi-pdf');`;
         return;
       }
 
-      // Ingat posisi soal latihan saat ini sebelum pindah ke Mode Trigger
       lastNormalDeckIdx = searchReturnIdx !== null ? searchReturnIdx : currentDeckIdx;
       searchReturnIdx = null;
       justCameFromSearch = false;
@@ -2372,6 +2692,7 @@ with check (bucket_id = 'kisi-pdf');`;
         return;
       }
       currentDeckIdx = val - 1;
+      hasCountedCompletionThisPass = false;
       isAnswerMode = false;
       closeJumpModal(false);
       saveActiveSession();
