@@ -938,6 +938,7 @@
     let isSavedFilterOn = false;
     let isSearchFilterOn = false;
     let isJumpDetourOn = false;
+    let isJumpOrigMode = false; // True saat melompat ke Nomor Halaman Asli dari Mode Acak agar navigasi Berikutnya tetap berurutan
     let searchMatchedPages = [];
     let lastSearchMatches = [];
     let lastSearchQuery = '';
@@ -1186,7 +1187,6 @@ with check (bucket_id = 'kisi-pdf');`;
 
     async function syncActiveCourseFromCloud() {
       if (!activeCourse || !sb || isSyncingFromCloud) return;
-      // Jika perangkat ini sendiri baru saja menggeser soal dan belum selesai mengunggah (<650ms), jangan ditimpa
       if (syncProgressTimer !== null) return;
 
       isSyncingFromCloud = true;
@@ -1205,7 +1205,6 @@ with check (bucket_id = 'kisi-pdf');`;
         const localUpdatedMs = activeCourse.updated_at ? new Date(activeCourse.updated_at).getTime() : 0;
         const cloudUpdatedMs = cloudRow.updated_at ? new Date(cloudRow.updated_at).getTime() : 0;
 
-        // Hanya proses jika data di cloud lebih baru dari versi terakhir yang diketahui perangkat ini
         if (cloudUpdatedMs <= localUpdatedMs + 300) return;
 
         const total = cloudRow.total_pages || activeCourse.total_pages || 1;
@@ -1222,7 +1221,6 @@ with check (bucket_id = 'kisi-pdf');`;
         const triggersChanged = JSON.stringify(getTriggerMap(cloudRow)) !== JSON.stringify(getTriggerMap(activeCourse));
         const noteChanged = getCourseNote(cloudRow) !== getCourseNote(activeCourse);
 
-        // Perbarui cache metadata mata kuliah (draftHighlights lokal tetap aman tidak disentuh)
         activeCourse = JSON.parse(JSON.stringify(cloudRow));
         if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
         const listItem = coursesList.find(c => c.id === targetCourseId);
@@ -1238,7 +1236,6 @@ with check (bucket_id = 'kisi-pdf');`;
 
         const detourActive = isInDetourMode();
         if (detourActive) {
-          // Layar detour (Mode Trigger / Hasil Cari / Lompat Nomor) tetap utuh; cukup perbarui titik pulang utama
           savedMainDeckIdx = cloudIdx;
           if (orderChanged) {
             rebuildActiveDeck();
@@ -1257,7 +1254,6 @@ with check (bucket_id = 'kisi-pdf');`;
           }
         }
 
-        // Jika pop-up Catatan sedang terbuka untuk mata kuliah ini, sinkronkan isinya bila belum diubah lokal
         if (!document.getElementById('notesModal').classList.contains('hidden') && notesTargetCourseId === targetCourseId && noteChanged) {
           document.getElementById('inputCourseNote').value = getCourseNote(activeCourse);
         }
@@ -1301,6 +1297,7 @@ with check (bucket_id = 'kisi-pdf');`;
           isSavedFilterOn: isSavedFilterOn,
           isSearchFilterOn: isSearchFilterOn,
           isJumpDetourOn: isJumpDetourOn,
+          isJumpOrigMode: isJumpOrigMode,
           searchMatchedPages: searchMatchedPages,
           lastSearchQuery: lastSearchQuery,
           isAnswerMode: isAnswerMode,
@@ -2781,6 +2778,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       lastSearchMatches = [];
       lastSearchQuery = '';
@@ -2830,6 +2828,7 @@ with check (bucket_id = 'kisi-pdf');`;
             : Math.min(typeof restore.savedMainDeckIdx === 'number' ? restore.savedMainDeckIdx : cloudIdx, Math.max(0, cardOrder.length - 1));
         } else if (canRestoreJump) {
           isJumpDetourOn = true;
+          isJumpOrigMode = !!restore.isJumpOrigMode;
           savedMainDeckIdx = cloudHasNewerUpdates
             ? cloudIdx
             : Math.min(restore.savedMainDeckIdx, Math.max(0, cardOrder.length - 1));
@@ -2930,6 +2929,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       lastSearchMatches = [];
       hasCountedCompletionThisPass = false;
@@ -2961,6 +2961,9 @@ with check (bucket_id = 'kisi-pdf');`;
         activeDeck = cardOrder.filter(pageNum => Object.prototype.hasOwnProperty.call(triggerMap, String(pageNum)));
       } else if (isSearchFilterOn) {
         activeDeck = searchMatchedPages.filter(pageNum => cardOrder.includes(pageNum));
+      } else if (isJumpDetourOn && isJumpOrigMode) {
+        const total = (activeCourse && activeCourse.total_pages) || cardOrder.length || 1;
+        activeDeck = Array.from({ length: total }, (_, i) => i + 1);
       } else {
         activeDeck = [...cardOrder];
       }
@@ -2986,6 +2989,8 @@ with check (bucket_id = 'kisi-pdf');`;
       } else if (isSearchFilterOn) {
         const normalSoalNum = cardOrder.indexOf(origPage) + 1;
         document.getElementById('studyCounterText').textContent = `Hasil ${currentDeckIdx + 1} / ${total} (Soal #${normalSoalNum})`;
+      } else if (isJumpDetourOn && isJumpOrigMode) {
+        document.getElementById('studyCounterText').textContent = `Hal. Asli ${origPage} / ${total}`;
       } else {
         document.getElementById('studyCounterText').textContent = `Soal ${currentDeckIdx + 1} / ${total}`;
       }
@@ -3028,9 +3033,13 @@ with check (bucket_id = 'kisi-pdf');`;
       const jumpBanner = document.getElementById('jumpModeBanner');
       if (isJumpDetourOn) {
         jumpBanner.classList.remove('hidden');
-        document.getElementById('jumpBannerInfoText').textContent = isShuffled
-          ? `Sedang di Soal #${currentDeckIdx + 1} (Hal. ${origPage})`
-          : `Sedang di Soal #${currentDeckIdx + 1}`;
+        if (isJumpOrigMode) {
+          document.getElementById('jumpBannerInfoText').textContent = `Urutan Halaman Asli (Hal. ${origPage} / ${total})`;
+        } else {
+          document.getElementById('jumpBannerInfoText').textContent = isShuffled
+            ? `Sedang di Soal #${currentDeckIdx + 1} (Hal. ${origPage})`
+            : `Sedang di Soal #${currentDeckIdx + 1}`;
+        }
         document.getElementById('jumpBannerReturnLabel').textContent = mainReturnLabel;
       } else {
         jumpBanner.classList.add('hidden');
@@ -3233,6 +3242,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       hasCountedCompletionThisPass = false;
       currentDeckIdx = 0;
@@ -3263,6 +3273,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       hasCountedCompletionThisPass = false;
       currentDeckIdx = 0;
@@ -3299,6 +3310,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       savedMainDeckIdx = null;
       rebuildActiveDeck();
@@ -3312,15 +3324,28 @@ with check (bucket_id = 'kisi-pdf');`;
 
     function commitCurrentAsMainTraining() {
       if (!activeCourse) return;
+      const currOrigPage = getCurrentOrigPage();
+      const wasOrigMode = isJumpOrigMode;
+
       isSavedFilterOn = false;
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       savedMainDeckIdx = null;
+      rebuildActiveDeck();
+
+      if (wasOrigMode) {
+        const posInMainDeck = activeDeck.indexOf(currOrigPage);
+        if (posInMainDeck !== -1) {
+          currentDeckIdx = posInMainDeck;
+        }
+      }
+
       saveActiveSession();
       updateStudyUI();
       scheduleSyncProgress();
-      showToast(`Melanjutkan latihan utama dari Soal #${currentDeckIdx + 1}`, 'info');
+      showToast(`Melanjutkan latihan utama dari Soal #${currentDeckIdx + 1} (Hal. ${currOrigPage})`, 'info');
     }
 
     // ==================== POP-UP SELESAI & RIWAYAT TAMAT ====================
@@ -3374,6 +3399,12 @@ with check (bucket_id = 'kisi-pdf');`;
         btnTrigger.classList.add('hidden');
         btnReturnMain.classList.remove('hidden');
         document.getElementById('btnCompletionReturnMainLabel').textContent = getMainTrainingLabel();
+      } else if (isJumpDetourOn && isJumpOrigMode) {
+        document.getElementById('completionSummaryText').textContent = `Sudah sampai Halaman Asli terakhir (Hal. ${total})`;
+        restartSec.classList.add('hidden');
+        btnTrigger.classList.add('hidden');
+        btnReturnMain.classList.remove('hidden');
+        document.getElementById('btnCompletionReturnMainLabel').textContent = getMainTrainingLabel();
       } else {
         document.getElementById('completionSummaryText').textContent =
           `${total} / ${total} soal selesai${completedCount > 0 ? ` • Tamat ${completedCount}x` : ''}`;
@@ -3411,6 +3442,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       if (!isSavedFilterOn) {
         savedMainDeckIdx = null;
@@ -3497,6 +3529,7 @@ with check (bucket_id = 'kisi-pdf');`;
       }
       isSearchFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       searchMatchedPages = [];
       isSavedFilterOn = true;
       rebuildActiveDeck();
@@ -3698,6 +3731,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
       isSavedFilterOn = false;
       isJumpDetourOn = false;
+      isJumpOrigMode = false;
       isSearchFilterOn = true;
 
       if (lastSearchMatches.length > 0) {
@@ -3866,7 +3900,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const lbl = document.getElementById('jumpModalLabel');
 
       const showDual = isShuffleJumpOptionsVisible();
-      const maxPages = (activeCourse && activeCourse.total_pages) || activeDeck.length || 1;
+      const maxPages = (activeCourse && activeCourse.total_pages) || cardOrder.length || 1;
 
       if (showDual && jumpSearchTarget === 'orig') {
         chkOrig.checked = true;
@@ -3887,9 +3921,10 @@ with check (bucket_id = 'kisi-pdf');`;
         optOrig.className = 'flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 cursor-pointer transition select-none';
         txtOrig.className = 'text-xs font-semibold text-slate-600';
 
-        lbl.textContent = `Masukkan Nomor Urutan Acak (1 - ${activeDeck.length})`;
-        inp.max = activeDeck.length;
-        inp.value = currentDeckIdx + 1;
+        lbl.textContent = `Masukkan Nomor Urutan Acak (1 - ${cardOrder.length})`;
+        inp.max = cardOrder.length;
+        const deckPos = isJumpOrigMode ? cardOrder.indexOf(getCurrentOrigPage()) : currentDeckIdx;
+        inp.value = (deckPos !== -1 ? deckPos : 0) + 1;
       } else {
         lbl.textContent = `Masukkan nomor urutan (1 - ${activeDeck.length})`;
         inp.max = activeDeck.length;
@@ -3938,35 +3973,51 @@ with check (bucket_id = 'kisi-pdf');`;
     function executeJump() {
       const val = parseInt(document.getElementById('inputJumpNumber').value, 10);
       const searchByOrig = isShuffleJumpOptionsVisible() && jumpSearchTarget === 'orig';
-      let targetIdx = 0;
 
       if (searchByOrig) {
-        const maxPages = (activeCourse && activeCourse.total_pages) || activeDeck.length;
+        const maxPages = (activeCourse && activeCourse.total_pages) || cardOrder.length;
         if (isNaN(val) || val < 1 || val > maxPages) {
           showToast(`Nomor halaman asli harus antara 1 sampai ${maxPages}`, 'warning');
           return;
         }
-        const foundPos = activeDeck.indexOf(val);
-        targetIdx = foundPos !== -1 ? foundPos : Math.min(val - 1, activeDeck.length - 1);
+
+        if (!isSavedFilterOn && !isSearchFilterOn) {
+          if (!isJumpDetourOn) {
+            savedMainDeckIdx = currentDeckIdx;
+            isJumpDetourOn = true;
+          }
+          isJumpOrigMode = true;
+          rebuildActiveDeck();
+        }
+
+        currentDeckIdx = val - 1;
       } else {
-        if (isNaN(val) || val < 1 || val > activeDeck.length) {
-          showToast(`Nomor harus antara 1 sampai ${activeDeck.length}`, 'warning');
+        const maxDeck = (!isSavedFilterOn && !isSearchFilterOn) ? cardOrder.length : activeDeck.length;
+        if (isNaN(val) || val < 1 || val > maxDeck) {
+          showToast(`Nomor harus antara 1 sampai ${maxDeck}`, 'warning');
           return;
         }
-        targetIdx = val - 1;
-      }
 
-      if (!isSavedFilterOn && !isSearchFilterOn) {
-        if (!isJumpDetourOn && targetIdx !== currentDeckIdx) {
-          savedMainDeckIdx = currentDeckIdx;
-          isJumpDetourOn = true;
-        } else if (isJumpDetourOn && savedMainDeckIdx !== null && targetIdx === savedMainDeckIdx) {
-          isJumpDetourOn = false;
-          savedMainDeckIdx = null;
+        const targetIdx = val - 1;
+
+        if (!isSavedFilterOn && !isSearchFilterOn) {
+          if (isJumpOrigMode) {
+            isJumpOrigMode = false;
+            rebuildActiveDeck();
+          }
+
+          if (!isJumpDetourOn && targetIdx !== currentDeckIdx) {
+            savedMainDeckIdx = currentDeckIdx;
+            isJumpDetourOn = true;
+          } else if (isJumpDetourOn && savedMainDeckIdx !== null && targetIdx === savedMainDeckIdx) {
+            isJumpDetourOn = false;
+            savedMainDeckIdx = null;
+          }
         }
+
+        currentDeckIdx = targetIdx;
       }
 
-      currentDeckIdx = targetIdx;
       hasCountedCompletionThisPass = false;
       isAnswerMode = false;
       closeJumpModal(false);
