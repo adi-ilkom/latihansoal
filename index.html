@@ -309,7 +309,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-sky-950">
             <span class="px-2 py-0.5 rounded-md bg-sky-600 text-white">🔍 MODE HASIL PENCARIAN</span>
-            <span id="searchBannerQueryText" class="text-sky-900 font-semibold truncate max-w-[180px] sm:max-w-xs"></span>
+            <span id="searchBannerQueryText" class="text-sky-900 font-semibold truncate max-w-[240px] sm:max-w-md"></span>
           </div>
           <p id="searchBannerCourseTitle" class="text-xs font-bold text-sky-950 mt-1 break-words"></p>
         </div>
@@ -942,6 +942,7 @@
     let searchMatchedPages = [];
     let lastSearchMatches = [];
     let lastSearchQuery = '';
+    let currentPageSearchHitCount = 0; // Jumlah kemunculan kata pencarian sementara pada halaman aktif
     let isShuffled = false;
     let userZoom = 1.0;
     let hasCountedCompletionThisPass = false;
@@ -1467,6 +1468,34 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     // ==================== PELACAK SELEKSI TEKS & INTERAKSI STAGE ====================
+    function mergeClientRectsIntoNormalized(rawRects, stageRect) {
+      if (!rawRects || rawRects.length === 0 || stageRect.width <= 0 || stageRect.height <= 0) return [];
+      const sorted = [...rawRects].sort((a, b) => (Math.abs(a.top - b.top) < 6 ? a.left - b.left : a.top - b.top));
+      const merged = [];
+      for (const r of sorted) {
+        const prev = merged[merged.length - 1];
+        if (prev && Math.abs(r.top - prev.top) < Math.max(5, prev.height * 0.45) && Math.abs(r.height - prev.height) < 8) {
+          const newLeft = Math.min(prev.left, r.left);
+          const newTop = Math.min(prev.top, r.top);
+          const newRight = Math.max(prev.left + prev.width, r.left + r.width);
+          const newBottom = Math.max(prev.top + prev.height, r.top + r.height);
+          prev.left = newLeft;
+          prev.top = newTop;
+          prev.width = newRight - newLeft;
+          prev.height = newBottom - newTop;
+        } else {
+          merged.push({ ...r });
+        }
+      }
+
+      return merged.map(r => ({
+        x: +((r.left - stageRect.left) / stageRect.width).toFixed(5),
+        y: +((r.top - stageRect.top) / stageRect.height).toFixed(5),
+        w: +(r.width / stageRect.width).toFixed(5),
+        h: +(r.height / stageRect.height).toFixed(5)
+      }));
+    }
+
     function extractSelectionNormalizedRects() {
       if (!activeCourse) return null;
       const sel = window.getSelection ? window.getSelection() : null;
@@ -1494,32 +1523,8 @@ with check (bucket_id = 'kisi-pdf');`;
         })
         .filter(r => r.width >= 2 && r.height >= 2);
 
-      if (rawRects.length === 0) return null;
-
-      rawRects.sort((a, b) => (Math.abs(a.top - b.top) < 6 ? a.left - b.left : a.top - b.top));
-      const merged = [];
-      for (const r of rawRects) {
-        const prev = merged[merged.length - 1];
-        if (prev && Math.abs(r.top - prev.top) < Math.max(5, prev.height * 0.45) && Math.abs(r.height - prev.height) < 8) {
-          const newLeft = Math.min(prev.left, r.left);
-          const newTop = Math.min(prev.top, r.top);
-          const newRight = Math.max(prev.left + prev.width, r.left + r.width);
-          const newBottom = Math.max(prev.top + prev.height, r.top + r.height);
-          prev.left = newLeft;
-          prev.top = newTop;
-          prev.width = newRight - newLeft;
-          prev.height = newBottom - newTop;
-        } else {
-          merged.push({ ...r });
-        }
-      }
-
-      const normRects = merged.map(r => ({
-        x: +((r.left - stageRect.left) / stageRect.width).toFixed(5),
-        y: +((r.top - stageRect.top) / stageRect.height).toFixed(5),
-        w: +(r.width / stageRect.width).toFixed(5),
-        h: +(r.height / stageRect.height).toFixed(5)
-      }));
+      const normRects = mergeClientRectsIntoNormalized(rawRects, stageRect);
+      if (normRects.length === 0) return null;
 
       return {
         page: getCurrentOrigPage(),
@@ -1703,6 +1708,135 @@ with check (bucket_id = 'kisi-pdf');`;
         }
         ctx.restore();
       }
+    }
+
+    // Sorotan kuning sementara untuk hasil "🔍 Cari Kata" (menggunakan multiply + #ffff00 agar sama terang dan tidak tertimpa)
+    function renderTemporarySearchHighlightsOnCanvas(ctx, canvasWidth, canvasHeight, textLayerDiv, stage) {
+      currentPageSearchHitCount = 0;
+      if (!isSearchFilterOn || !lastSearchQuery) return 0;
+
+      const qNorm = lastSearchQuery.replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!qNorm) return 0;
+
+      const stageRect = stage.getBoundingClientRect();
+      if (stageRect.width <= 0 || stageRect.height <= 0) return 0;
+
+      const walker = document.createTreeWalker(textLayerDiv, NodeFilter.SHOW_TEXT);
+      const charMap = [];
+      let normStr = '';
+      let node;
+
+      while ((node = walker.nextNode())) {
+        const val = node.nodeValue || '';
+        if (!val) continue;
+
+        const firstNonWs = val.match(/\S/);
+        if (
+          normStr.length > 0 &&
+          normStr[normStr.length - 1] !== ' ' &&
+          firstNonWs &&
+          !/^[,.;:?!)\]]/.test(firstNonWs[0])
+        ) {
+          normStr += ' ';
+          charMap.push(null);
+        }
+
+        let inWs = false;
+        for (let i = 0; i < val.length; i++) {
+          const ch = val[i];
+          if (/\s/.test(ch)) {
+            if (!inWs && normStr.length > 0) {
+              normStr += ' ';
+              charMap.push({ node, offset: i });
+              inWs = true;
+            }
+          } else {
+            inWs = false;
+            normStr += ch;
+            charMap.push({ node, offset: i });
+          }
+        }
+      }
+
+      const normLower = normStr.toLowerCase();
+      const allRects = [];
+      let hitCount = 0;
+      let searchFrom = 0;
+
+      while (searchFrom <= normLower.length - qNorm.length) {
+        const foundIdx = normLower.indexOf(qNorm, searchFrom);
+        if (foundIdx === -1) break;
+        const endIdx = foundIdx + qNorm.length;
+        searchFrom = endIdx;
+
+        let startEntry = null;
+        for (let k = foundIdx; k < endIdx; k++) {
+          if (charMap[k]) {
+            startEntry = charMap[k];
+            break;
+          }
+        }
+        let endEntry = null;
+        for (let k = endIdx - 1; k >= foundIdx; k--) {
+          if (charMap[k]) {
+            endEntry = charMap[k];
+            break;
+          }
+        }
+        if (!startEntry || !endEntry) continue;
+
+        try {
+          const range = document.createRange();
+          range.setStart(startEntry.node, startEntry.offset);
+          range.setEnd(endEntry.node, endEntry.offset + 1);
+
+          const rawRects = Array.from(range.getClientRects())
+            .map(r => {
+              const left = Math.max(r.left, stageRect.left);
+              const top = Math.max(r.top, stageRect.top);
+              const right = Math.min(r.right, stageRect.right);
+              const bottom = Math.min(r.bottom, stageRect.bottom);
+              return { left, top, width: right - left, height: bottom - top };
+            })
+            .filter(r => r.width >= 2 && r.height >= 2);
+
+          const mergedNorm = mergeClientRectsIntoNormalized(rawRects, stageRect);
+          if (mergedNorm.length > 0) {
+            hitCount++;
+            allRects.push(...mergedNorm);
+          }
+        } catch (e) {}
+      }
+
+      currentPageSearchHitCount = hitCount;
+
+      if (allRects.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = '#ffff00';
+        for (const r of allRects) {
+          ctx.fillRect(
+            r.x * canvasWidth,
+            r.y * canvasHeight,
+            r.w * canvasWidth,
+            r.h * canvasHeight
+          );
+        }
+        ctx.restore();
+      }
+
+      return hitCount;
+    }
+
+    function updateSearchBannerSummaryText() {
+      if (!isSearchFilterOn) return;
+      const total = activeDeck.length;
+      const summary = currentPageSearchHitCount > 0
+        ? `${total} hal • ${currentPageSearchHitCount} cocok di hal. ini`
+        : `${total} hal`;
+      document.getElementById('searchBannerQueryText').textContent = lastSearchQuery
+        ? `"${lastSearchQuery}" (${summary})`
+        : summary;
     }
 
     function updateHighlightDraftControls() {
@@ -2782,6 +2916,7 @@ with check (bucket_id = 'kisi-pdf');`;
       searchMatchedPages = [];
       lastSearchMatches = [];
       lastSearchQuery = '';
+      currentPageSearchHitCount = 0;
       hasCountedCompletionThisPass = false;
       document.getElementById('inputSearchKeyword').value = '';
       document.getElementById('searchResultsList').innerHTML =
@@ -2932,6 +3067,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       lastSearchMatches = [];
+      currentPageSearchHitCount = 0;
       hasCountedCompletionThisPass = false;
       draftHighlights = [];
       redoHighlightStack = [];
@@ -3022,7 +3158,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const searchBanner = document.getElementById('searchModeBanner');
       if (isSearchFilterOn) {
         searchBanner.classList.remove('hidden');
-        document.getElementById('searchBannerQueryText').textContent = lastSearchQuery ? `"${lastSearchQuery}" (${total} hasil)` : `${total} hasil`;
+        updateSearchBannerSummaryText();
         document.getElementById('searchBannerCourseTitle').textContent = activeCourse.title;
         document.getElementById('searchBannerReturnLabel').textContent = mainReturnLabel;
       } else {
@@ -3160,8 +3296,15 @@ with check (bucket_id = 'kisi-pdf');`;
         });
         currentTextLayerTask = textTask;
         await textTask.promise;
-        if (myVersion === renderVersion) {
-          currentTextLayerTask = null;
+        if (myVersion !== renderVersion) return;
+        currentTextLayerTask = null;
+
+        // Gambar sorotan kuning sementara jika sedang berada di "🔍 Mode Hasil Pencarian"
+        if (isSearchFilterOn && lastSearchQuery) {
+          renderTemporarySearchHighlightsOnCanvas(ctx, canvas.width, canvas.height, textLayerDiv, stage);
+          updateSearchBannerSummaryText();
+        } else {
+          currentPageSearchHitCount = 0;
         }
       } catch (err) {
         if (err?.name !== 'RenderingCancelledException') {
@@ -3244,6 +3387,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpDetourOn = false;
       isJumpOrigMode = false;
       searchMatchedPages = [];
+      currentPageSearchHitCount = 0;
       hasCountedCompletionThisPass = false;
       currentDeckIdx = 0;
       isAnswerMode = false;
@@ -3275,6 +3419,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpDetourOn = false;
       isJumpOrigMode = false;
       searchMatchedPages = [];
+      currentPageSearchHitCount = 0;
       hasCountedCompletionThisPass = false;
       currentDeckIdx = 0;
       isAnswerMode = false;
@@ -3312,6 +3457,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpDetourOn = false;
       isJumpOrigMode = false;
       searchMatchedPages = [];
+      currentPageSearchHitCount = 0;
       savedMainDeckIdx = null;
       rebuildActiveDeck();
       currentDeckIdx = Math.max(0, Math.min(resumeIdx, Math.max(0, activeDeck.length - 1)));
@@ -3332,6 +3478,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpDetourOn = false;
       isJumpOrigMode = false;
       searchMatchedPages = [];
+      currentPageSearchHitCount = 0;
       savedMainDeckIdx = null;
       rebuildActiveDeck();
 
@@ -3444,6 +3591,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpDetourOn = false;
       isJumpOrigMode = false;
       searchMatchedPages = [];
+      currentPageSearchHitCount = 0;
       if (!isSavedFilterOn) {
         savedMainDeckIdx = null;
       }
@@ -3531,6 +3679,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isJumpDetourOn = false;
       isJumpOrigMode = false;
       searchMatchedPages = [];
+      currentPageSearchHitCount = 0;
       isSavedFilterOn = true;
       rebuildActiveDeck();
       currentDeckIdx = 0;
