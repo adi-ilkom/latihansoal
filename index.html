@@ -409,13 +409,15 @@
       </div>
     </div>
 
+    <!-- Wadah baris: di HP transparan (contents), di PC jadi 1 baris [Mode | Trigger | Zoom] -->
+    <div class="contents md:flex md:items-center md:justify-between md:gap-3 md:max-w-4xl md:w-full md:mx-auto md:px-3 md:pt-3">
     <!-- Status Badge Soal / Jawaban + Bar Kontekstual Undo/Redo/Simpan + Zoom -->
-    <div class="max-w-4xl w-full mx-auto px-3 pt-3 min-h-[40px] flex items-center justify-between flex-nowrap gap-2">
-      <div id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-xs whitespace-nowrap font-bold bg-indigo-100 text-indigo-700 border border-indigo-200">
+    <div class="max-w-4xl w-full mx-auto px-3 pt-3 min-h-[40px] flex items-center justify-between flex-nowrap gap-2 md:contents">
+      <div id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-xs whitespace-nowrap font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 md:shrink-0 md:order-1">
         <span>📝 MODE SOAL</span>
       </div>
 
-      <div class="flex items-center gap-1.5 ml-auto">
+      <div class="flex items-center gap-1.5 ml-auto md:ml-0 md:shrink-0 md:order-3">
         <!-- Bar Kontekstual Highlight (Hanya muncul saat ada draf stabilo yang belum disimpan) -->
         <div id="highlightDraftBar" class="hidden flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-xl p-1 shadow-sm">
           <button id="btnUndoHighlight" type="button" onclick="undoDraftHighlight()" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-amber-100 disabled:opacity-40 text-slate-800 font-bold text-sm border border-amber-200 transition" title="Undo highlight terakhir (Ctrl+Z)">
@@ -441,9 +443,9 @@
     </div>
 
     <!-- Area Trigger Pengingat (Hanya Muncul di Mode Jawaban) -->
-    <div id="triggerDisplayWrap" class="max-w-4xl w-full mx-auto px-3 pt-2.5">
-      <div id="triggerDisplayBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl px-4 h-[62px] flex items-center justify-between gap-3 shadow-sm">
-        <div class="min-w-0 max-h-full overflow-y-auto py-1">
+    <div id="triggerDisplayWrap" class="max-w-4xl w-full mx-auto px-3 pt-2.5 md:order-2 md:flex-1 md:min-w-0 md:w-auto md:max-w-none md:mx-0 md:px-0 md:pt-0">
+      <div id="triggerDisplayBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl px-4 h-[62px] flex items-center justify-between gap-3 shadow-sm md:h-[46px] md:gap-2 md:px-3 md:rounded-xl">
+        <div class="min-w-0 max-h-full overflow-y-auto py-1 md:flex-1 md:h-full md:py-0 md:pr-2 md:flex md:flex-col md:justify-center">
           <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700 mb-0.5">💡 Kata Trigger / Pengingat</div>
           <p id="triggerDisplayText" class="text-sm font-medium text-amber-950 whitespace-pre-wrap break-words leading-tight"></p>
         </div>
@@ -451,9 +453,11 @@
           Ubah
         </button>
       </div>
-      <div id="triggerLockedBox" class="bg-slate-200/70 border border-slate-300/80 rounded-xl px-3.5 h-[62px] flex items-center justify-between text-slate-500 text-xs font-medium">
+      <div id="triggerLockedBox" class="bg-slate-200/70 border border-slate-300/80 rounded-xl px-3.5 h-[62px] flex items-center justify-between text-slate-500 text-xs font-medium md:h-[46px] md:bg-slate-200/80 md:border-slate-300/90">
         <span id="triggerLockedText">🔒 Pengingat Trigger Tersembunyi</span>
       </div>
+    </div>
+
     </div>
 
     <!-- Area Canvas PDF + Lapisan Teks Copy-Paste -->
