@@ -330,7 +330,7 @@
       <div class="max-w-4xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-xs font-bold text-teal-950">
           <span class="px-2 py-0.5 rounded-md bg-teal-700 text-white"># MODE LOMPAT NOMOR</span>
-          <span id="jumpBannerInfoText" class="text-teal-900 font-medium">Melompat ke Soal #1</span>
+          <span id="jumpBannerInfoText" class="text-teal-900 font-medium">Sedang di Soal #1</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <button onclick="returnToMainTraining()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-800 hover:bg-teal-900 active:scale-95 text-white text-xs font-bold shadow-sm transition">
@@ -716,7 +716,7 @@
 
   <!-- ==================== MODAL LOMPAT NOMOR (# CARI NOMOR) ==================== -->
   <div id="jumpModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xs w-full shadow-2xl p-5 space-y-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl p-5 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-slate-800"># Cari Nomor Soal</h3>
         <button onclick="closeJumpModal(false)" class="text-slate-400 hover:text-slate-600">✕</button>
@@ -727,9 +727,22 @@
       </button>
       <div>
         <label id="jumpModalLabel" class="block text-xs text-slate-500 mb-1.5">Masukkan nomor urutan (1 - 100)</label>
-        <input id="inputJumpNumber" type="number" min="1" onkeydown="if(event.key==='Enter') executeJump()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm font-bold text-center" />
+        <input id="inputJumpNumber" type="number" min="1" onkeydown="if(event.key==='Enter') executeJump()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-center" />
       </div>
-      <div class="flex justify-end gap-2">
+
+      <!-- Dua Pilihan Checklist (Hanya muncul saat Mode Acak aktif; selalu terkunci di Nomor Halaman Asli) -->
+      <div id="jumpModeChecklistArea" class="hidden space-y-1.5 pt-0.5">
+        <div id="optJumpOrig" onclick="setJumpSearchTarget('orig')" class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/80 cursor-pointer transition select-none">
+          <input id="chkJumpOrig" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded pointer-events-none shrink-0" />
+          <span id="txtJumpOrig" class="text-xs font-bold text-indigo-950">Nomor Halaman Asli (Hal.)</span>
+        </div>
+        <div id="optJumpDeck" onclick="setJumpSearchTarget('deck')" class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 cursor-pointer transition select-none">
+          <input id="chkJumpDeck" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded pointer-events-none shrink-0" />
+          <span id="txtJumpDeck" class="text-xs font-semibold text-slate-600">Nomor Urutan Acak (Soal #)</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
         <button onclick="closeJumpModal(false)" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
         <button onclick="executeJump()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Buka</button>
       </div>
@@ -899,6 +912,9 @@
 
     // State Modal Catatan Polos
     let notesTargetCourseId = null;
+
+    // State Modal Lompat Nomor (# Cari Nomor)
+    let jumpSearchTarget = 'orig'; // 'orig' (Nomor Halaman Asli - selalu default) | 'deck' (Nomor Urutan Acak)
 
     // State Highlight & Draf Undo/Redo
     let draftHighlights = []; // [{ id, page, rects: [{x,y,w,h}], text }]
@@ -2296,14 +2312,12 @@ with check (bucket_id = 'kisi-pdf');`;
       const currentInput = document.getElementById('inputCourseNote').value;
       const existingNote = target ? getCourseNote(target) : '';
 
-      // Jika ada ketikan baru yang belum disimpan, simpan otomatis dulu sebelum kembali
       if (target && currentInput !== existingNote) {
         await saveCourseNote(true);
       } else {
         closeNotesModal(false);
       }
 
-      // Jika sebelumnya sedang berada di Mode Hasil Pencarian atau Mode Lompat Nomor, langsung pulang ke titik utama latihan
       if (activeCourse && (isSearchFilterOn || isJumpDetourOn)) {
         returnToMainTraining();
       }
@@ -2786,7 +2800,9 @@ with check (bucket_id = 'kisi-pdf');`;
       const jumpBanner = document.getElementById('jumpModeBanner');
       if (isJumpDetourOn) {
         jumpBanner.classList.remove('hidden');
-        document.getElementById('jumpBannerInfoText').textContent = `Sedang di Soal #${currentDeckIdx + 1}`;
+        document.getElementById('jumpBannerInfoText').textContent = isShuffled
+          ? `Sedang di Soal #${currentDeckIdx + 1} (Hal. ${origPage})`
+          : `Sedang di Soal #${currentDeckIdx + 1}`;
         document.getElementById('jumpBannerReturnLabel').textContent = mainReturnLabel;
       } else {
         jumpBanner.classList.add('hidden');
@@ -3249,7 +3265,6 @@ with check (bucket_id = 'kisi-pdf');`;
     function openSearchModal(keepExistingResults = false) {
       if (!activeCourse) return;
 
-      // Tampilkan tombol pulang 1-klik ke titik latihan utama di header Search Modal
       const btnReturn = document.getElementById('btnSearchReturnToStudy');
       btnReturn.classList.remove('hidden');
       document.getElementById('btnSearchReturnLabel').textContent = getMainTrainingLabel();
@@ -3429,7 +3444,6 @@ with check (bucket_id = 'kisi-pdf');`;
     function openSearchResultDeck(selectedOrigPage) {
       if (!activeCourse) return;
 
-      // Kunci posisi utama latihan sebelum masuk mode hasil pencarian
       if (savedMainDeckIdx === null) {
         savedMainDeckIdx = currentDeckIdx;
       }
@@ -3559,12 +3573,60 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     // ==================== MODAL LOMPAT NOMOR (# CARI NOMOR) ====================
+    function isShuffleJumpOptionsVisible() {
+      return Boolean(activeCourse && isShuffled && !isSavedFilterOn && !isSearchFilterOn);
+    }
+
+    function setJumpSearchTarget(target, shouldFocusInput = true) {
+      jumpSearchTarget = target === 'deck' ? 'deck' : 'orig';
+
+      const chkOrig = document.getElementById('chkJumpOrig');
+      const chkDeck = document.getElementById('chkJumpDeck');
+      const optOrig = document.getElementById('optJumpOrig');
+      const optDeck = document.getElementById('optJumpDeck');
+      const txtOrig = document.getElementById('txtJumpOrig');
+      const txtDeck = document.getElementById('txtJumpDeck');
+      const inp = document.getElementById('inputJumpNumber');
+      const lbl = document.getElementById('jumpModalLabel');
+
+      const showDual = isShuffleJumpOptionsVisible();
+      const maxPages = (activeCourse && activeCourse.total_pages) || activeDeck.length || 1;
+
+      if (showDual && jumpSearchTarget === 'orig') {
+        chkOrig.checked = true;
+        chkDeck.checked = false;
+        optOrig.className = 'flex items-center gap-2.5 px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/80 cursor-pointer transition select-none';
+        txtOrig.className = 'text-xs font-bold text-indigo-950';
+        optDeck.className = 'flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 cursor-pointer transition select-none';
+        txtDeck.className = 'text-xs font-semibold text-slate-600';
+
+        lbl.textContent = `Masukkan Nomor Halaman Asli (1 - ${maxPages})`;
+        inp.max = maxPages;
+        inp.value = getCurrentOrigPage();
+      } else if (showDual && jumpSearchTarget === 'deck') {
+        chkOrig.checked = false;
+        chkDeck.checked = true;
+        optDeck.className = 'flex items-center gap-2.5 px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/80 cursor-pointer transition select-none';
+        txtDeck.className = 'text-xs font-bold text-indigo-950';
+        optOrig.className = 'flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 cursor-pointer transition select-none';
+        txtOrig.className = 'text-xs font-semibold text-slate-600';
+
+        lbl.textContent = `Masukkan Nomor Urutan Acak (1 - ${activeDeck.length})`;
+        inp.max = activeDeck.length;
+        inp.value = currentDeckIdx + 1;
+      } else {
+        lbl.textContent = `Masukkan nomor urutan (1 - ${activeDeck.length})`;
+        inp.max = activeDeck.length;
+        inp.value = currentDeckIdx + 1;
+      }
+
+      if (shouldFocusInput) {
+        setTimeout(() => { inp.focus(); inp.select(); }, 30);
+      }
+    }
+
     function openJumpModal() {
       if (!activeDeck.length) return;
-      document.getElementById('jumpModalLabel').textContent = `Masukkan nomor urutan (1 - ${activeDeck.length})`;
-      const inp = document.getElementById('inputJumpNumber');
-      inp.max = activeDeck.length;
-      inp.value = currentDeckIdx + 1;
 
       const btnReturn = document.getElementById('btnJumpReturnToStudy');
       if (savedMainDeckIdx !== null) {
@@ -3574,8 +3636,15 @@ with check (bucket_id = 'kisi-pdf');`;
         btnReturn.classList.add('hidden');
       }
 
+      const checklistArea = document.getElementById('jumpModeChecklistArea');
+      checklistArea.classList.toggle('hidden', !isShuffleJumpOptionsVisible());
+
+      // Selalu terkunci kembali ke 'orig' (Nomor Halaman Asli) setiap kali modal dibuka
+      setJumpSearchTarget('orig', false);
+
       document.getElementById('jumpModal').classList.remove('hidden');
       ensureHistoryTrap();
+      const inp = document.getElementById('inputJumpNumber');
       setTimeout(() => { inp.focus(); inp.select(); }, 60);
     }
 
@@ -3593,12 +3662,24 @@ with check (bucket_id = 'kisi-pdf');`;
 
     function executeJump() {
       const val = parseInt(document.getElementById('inputJumpNumber').value, 10);
-      if (isNaN(val) || val < 1 || val > activeDeck.length) {
-        showToast(`Nomor harus antara 1 sampai ${activeDeck.length}`, 'warning');
-        return;
-      }
+      const searchByOrig = isShuffleJumpOptionsVisible() && jumpSearchTarget === 'orig';
+      let targetIdx = 0;
 
-      const targetIdx = val - 1;
+      if (searchByOrig) {
+        const maxPages = (activeCourse && activeCourse.total_pages) || activeDeck.length;
+        if (isNaN(val) || val < 1 || val > maxPages) {
+          showToast(`Nomor halaman asli harus antara 1 sampai ${maxPages}`, 'warning');
+          return;
+        }
+        const foundPos = activeDeck.indexOf(val);
+        targetIdx = foundPos !== -1 ? foundPos : Math.min(val - 1, activeDeck.length - 1);
+      } else {
+        if (isNaN(val) || val < 1 || val > activeDeck.length) {
+          showToast(`Nomor harus antara 1 sampai ${activeDeck.length}`, 'warning');
+          return;
+        }
+        targetIdx = val - 1;
+      }
 
       // Jika melompat di jalur utama latihan ke nomor yang berbeda, kunci posisi asal & aktifkan banner pilihan
       if (!isSavedFilterOn && !isSearchFilterOn) {
