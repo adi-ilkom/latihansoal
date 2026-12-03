@@ -904,6 +904,10 @@
       renderQuality: 'standard' // fast | standard | sharp
     };
 
+    // State Smart Cloud Sync (Hemat baterai & non-mirroring)
+    let isSyncingFromCloud = false;
+    let lastCloudCheckAt = 0;
+
     // State Upload Modal
     let selectedSoalFile = null;
     let selectedKunciFile = null;
@@ -1071,7 +1075,6 @@ with check (bucket_id = 'kisi-pdf');`;
       });
     }
 
-    // Helper posisi utama latihan (1-based)
     function getMainTrainingIndex() {
       if (savedMainDeckIdx !== null) return savedMainDeckIdx;
       return currentDeckIdx;
@@ -1130,6 +1133,158 @@ with check (bucket_id = 'kisi-pdf');`;
       return candidate;
     }
 
+    // ==================== SMART CLOUD SYNC (ANTAR-PERANGKAT & REFRESH) ====================
+    function formatSyncToastMessage({ indexChanged, orderChanged, newSoalNum, isDetour, highlightsChanged, triggersChanged, noteChanged }) {
+      const extras = [];
+      if (highlightsChanged) extras.push('Highlight');
+      if (triggersChanged) extras.push('Trigger');
+      if (noteChanged) extras.push('Catatan');
+
+      let extrasText = '';
+      if (extras.length === 1) extrasText = `${extras[0]} diperbarui`;
+      else if (extras.length === 2) extrasText = `${extras[0]} & ${extras[1]} diperbarui`;
+      else if (extras.length === 3) extrasText = `${extras[0]}, ${extras[1]} & ${extras[2]} diperbarui`;
+
+      const posMoved = indexChanged || orderChanged;
+      if (posMoved && extrasText) {
+        return isDetour
+          ? `🔄 Sinkron: Posisi utama ke Soal #${newSoalNum} • ${extrasText}`
+          : `🔄 Sinkron: Soal #${newSoalNum} • ${extrasText}`;
+      }
+      if (posMoved) {
+        return isDetour
+          ? `🔄 Sinkron: Posisi utama ke Soal #${newSoalNum}`
+          : `🔄 Sinkron: Pindah ke Soal #${newSoalNum}`;
+      }
+      if (extrasText) {
+        return `🔄 Sinkron: ${extrasText}`;
+      }
+      return '';
+    }
+
+    function setupSmartCloudSync() {
+      const onDeviceReturn = () => {
+        if (document.visibilityState === 'hidden') return;
+        const now = Date.now();
+        if (now - lastCloudCheckAt < 2500) return;
+        lastCloudCheckAt = now;
+
+        if (activeCourse) {
+          syncActiveCourseFromCloud();
+        } else if (!document.getElementById('dashboardView').classList.contains('hidden')) {
+          loadCourses(false);
+        }
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          onDeviceReturn();
+        }
+      });
+      window.addEventListener('focus', onDeviceReturn);
+    }
+
+    async function syncActiveCourseFromCloud() {
+      if (!activeCourse || !sb || isSyncingFromCloud) return;
+      // Jika perangkat ini sendiri baru saja menggeser soal dan belum selesai mengunggah (<650ms), jangan ditimpa
+      if (syncProgressTimer !== null) return;
+
+      isSyncingFromCloud = true;
+      const targetCourseId = activeCourse.id;
+
+      try {
+        const { data: cloudRow, error } = await sb
+          .from(TABLE_COURSES)
+          .select('*')
+          .eq('id', targetCourseId)
+          .single();
+
+        if (error || !cloudRow || !activeCourse || activeCourse.id !== targetCourseId) return;
+        if (syncProgressTimer !== null) return;
+
+        const localUpdatedMs = activeCourse.updated_at ? new Date(activeCourse.updated_at).getTime() : 0;
+        const cloudUpdatedMs = cloudRow.updated_at ? new Date(cloudRow.updated_at).getTime() : 0;
+
+        // Hanya proses jika data di cloud lebih baru dari versi terakhir yang diketahui perangkat ini
+        if (cloudUpdatedMs <= localUpdatedMs + 300) return;
+
+        const total = cloudRow.total_pages || activeCourse.total_pages || 1;
+        const cloudOrder = (Array.isArray(cloudRow.shuffled_order) && cloudRow.shuffled_order.length === total)
+          ? [...cloudRow.shuffled_order]
+          : Array.from({ length: total }, (_, i) => i + 1);
+        const cloudIsShuffled = Array.isArray(cloudRow.shuffled_order) && cloudRow.shuffled_order.length === total;
+        const cloudIdx = Math.max(0, Math.min(cloudRow.current_index || 0, total - 1));
+
+        const currentMainIdx = isInDetourMode() ? getMainTrainingIndex() : currentDeckIdx;
+        const orderChanged = !isSameOrder(cloudOrder, cardOrder);
+        const indexChanged = cloudIdx !== currentMainIdx;
+        const highlightsChanged = JSON.stringify(getSavedHighlightsMap(cloudRow)) !== JSON.stringify(getSavedHighlightsMap(activeCourse));
+        const triggersChanged = JSON.stringify(getTriggerMap(cloudRow)) !== JSON.stringify(getTriggerMap(activeCourse));
+        const noteChanged = getCourseNote(cloudRow) !== getCourseNote(activeCourse);
+
+        // Perbarui cache metadata mata kuliah (draftHighlights lokal tetap aman tidak disentuh)
+        activeCourse = JSON.parse(JSON.stringify(cloudRow));
+        if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
+        const listItem = coursesList.find(c => c.id === targetCourseId);
+        if (listItem) {
+          Object.assign(listItem, JSON.parse(JSON.stringify(activeCourse)));
+        }
+
+        const prevOrigPage = getCurrentOrigPage();
+        if (orderChanged) {
+          cardOrder = cloudOrder;
+          isShuffled = cloudIsShuffled;
+        }
+
+        const detourActive = isInDetourMode();
+        if (detourActive) {
+          // Layar detour (Mode Trigger / Hasil Cari / Lompat Nomor) tetap utuh; cukup perbarui titik pulang utama
+          savedMainDeckIdx = cloudIdx;
+          if (orderChanged) {
+            rebuildActiveDeck();
+            const keptPos = activeDeck.indexOf(prevOrigPage);
+            if (keptPos !== -1) currentDeckIdx = keptPos;
+            else currentDeckIdx = Math.min(currentDeckIdx, Math.max(0, activeDeck.length - 1));
+          }
+        } else {
+          if (orderChanged) {
+            rebuildActiveDeck();
+          }
+          if (indexChanged || orderChanged) {
+            currentDeckIdx = Math.max(0, Math.min(cloudIdx, Math.max(0, activeDeck.length - 1)));
+            isAnswerMode = false;
+            hasCountedCompletionThisPass = false;
+          }
+        }
+
+        // Jika pop-up Catatan sedang terbuka untuk mata kuliah ini, sinkronkan isinya bila belum diubah lokal
+        if (!document.getElementById('notesModal').classList.contains('hidden') && notesTargetCourseId === targetCourseId && noteChanged) {
+          document.getElementById('inputCourseNote').value = getCourseNote(activeCourse);
+        }
+
+        saveActiveSession();
+        updateStudyUI();
+        renderCurrentPage();
+
+        const toastMsg = formatSyncToastMessage({
+          indexChanged,
+          orderChanged,
+          newSoalNum: cloudIdx + 1,
+          isDetour: detourActive,
+          highlightsChanged,
+          triggersChanged,
+          noteChanged
+        });
+        if (toastMsg) {
+          showToast(toastMsg, 'info');
+        }
+      } catch (e) {
+        console.error('Smart cloud sync error:', e);
+      } finally {
+        isSyncingFromCloud = false;
+      }
+    }
+
     // ==================== SIMPAN & PULIHKAN POSISI SAAT REFRESH ====================
     function saveActiveSession() {
       try {
@@ -1137,6 +1292,10 @@ with check (bucket_id = 'kisi-pdf');`;
         const payload = {
           view: activeCourse ? 'study' : 'dashboard',
           courseId: activeCourse ? activeCourse.id : null,
+          courseUpdatedAt: activeCourse ? (activeCourse.updated_at || null) : null,
+          hlSnapshot: activeCourse ? JSON.stringify(getSavedHighlightsMap(activeCourse)) : '{}',
+          trigSnapshot: activeCourse ? JSON.stringify(getTriggerMap(activeCourse)) : '{}',
+          noteSnapshot: activeCourse ? getCourseNote(activeCourse) : '',
           currentDeckIdx: currentDeckIdx,
           savedMainDeckIdx: savedMainDeckIdx,
           isSavedFilterOn: isSavedFilterOn,
@@ -1197,6 +1356,7 @@ with check (bucket_id = 'kisi-pdf');`;
       setupSelectionTracker();
       setupKeyboardShortcuts();
       setupBackNavigation();
+      setupSmartCloudSync();
       loadCourses(false);
     });
 
@@ -1339,7 +1499,6 @@ with check (bucket_id = 'kisi-pdf');`;
 
       if (rawRects.length === 0) return null;
 
-      // Gabungkan kotak-kotak kata dalam satu baris yang sama agar stabilonya mulus
       rawRects.sort((a, b) => (Math.abs(a.top - b.top) < 6 ? a.left - b.left : a.top - b.top));
       const merged = [];
       for (const r of rawRects) {
@@ -1690,21 +1849,27 @@ with check (bucket_id = 'kisi-pdf');`;
         ...(activeCourse.saved_pages || {}),
         [COURSE_HIGHLIGHTS_KEY]: existingMap
       };
+      const nowIso = new Date().toISOString();
 
       try {
         const { error } = await sb.from(TABLE_COURSES).update({
           saved_pages: updatedSavedPages,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', activeCourse.id);
         if (error) throw error;
 
         activeCourse.saved_pages = updatedSavedPages;
+        activeCourse.updated_at = nowIso;
         const listItem = coursesList.find(c => c.id === activeCourse.id);
-        if (listItem) listItem.saved_pages = JSON.parse(JSON.stringify(updatedSavedPages));
+        if (listItem) {
+          listItem.saved_pages = JSON.parse(JSON.stringify(updatedSavedPages));
+          listItem.updated_at = nowIso;
+        }
 
         draftHighlights = [];
         redoHighlightStack = [];
         saveDraftHighlightsLocally();
+        saveActiveSession();
 
         updateHighlightDraftControls();
         renderCurrentPage();
@@ -1762,17 +1927,23 @@ with check (bucket_id = 'kisi-pdf');`;
           ...(activeCourse.saved_pages || {}),
           [COURSE_HIGHLIGHTS_KEY]: existingMap
         };
+        const nowIso = new Date().toISOString();
 
         const { error } = await sb.from(TABLE_COURSES).update({
           saved_pages: updatedSavedPages,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', activeCourse.id);
         if (error) throw error;
 
         activeCourse.saved_pages = updatedSavedPages;
+        activeCourse.updated_at = nowIso;
         const listItem = coursesList.find(c => c.id === activeCourse.id);
-        if (listItem) listItem.saved_pages = JSON.parse(JSON.stringify(updatedSavedPages));
+        if (listItem) {
+          listItem.saved_pages = JSON.parse(JSON.stringify(updatedSavedPages));
+          listItem.updated_at = nowIso;
+        }
 
+        saveActiveSession();
         closeDeleteHighlightModal(false);
         renderCurrentPage();
         showToast('Highlight berhasil dihapus', 'success');
@@ -2068,9 +2239,12 @@ with check (bucket_id = 'kisi-pdf');`;
 
     // ==================== MUAT DAFTAR MATA KULIAH ====================
     async function loadCourses(showNotice = false) {
-      document.getElementById('loadingCourses').classList.remove('hidden');
-      document.getElementById('emptyCourses').classList.add('hidden');
-      document.getElementById('courseGrid').classList.add('hidden');
+      const isInitialLoad = coursesList.length === 0;
+      if (isInitialLoad) {
+        document.getElementById('loadingCourses').classList.remove('hidden');
+        document.getElementById('emptyCourses').classList.add('hidden');
+        document.getElementById('courseGrid').classList.add('hidden');
+      }
       document.getElementById('schemaWarningBox').classList.add('hidden');
 
       try {
@@ -2205,16 +2379,20 @@ with check (bucket_id = 'kisi-pdf');`;
         updatedMap[COURSE_PIN_KEY] = Math.max(Date.now(), maxPin + 1);
       }
 
+      const nowIso = new Date().toISOString();
+
       try {
         const { error } = await sb.from(TABLE_COURSES).update({
           saved_pages: updatedMap,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', target.id);
         if (error) throw error;
 
         target.saved_pages = updatedMap;
+        target.updated_at = nowIso;
         if (activeCourse && activeCourse.id === target.id) {
           activeCourse.saved_pages = { ...updatedMap };
+          activeCourse.updated_at = nowIso;
         }
         renderCourseGrid();
 
@@ -2273,7 +2451,6 @@ with check (bucket_id = 'kisi-pdf');`;
       document.getElementById('notesModalCourseTitle').textContent = course.title;
       document.getElementById('inputCourseNote').value = getCourseNote(course);
 
-      // Tampilkan tombol pulang 1-klik jika dibuka dari dalam Ruang Latihan
       const btnReturn = document.getElementById('btnNotesReturnToStudy');
       if (activeCourse && activeCourse.id === course.id) {
         btnReturn.classList.remove('hidden');
@@ -2337,6 +2514,7 @@ with check (bucket_id = 'kisi-pdf');`;
       } else {
         delete updatedMap[COURSE_NOTE_KEY];
       }
+      const nowIso = new Date().toISOString();
 
       const btn = document.getElementById('btnSaveCourseNote');
       btn.disabled = true;
@@ -2344,14 +2522,18 @@ with check (bucket_id = 'kisi-pdf');`;
       try {
         const { error } = await sb.from(TABLE_COURSES).update({
           saved_pages: updatedMap,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', target.id);
         if (error) throw error;
 
         const listItem = coursesList.find(c => c.id === target.id);
-        if (listItem) listItem.saved_pages = { ...updatedMap };
+        if (listItem) {
+          listItem.saved_pages = { ...updatedMap };
+          listItem.updated_at = nowIso;
+        }
         if (activeCourse && activeCourse.id === target.id) {
           activeCourse.saved_pages = { ...updatedMap };
+          activeCourse.updated_at = nowIso;
           updateStudyUI();
         } else {
           renderCourseGrid();
@@ -2618,30 +2800,72 @@ with check (bucket_id = 'kisi-pdf');`;
 
       const restore = options.restoreSession || null;
       const startInTrigger = !!options.startInTriggerMode;
+      let pendingRefreshSyncToast = '';
 
       if (restore) {
         isAnswerMode = !!restore.isAnswerMode;
         userZoom = typeof restore.userZoom === 'number' ? Math.max(0.6, Math.min(2.2, restore.userZoom)) : 1.0;
+
+        const cloudUpdatedMs = activeCourse.updated_at ? new Date(activeCourse.updated_at).getTime() : 0;
+        const sessionCourseUpdatedMs = restore.courseUpdatedAt ? new Date(restore.courseUpdatedAt).getTime() : 0;
+        const cloudHasNewerUpdates = cloudUpdatedMs > sessionCourseUpdatedMs + 300;
+        const cloudIdx = Math.max(0, Math.min(activeCourse.current_index || 0, Math.max(0, cardOrder.length - 1)));
+
         const canRestoreTrigger = !!restore.isSavedFilterOn && getTriggerCount(activeCourse) > 0;
         const canRestoreSearch = !!restore.isSearchFilterOn && Array.isArray(restore.searchMatchedPages) && restore.searchMatchedPages.length > 0;
         const canRestoreJump = !!restore.isJumpDetourOn && typeof restore.savedMainDeckIdx === 'number';
+        const isDetourRestored = canRestoreTrigger || canRestoreSearch || canRestoreJump;
 
         if (canRestoreTrigger) {
           isSavedFilterOn = true;
-          savedMainDeckIdx = Math.min(typeof restore.savedMainDeckIdx === 'number' ? restore.savedMainDeckIdx : (activeCourse.current_index || 0), Math.max(0, cardOrder.length - 1));
+          savedMainDeckIdx = cloudHasNewerUpdates
+            ? cloudIdx
+            : Math.min(typeof restore.savedMainDeckIdx === 'number' ? restore.savedMainDeckIdx : cloudIdx, Math.max(0, cardOrder.length - 1));
         } else if (canRestoreSearch) {
           isSearchFilterOn = true;
           searchMatchedPages = [...restore.searchMatchedPages];
           lastSearchQuery = restore.lastSearchQuery || '';
-          savedMainDeckIdx = Math.min(typeof restore.savedMainDeckIdx === 'number' ? restore.savedMainDeckIdx : (activeCourse.current_index || 0), Math.max(0, cardOrder.length - 1));
+          savedMainDeckIdx = cloudHasNewerUpdates
+            ? cloudIdx
+            : Math.min(typeof restore.savedMainDeckIdx === 'number' ? restore.savedMainDeckIdx : cloudIdx, Math.max(0, cardOrder.length - 1));
         } else if (canRestoreJump) {
           isJumpDetourOn = true;
-          savedMainDeckIdx = Math.min(restore.savedMainDeckIdx, Math.max(0, cardOrder.length - 1));
+          savedMainDeckIdx = cloudHasNewerUpdates
+            ? cloudIdx
+            : Math.min(restore.savedMainDeckIdx, Math.max(0, cardOrder.length - 1));
         }
 
         rebuildActiveDeck();
-        const savedIdx = typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : (activeCourse.current_index || 0);
-        currentDeckIdx = Math.max(0, Math.min(savedIdx, Math.max(0, activeDeck.length - 1)));
+
+        const localRestoredIdx = typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : cloudIdx;
+        if (!isDetourRestored && cloudHasNewerUpdates) {
+          currentDeckIdx = Math.max(0, Math.min(cloudIdx, Math.max(0, activeDeck.length - 1)));
+          if (cloudIdx !== localRestoredIdx) {
+            isAnswerMode = false;
+          }
+        } else {
+          currentDeckIdx = Math.max(0, Math.min(localRestoredIdx, Math.max(0, activeDeck.length - 1)));
+        }
+
+        if (cloudHasNewerUpdates) {
+          const prevMainIdx = isDetourRestored
+            ? (typeof restore.savedMainDeckIdx === 'number' ? restore.savedMainDeckIdx : localRestoredIdx)
+            : localRestoredIdx;
+          const indexChanged = cloudIdx !== prevMainIdx;
+          const highlightsChanged = restore.hlSnapshot !== undefined && restore.hlSnapshot !== JSON.stringify(getSavedHighlightsMap(activeCourse));
+          const triggersChanged = restore.trigSnapshot !== undefined && restore.trigSnapshot !== JSON.stringify(getTriggerMap(activeCourse));
+          const noteChanged = restore.noteSnapshot !== undefined && restore.noteSnapshot !== getCourseNote(activeCourse);
+
+          pendingRefreshSyncToast = formatSyncToastMessage({
+            indexChanged,
+            orderChanged: false,
+            newSoalNum: cloudIdx + 1,
+            isDetour: isDetourRestored,
+            highlightsChanged,
+            triggersChanged,
+            noteChanged
+          });
+        }
       } else if (startInTrigger && getTriggerCount(activeCourse) > 0) {
         isAnswerMode = false;
         userZoom = 1.0;
@@ -2680,6 +2904,10 @@ with check (bucket_id = 'kisi-pdf');`;
         document.getElementById('pdfLoader').classList.add('hidden');
         document.getElementById('canvasContainer').classList.remove('hidden');
         renderCurrentPage();
+
+        if (pendingRefreshSyncToast) {
+          showToast(pendingRefreshSyncToast, 'info');
+        }
       } catch (err) {
         console.error(err);
         showToast('Gagal memuat PDF: ' + err.message, 'error');
@@ -2690,6 +2918,7 @@ with check (bucket_id = 'kisi-pdf');`;
     function exitStudyMode(fromPopstate = false) {
       if (syncProgressTimer) {
         clearTimeout(syncProgressTimer);
+        syncProgressTimer = null;
         syncProgressToCloud();
       }
       cancelActiveRenders();
@@ -2769,7 +2998,6 @@ with check (bucket_id = 'kisi-pdf');`;
         ? `${Math.round(((currentDeckIdx + 1) / total) * 100)}%`
         : '0%';
 
-      // Indikator tombol Catatan di bar atas
       const btnTopNotes = document.getElementById('btnTopNotes');
       btnTopNotes.className = hasCourseNote
         ? 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-600 text-[10.5px] sm:text-xs font-bold text-white border border-indigo-400 transition flex items-center gap-0.5 sm:gap-1'
@@ -3010,6 +3238,10 @@ with check (bucket_id = 'kisi-pdf');`;
       currentDeckIdx = 0;
       isAnswerMode = false;
       rebuildActiveDeck();
+      const nowIso = new Date().toISOString();
+      activeCourse.shuffled_order = [];
+      activeCourse.current_index = 0;
+      activeCourse.updated_at = nowIso;
       saveActiveSession();
       updateStudyUI();
       renderCurrentPage();
@@ -3018,7 +3250,7 @@ with check (bucket_id = 'kisi-pdf');`;
       await sb.from(TABLE_COURSES).update({
         shuffled_order: [],
         current_index: 0,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       }).eq('id', activeCourse.id);
     }
 
@@ -3036,6 +3268,10 @@ with check (bucket_id = 'kisi-pdf');`;
       currentDeckIdx = 0;
       isAnswerMode = false;
       rebuildActiveDeck();
+      const nowIso = new Date().toISOString();
+      activeCourse.shuffled_order = [...cardOrder];
+      activeCourse.current_index = 0;
+      activeCourse.updated_at = nowIso;
       saveActiveSession();
       updateStudyUI();
       renderCurrentPage();
@@ -3044,7 +3280,7 @@ with check (bucket_id = 'kisi-pdf');`;
       await sb.from(TABLE_COURSES).update({
         shuffled_order: cardOrder,
         current_index: 0,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       }).eq('id', activeCourse.id);
     }
 
@@ -3092,15 +3328,21 @@ with check (bucket_id = 'kisi-pdf');`;
       if (!activeCourse) return;
       const nextCount = getCompletedCount(activeCourse) + 1;
       const updatedMap = { ...(activeCourse.saved_pages || {}), [COURSE_COMPLETED_KEY]: nextCount };
+      const nowIso = new Date().toISOString();
 
       activeCourse.saved_pages = updatedMap;
+      activeCourse.updated_at = nowIso;
       const listItem = coursesList.find(c => c.id === activeCourse.id);
-      if (listItem) listItem.saved_pages = { ...updatedMap };
+      if (listItem) {
+        listItem.saved_pages = { ...updatedMap };
+        listItem.updated_at = nowIso;
+      }
+      saveActiveSession();
 
       try {
         await sb.from(TABLE_COURSES).update({
           saved_pages: updatedMap,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', activeCourse.id);
       } catch (e) {
         console.error('Update completion count error:', e);
@@ -3177,6 +3419,11 @@ with check (bucket_id = 'kisi-pdf');`;
       isAnswerMode = false;
       rebuildActiveDeck();
       closeCompletionModal(false);
+
+      const nowIso = new Date().toISOString();
+      activeCourse.shuffled_order = isShuffled ? [...cardOrder] : [];
+      activeCourse.current_index = 0;
+      activeCourse.updated_at = nowIso;
       saveActiveSession();
       updateStudyUI();
       renderCurrentPage();
@@ -3192,7 +3439,7 @@ with check (bucket_id = 'kisi-pdf');`;
         await sb.from(TABLE_COURSES).update({
           shuffled_order: isShuffled ? cardOrder : [],
           current_index: 0,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', activeCourse.id);
       } catch (e) {
         console.error('Restart sync error:', e);
@@ -3220,10 +3467,11 @@ with check (bucket_id = 'kisi-pdf');`;
 
     async function finishAndGoHome() {
       if (activeCourse) {
+        const nowIso = new Date().toISOString();
         try {
           await sb.from(TABLE_COURSES).update({
             current_index: 0,
-            updated_at: new Date().toISOString()
+            updated_at: nowIso
           }).eq('id', activeCourse.id);
         } catch (e) {}
       }
@@ -3478,12 +3726,28 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     async function syncProgressToCloud() {
+      syncProgressTimer = null;
       if (!activeCourse || isInDetourMode()) return;
+      const nowIso = new Date().toISOString();
+      const syncedIdx = currentDeckIdx;
+      const syncedCourseId = activeCourse.id;
+
       try {
-        await sb.from(TABLE_COURSES).update({
-          current_index: currentDeckIdx,
-          updated_at: new Date().toISOString()
-        }).eq('id', activeCourse.id);
+        const { error } = await sb.from(TABLE_COURSES).update({
+          current_index: syncedIdx,
+          updated_at: nowIso
+        }).eq('id', syncedCourseId);
+
+        if (!error && activeCourse && activeCourse.id === syncedCourseId) {
+          activeCourse.current_index = syncedIdx;
+          activeCourse.updated_at = nowIso;
+          const listItem = coursesList.find(c => c.id === syncedCourseId);
+          if (listItem) {
+            listItem.current_index = syncedIdx;
+            listItem.updated_at = nowIso;
+          }
+          saveActiveSession();
+        }
       } catch (e) {
         console.error('Sync progress error:', e);
       }
@@ -3515,18 +3779,24 @@ with check (bucket_id = 'kisi-pdf');`;
       const origPage = String(getCurrentOrigPage());
       const note = document.getElementById('inputTriggerNote').value.trim();
       const updatedMap = { ...(activeCourse.saved_pages || {}), [origPage]: note };
+      const nowIso = new Date().toISOString();
 
       try {
         const { error } = await sb.from(TABLE_COURSES).update({
           saved_pages: updatedMap,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', activeCourse.id);
         if (error) throw error;
 
         activeCourse.saved_pages = updatedMap;
+        activeCourse.updated_at = nowIso;
         const listItem = coursesList.find(c => c.id === activeCourse.id);
-        if (listItem) listItem.saved_pages = { ...updatedMap };
+        if (listItem) {
+          listItem.saved_pages = { ...updatedMap };
+          listItem.updated_at = nowIso;
+        }
 
+        saveActiveSession();
         closeTriggerModal(false);
         updateStudyUI();
         showToast('Halaman & trigger tersimpan', 'success');
@@ -3540,18 +3810,24 @@ with check (bucket_id = 'kisi-pdf');`;
       const origPage = String(getCurrentOrigPage());
       const updatedMap = { ...(activeCourse.saved_pages || {}) };
       delete updatedMap[origPage];
+      const nowIso = new Date().toISOString();
 
       try {
         const { error } = await sb.from(TABLE_COURSES).update({
           saved_pages: updatedMap,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         }).eq('id', activeCourse.id);
         if (error) throw error;
 
         activeCourse.saved_pages = updatedMap;
+        activeCourse.updated_at = nowIso;
         const listItem = coursesList.find(c => c.id === activeCourse.id);
-        if (listItem) listItem.saved_pages = { ...updatedMap };
+        if (listItem) {
+          listItem.saved_pages = { ...updatedMap };
+          listItem.updated_at = nowIso;
+        }
 
+        saveActiveSession();
         closeTriggerModal(false);
         if (isSavedFilterOn) {
           rebuildActiveDeck();
@@ -3639,7 +3915,6 @@ with check (bucket_id = 'kisi-pdf');`;
       const checklistArea = document.getElementById('jumpModeChecklistArea');
       checklistArea.classList.toggle('hidden', !isShuffleJumpOptionsVisible());
 
-      // Selalu terkunci kembali ke 'orig' (Nomor Halaman Asli) setiap kali modal dibuka
       setJumpSearchTarget('orig', false);
 
       document.getElementById('jumpModal').classList.remove('hidden');
@@ -3681,7 +3956,6 @@ with check (bucket_id = 'kisi-pdf');`;
         targetIdx = val - 1;
       }
 
-      // Jika melompat di jalur utama latihan ke nomor yang berbeda, kunci posisi asal & aktifkan banner pilihan
       if (!isSavedFilterOn && !isSearchFilterOn) {
         if (!isJumpDetourOn && targetIdx !== currentDeckIdx) {
           savedMainDeckIdx = currentDeckIdx;
