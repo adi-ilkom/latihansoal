@@ -277,8 +277,8 @@
   <div id="studyView" class="hidden min-h-screen flex flex-col bg-slate-100">
     <!-- Top Bar Latihan -->
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-      <div class="max-w-5xl mx-auto px-3 py-2 flex flex-col gap-2">
-        <!-- BARIS 1: Navigasi, Judul & Alat Utama -->
+      <div class="max-w-4xl mx-auto px-3 py-2 flex flex-col gap-2">
+        <!-- BARIS 1: Navigasi, Judul & File -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0 flex-1">
             <button onclick="handleTopBackArrow()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition" title="Kembali">
@@ -291,75 +291,58 @@
             </button>
             <h2 id="studyCourseTitle" class="min-w-0 flex-1 pl-1 text-sm sm:text-base font-bold truncate">Nama Mata Kuliah</h2>
           </div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="openSearchModal(false)" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Cari kata di dalam PDF & trigger (F)">
-              <span>🔍</span>
-              <span class="hidden md:inline">Cari Kata</span>
-            </button>
-            <button onclick="openJumpModal()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition inline-flex items-center gap-1.5" title="Lompat ke nomor soal">
-              <span>#</span>
-              <span class="hidden md:inline">Cari Nomor</span>
-            </button>
-            <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Lihat soal trigger tersimpan">
-              <span>★</span>
-              <span><span class="hidden md:inline">Trigger </span>(<span id="savedFilterCount">0</span>)</span>
-            </button>
-            <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Catatan Mata Kuliah (N)">
-              <span>📝</span>
-              <span class="hidden md:inline">Catatan</span>
-            </button>
-            <button onclick="openFilesModal()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Unduh file PDF versi Highlight">
-              <span>📁</span>
-              <span class="hidden md:inline">File</span>
-            </button>
-          </div>
+          <button onclick="openFilesModal()" class="shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
+            <span>File 📁</span>
+          </button>
         </div>
 
-        <!-- BARIS 2: Indikator Soal/Halaman & Alat Editor / Mode -->
-        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-          <div class="flex items-stretch gap-2">
-            <div class="flex flex-col justify-center px-3 py-1 rounded-xl border border-slate-700 bg-slate-800/60 leading-tight">
-              <span id="studyCounterLabel" class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">Soal</span>
-              <span id="studyCounterText" class="text-sm font-bold text-white whitespace-nowrap">1 / 100</span>
-            </div>
-            <div id="studyOrigPageCard" class="flex flex-col justify-center px-3 py-1 rounded-xl border border-slate-700 bg-slate-800/60 leading-tight">
-              <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap inline-flex items-center gap-1">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13H7zM14 3v5h5" /></svg>
-                Halaman
-              </span>
-              <span id="studyOrigPageBadge" class="text-sm font-bold text-white whitespace-nowrap">1</span>
-            </div>
+        <!-- BARIS 2: 4 tombol aksi utama -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+          <button id="btnTopSearch" onclick="openSearchModal(false)" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-cyan-950/90 border-cyan-500/60 text-cyan-200 hover:bg-cyan-900" title="Cari kata di dalam PDF & trigger (F)">
+            <span>🔍 Cari Kata</span>
+          </button>
+          <button id="btnTopJump" onclick="openJumpModal()" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-emerald-950/90 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900" title="Lompat ke nomor soal">
+            <span># Cari Nomor</span>
+          </button>
+          <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-amber-950/90 border-amber-500/60 text-amber-200 hover:bg-amber-900" title="Lihat soal trigger tersimpan">
+            <span>★ Trigger (<span id="savedFilterCount">0</span>)</span>
+          </button>
+          <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200 hover:bg-blue-900" title="Catatan Mata Kuliah (N)">
+            <span>📝 Catatan</span>
+          </button>
+        </div>
+
+        <!-- BARIS 3: Info posisi, Berurutan|Acak, Alat Edit -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+            <span id="studyCounterLabel">Soal</span> <span id="studyCounterText">1/100</span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span>
           </div>
 
-          <div class="flex flex-wrap items-center justify-end gap-1.5">
-            <button id="btnAddText" onclick="toggleAnnotTextMode()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-emerald-500/40 transition inline-flex items-center gap-1.5" title="Tambahkan teks di halaman PDF (Mode Jawaban)">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="3" y="4" width="18" height="16" rx="2" stroke-linecap="round" stroke-linejoin="round" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9V8h8v1M12 8v8m-2 0h4" />
-              </svg>
-              <span class="hidden sm:inline">Tambahkan Teks</span>
+          <div class="inline-flex items-center rounded-full bg-slate-950 border border-slate-700 p-0.5 shrink-0">
+            <button id="btnSequential" onclick="setSequentialOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap bg-yellow-400 text-slate-900 font-extrabold" title="Urutan soal berurutan (1, 2, 3...)">
+              <span>🔁 Berurutan</span>
             </button>
-            <button id="btnAddPhoto" onclick="togglePhotoMode()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 border border-teal-500/40 transition inline-flex items-center gap-1.5" title="Sisipkan foto (tampil di Mode Soal &amp; Jawaban)">
-              <span>🖼️</span>
-              <span class="hidden sm:inline">Sisipkan Foto</span>
+            <span class="w-px h-4 bg-slate-700"></span>
+            <button id="btnShuffle" onclick="activateShuffleOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap text-slate-400 hover:text-slate-200 font-medium" title="Acak urutan soal (R)">
+              <span>🔀 Acak</span>
             </button>
+          </div>
 
-            <div class="inline-flex items-center rounded-full bg-slate-950 border border-slate-700 p-0.5 shrink-0">
-              <button id="btnSequential" onclick="setSequentialOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap bg-blue-500 text-white font-bold shadow" title="Urutan soal berurutan (1, 2, 3...)">
-                <span>🔁</span>
-                <span>Berurutan</span>
+          <div class="relative shrink-0">
+            <button id="btnToolMenu" type="button" onclick="toggleToolMenu(event)" class="whitespace-nowrap px-3 py-2 rounded-lg text-xs border transition inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200 border-slate-700">
+              <span id="btnToolMenuLabel">✏️ Alat Edit ▾</span>
+            </button>
+            <div id="toolMenuPopup" class="hidden absolute right-0 top-full mt-2 w-56 z-50 rounded-xl shadow-2xl overflow-hidden bg-white border border-slate-300" style="background:#FFFFFF;border-color:#CBD5E1;color:#0F172A" onclick="event.stopPropagation()">
+              <button id="btnAddText" type="button" onclick="toggleAnnotTextMode(); closeToolMenu()" class="w-full text-left flex items-center gap-3 px-4 py-3 text-sm border-b border-slate-200 bg-white hover:bg-slate-100 text-slate-900 font-bold" title="Tambahkan teks di halaman PDF (Mode Jawaban)">
+                <span class="w-6 text-center">T✎</span><span class="flex-1">Tambahkan Teks</span><span id="toolChkText" class="hidden">✓</span>
               </button>
-              <button id="btnShuffle" onclick="activateShuffleOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap text-slate-400 hover:text-slate-200 font-medium" title="Acak urutan soal (R)">
-                <span>🔀</span>
-                <span>Acak</span>
+              <button id="btnAddPhoto" type="button" onclick="togglePhotoMode(); closeToolMenu()" class="w-full text-left flex items-center gap-3 px-4 py-3 text-sm border-b border-slate-200 bg-white hover:bg-slate-100 text-slate-900 font-bold" title="Sisipkan foto (tampil di Mode Soal & Jawaban)">
+                <span class="w-6 text-center">🖼️</span><span class="flex-1">Sisipkan Foto</span><span id="toolChkPhoto" class="hidden">✓</span>
+              </button>
+              <button id="btnHighlightText" type="button" onpointerdown="captureCurrentSelection()" onclick="onHighlightButton(); closeToolMenu()" class="w-full text-left flex items-center gap-3 px-4 py-3 text-sm border-b border-slate-200 bg-white hover:bg-slate-100 text-slate-900 font-bold" title="Blok teks lalu klik untuk memberi atau menghapus stabilo kuning">
+                <span class="w-6 text-center">🖍️</span><span class="flex-1">Highlight</span><span id="toolChkHl" class="hidden">✓</span>
               </button>
             </div>
-
-            <button id="btnHighlightText" onpointerdown="captureCurrentSelection()" onclick="onHighlightButton()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 text-xs font-bold border border-amber-400/50 transition inline-flex items-center gap-1.5" title="Blok teks lalu klik untuk memberi atau menghapus stabilo kuning">
-              <span>🖍️</span>
-              <span class="hidden sm:inline">Highlight</span>
-            </button>
           </div>
         </div>
       </div>
@@ -497,7 +480,7 @@
     <!-- Bottom Action Bar (Ramah Jempol HP & Desktop) -->
     <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 shadow-[0_-4px_15px_rgba(15,23,42,0.06)]">
       <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
-        <button onclick="prevCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm transition">
+        <button id="btnPrevCard" onclick="prevCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 shadow-sm active:scale-95 text-emerald-950 font-bold text-sm transition">
           <span>←</span>
           <span class="hidden sm:inline">Sebelumnya</span>
         </button>
@@ -506,12 +489,12 @@
           <span>🔄 Lihat Jawaban</span>
         </button>
 
-        <button id="btnTriggerSave" onclick="openTriggerModal()" class="flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 active:scale-95 text-amber-800 font-bold text-sm transition" title="Simpan halaman & trigger">
+        <button id="btnTriggerSave" onclick="openTriggerModal()" class="flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-500 shadow-sm active:scale-95 text-amber-950 font-bold text-sm transition" title="Simpan halaman & trigger">
           <span id="triggerStarIcon">☆</span>
           <span class="hidden sm:inline">Trigger</span>
         </button>
 
-        <button onclick="nextCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm transition">
+        <button id="btnNextCard" onclick="nextCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 shadow-sm active:scale-95 text-emerald-950 font-bold text-sm transition">
           <span class="hidden sm:inline">Berikutnya</span>
           <span>→</span>
         </button>
@@ -3437,32 +3420,43 @@ with check (bucket_id = 'kisi-pdf');`;
       const counterValueEl = document.getElementById('studyCounterText');
       if (isSavedFilterOn) {
         counterLabelEl.textContent = 'Trigger';
-        counterValueEl.textContent = `${currentDeckIdx + 1} / ${total}`;
+        counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
       } else if (isSearchFilterOn) {
         const normalSoalNum = cardOrder.indexOf(origPage) + 1;
         counterLabelEl.textContent = `Hasil (Soal #${normalSoalNum})`;
-        counterValueEl.textContent = `${currentDeckIdx + 1} / ${total}`;
+        counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
       } else if (isJumpDetourOn && isJumpOrigMode) {
         counterLabelEl.textContent = 'Hal. Asli';
-        counterValueEl.textContent = `${origPage} / ${total}`;
+        counterValueEl.textContent = `${origPage}/${total}`;
       } else {
         counterLabelEl.textContent = 'Soal';
-        counterValueEl.textContent = `${currentDeckIdx + 1} / ${total}`;
+        counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
       }
 
       document.getElementById('studyOrigPageBadge').textContent = origPage;
       document.getElementById('studyOrigPageCard').classList.toggle('hidden', !userPrefs.showOrigPage);
+      const HD_ON = 'ring-2 ring-yellow-300 shadow-[0_0_12px_rgba(250,204,21,0.65)] bg-yellow-400 text-slate-900 font-bold border-yellow-300';
 
       document.getElementById('studyProgressBar').style.width = total > 0
         ? `${Math.round(((currentDeckIdx + 1) / total) * 100)}%`
         : '0%';
 
       const btnTopNotes = document.getElementById('btnTopNotes');
-      const HD_BTN = 'shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 ';
-      btnTopNotes.className = HD_BTN + (hasCourseNote
-        ? 'bg-indigo-600/80 hover:bg-indigo-600 font-bold text-white border-indigo-400'
-        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-indigo-300 border-slate-700');
-
+      const HD_BTN = 'shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 ';
+      const HD_OFF = {
+        cyan: 'font-semibold bg-cyan-950/90 border-cyan-500/60 text-cyan-200 hover:bg-cyan-900',
+        emerald: 'font-semibold bg-emerald-950/90 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900',
+        amber: 'font-semibold bg-amber-950/90 border-amber-500/60 text-amber-200 hover:bg-amber-900',
+        blue: 'font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200 hover:bg-blue-900'
+      };
+      const HD_ONC = {
+        cyan: 'bg-cyan-400 border-cyan-200 text-slate-950 font-extrabold ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.75)]',
+        emerald: 'bg-emerald-400 border-emerald-200 text-slate-950 font-extrabold ring-2 ring-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.75)]',
+        amber: 'bg-amber-400 border-amber-200 text-slate-950 font-extrabold ring-2 ring-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.75)]',
+        blue: 'bg-blue-400 border-blue-200 text-slate-950 font-extrabold ring-2 ring-blue-300 shadow-[0_0_12px_rgba(96,165,250,0.75)]'
+      };
+      const hdCls = (t, on) => HD_BTN + (on ? HD_ONC[t] : HD_OFF[t]);
+      btnTopNotes.className = hdCls('blue', hasCourseNote);
       // 1. Banner Mode Trigger (★)
       const savedBanner = document.getElementById('savedModeBanner');
       if (isSavedFilterOn) {
@@ -3503,21 +3497,26 @@ with check (bucket_id = 'kisi-pdf');`;
       // Tombol filter trigger
       document.getElementById('savedFilterCount').textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
-      if (isSavedFilterOn) {
-        btnFilter.className = HD_BTN + 'bg-amber-400 text-slate-900 font-bold border-amber-300';
-      } else {
-        btnFilter.className = HD_BTN + 'bg-slate-800 hover:bg-slate-700 font-semibold text-amber-300 border-slate-700';
-      }
-
+      btnFilter.className = hdCls('amber', isSavedFilterOn);
+      const bSr = document.getElementById('btnTopSearch'), bJp = document.getElementById('btnTopJump');
+      if (bSr) bSr.className = hdCls('cyan', isSearchFilterOn);
+      if (bJp) bJp.className = hdCls('emerald', isJumpDetourOn);
       // Tombol kontras Berurutan vs Acak
       const btnSeq = document.getElementById('btnSequential');
       const btnShuf = document.getElementById('btnShuffle');
       const SEG_BASE = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
-      const SEG_ON = SEG_BASE + 'bg-blue-500 text-white font-bold shadow';
+      const SEG_ON = SEG_BASE + 'bg-yellow-400 text-slate-900 font-extrabold shadow-[0_0_10px_rgba(250,204,21,0.6)]';
       const SEG_OFF = SEG_BASE + 'text-slate-400 hover:text-slate-200 font-medium';
       btnShuf.className = isShuffled ? SEG_ON : SEG_OFF;
       btnSeq.className = isShuffled ? SEG_OFF : SEG_ON;
 
+      // Tombol Sebelumnya/Berikutnya: netral saat mentok di awal/akhir (tetap bisa diklik untuk toast)
+      const NAV_BASE = 'flex items-center justify-center gap-1 px-4 py-3 rounded-xl border-2 active:scale-95 text-sm shadow-sm transition ';
+      const NAV_ON = NAV_BASE + 'bg-emerald-100 hover:bg-emerald-200 border-emerald-500 text-emerald-950 font-bold';
+      const NAV_OFF = NAV_BASE + 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-400 font-semibold';
+      const bPrev = document.getElementById('btnPrevCard'), bNext = document.getElementById('btnNextCard');
+      if (bPrev) bPrev.className = currentDeckIdx > 0 ? NAV_ON : NAV_OFF;
+      if (bNext) bNext.className = currentDeckIdx < total - 1 ? NAV_ON : NAV_OFF;
       // Mode Soal vs Jawaban
       const modeBadge = document.getElementById('modeBadge');
       const btnFlip = document.getElementById('btnFlipMode');
@@ -3537,8 +3536,8 @@ with check (bucket_id = 'kisi-pdf');`;
       document.getElementById('triggerStarIcon').textContent = isSaved ? '★' : '☆';
       const btnTrig = document.getElementById('btnTriggerSave');
       btnTrig.className = isSaved
-        ? 'flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm shadow-sm transition active:scale-95'
-        : 'flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-sm transition active:scale-95';
+        ? 'flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-amber-600 text-slate-950 font-extrabold text-sm shadow-md ring-2 ring-amber-300 transition active:scale-95'
+        : 'flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-500 text-amber-950 font-bold text-sm shadow-sm transition active:scale-95';
 
       // Kotak Trigger: HANYA tampil saat Mode Jawaban
       const triggerBox = document.getElementById('triggerDisplayBox');
@@ -3641,35 +3640,41 @@ with check (bucket_id = 'kisi-pdf');`;
       renderCurrentPage();
     }
 
-    async function nextCard() {
-      if (!activeDeck.length) return;
-      cachedTextSelection = null;
-      if (currentDeckIdx < activeDeck.length - 1) {
-        currentDeckIdx++;
-        hasCountedCompletionThisPass = false;
-        isAnswerMode = false;
-        saveActiveSession();
-        updateStudyUI();
-        renderCurrentPage();
-        scheduleSyncProgress();
-      } else {
-        if (!isInDetourMode() && !hasCountedCompletionThisPass) {
-          hasCountedCompletionThisPass = true;
-          await incrementCourseCompletion();
-        }
-        openCompletionModal();
+    let edgeToastTimer = null;
+    function hideEdgeToast() {
+      const t = document.getElementById('edgeToast');
+      if (!t) return;
+      t.style.opacity = '0';
+      t.style.pointerEvents = 'none';
+      clearTimeout(edgeToastTimer);
+    }
+    function showEdgeToast(text, btnLabel, onAction) {
+      let t = document.getElementById('edgeToast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'edgeToast';
+        t.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white border border-slate-700 shadow-2xl rounded-full px-4 py-2 flex items-center gap-3 text-xs sm:text-sm whitespace-nowrap';
+        t.style.transition = 'opacity 0.3s ease';
+        t.style.maxWidth = '94vw';
+        t.innerHTML = '<span id="edgeToastText"></span><button type="button" id="edgeToastBtn" class="bg-amber-400 text-slate-950 font-bold px-2.5 py-1 rounded-full hover:bg-amber-300"></button>';
+        document.body.appendChild(t);
+        document.getElementById('edgeToastBtn').addEventListener('click', () => {
+          const fn = t._action; hideEdgeToast(); if (fn) fn();
+        });
       }
+      document.getElementById('edgeToastText').textContent = text;
+      document.getElementById('edgeToastBtn').textContent = btnLabel;
+      t._action = onAction;
+      t.style.opacity = '1';
+      t.style.pointerEvents = 'auto';
+      clearTimeout(edgeToastTimer);
+      edgeToastTimer = setTimeout(hideEdgeToast, 2800);
     }
 
-    function prevCard() {
-      if (!activeDeck.length) return;
+    function gotoDeckIdx(idx) {
       cachedTextSelection = null;
       hasCountedCompletionThisPass = false;
-      if (currentDeckIdx > 0) {
-        currentDeckIdx--;
-      } else {
-        currentDeckIdx = activeDeck.length - 1;
-      }
+      currentDeckIdx = idx;
       isAnswerMode = false;
       saveActiveSession();
       updateStudyUI();
@@ -3677,6 +3682,33 @@ with check (bucket_id = 'kisi-pdf');`;
       scheduleSyncProgress();
     }
 
+    async function nextCard() {
+      if (!activeDeck.length) return;
+      cachedTextSelection = null;
+      if (currentDeckIdx < activeDeck.length - 1) {
+        hideEdgeToast();
+        gotoDeckIdx(currentDeckIdx + 1);
+      } else {
+        showEdgeToast(`Sudah di soal terakhir (No. ${activeDeck.length})`, 'Ulangi No. 1 ↺', async () => {
+          if (!isInDetourMode() && !hasCountedCompletionThisPass) {
+            hasCountedCompletionThisPass = true;
+            await incrementCourseCompletion();
+          }
+          gotoDeckIdx(0);
+        });
+      }
+    }
+
+    function prevCard() {
+      if (!activeDeck.length) return;
+      if (currentDeckIdx > 0) {
+        hideEdgeToast();
+        gotoDeckIdx(currentDeckIdx - 1);
+      } else {
+        const last = activeDeck.length;
+        showEdgeToast('Sudah di soal pertama (No. 1)', `Ke Ujung (No. ${last}) ↪`, () => gotoDeckIdx(last - 1));
+      }
+    }
     function adjustZoom(delta) {
       userZoom = Math.max(0.6, Math.min(2.2, +(userZoom + delta).toFixed(2)));
       saveActiveSession();
@@ -4830,23 +4862,41 @@ with check (bucket_id = 'kisi-pdf');`;
       updateAnnToolbar();
     }
 
+    function closeToolMenu() { const m = document.getElementById('toolMenuPopup'); if (m) m.classList.add('hidden'); }
+    function toggleToolMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const m = document.getElementById('toolMenuPopup');
+      if (m) m.classList.toggle('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      const m = document.getElementById('toolMenuPopup');
+      if (m && !m.classList.contains('hidden') && !m.contains(e.target)) m.classList.add('hidden');
+    });
+
     function annRefreshHeaderButtons() {
-      const BASE = 'shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 ';
+      const BASE = 'w-full text-left flex items-center gap-3 px-4 py-3 text-sm border-b border-slate-200 transition ';
+      const IT_OFF = 'bg-white hover:bg-slate-100 text-slate-900 font-bold';
+      const IT_ON = 'bg-yellow-300 text-slate-900 font-extrabold';
       const txtOn = annotMode && annKind === 'text';
       const phOn = annotMode && annKind === 'photo';
       const btnText = document.getElementById('btnAddText');
       const btnPhoto = document.getElementById('btnAddPhoto');
       const btnHl = document.getElementById('btnHighlightText');
-      if (btnText) btnText.className = BASE + (txtOn
-        ? 'mode-on-text'
-        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-emerald-300 border-emerald-500/40');
-      if (btnPhoto) btnPhoto.className = BASE + (phOn
-        ? 'mode-on-photo'
-        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-teal-300 border-teal-500/40');
-      if (btnHl) btnHl.className = BASE + (highlightMode
-        ? 'mode-on-hl'
-        : 'bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 font-bold border-amber-400/50');
-
+      if (btnText) btnText.className = BASE + (txtOn ? IT_ON : IT_OFF);
+      if (btnPhoto) btnPhoto.className = BASE + (phOn ? IT_ON : IT_OFF);
+      if (btnHl) btnHl.className = BASE + (highlightMode ? IT_ON : IT_OFF);
+      [['toolChkText', txtOn], ['toolChkPhoto', phOn], ['toolChkHl', highlightMode]].forEach(([id, on]) => {
+        const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on);
+      });
+      const menuBtn = document.getElementById('btnToolMenu');
+      const menuLbl = document.getElementById('btnToolMenuLabel');
+      if (menuBtn && menuLbl) {
+        const anyOn = txtOn || phOn || highlightMode;
+        menuLbl.textContent = highlightMode ? '🖍️ Highlight Aktif ▾' : txtOn ? '✏️ Teks Aktif ▾' : phOn ? '🖼️ Foto Aktif ▾' : '✏️ Alat Edit ▾';
+        menuBtn.className = 'whitespace-nowrap px-3 py-2 rounded-lg text-xs border transition inline-flex items-center gap-1 ' + (anyOn
+          ? 'bg-yellow-400 text-slate-900 font-bold border-yellow-300 ring-2 ring-yellow-300 shadow-[0_0_12px_rgba(250,204,21,0.65)]'
+          : 'bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200 border-slate-700');
+      }
       // Tombol alat di bilah atas Mode ✏️ Edit (aturan warna & saling mengunci sama persis)
       const EB = 'shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 ';
       const eHl = document.getElementById('edBtnHl');
