@@ -112,6 +112,61 @@
       user-select: none;
     }
 
+    /* ===== Anotasi: Tambahkan Teks & Sisipkan Foto ===== */
+    #pdfPageStage { isolation: isolate; }
+    #annotLayer { position: absolute; inset: 0; pointer-events: none; } /* tanpa z-index agar multiply tetap menyatu dengan kanvas */
+    .ann-hlbg { position: absolute; z-index: 4; background: #ffff00; mix-blend-mode: multiply; pointer-events: none; }
+    .ann-img { position: absolute; z-index: 5; touch-action: none; pointer-events: none; }
+    #pdfPageStage.annot-photo .ann-img, #editView.annot-photo .ann-img { pointer-events: auto; cursor: move; }
+    .ann-img.sel { outline: 2px solid #0ea5e9; box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.7); }
+    .ann-img > img { position: absolute; left: 50%; top: 50%; max-width: none; max-height: none; user-select: none; -webkit-user-select: none; pointer-events: none; -webkit-user-drag: none; }
+    .ann-handle { position: absolute; width: 16px; height: 16px; background: #38bdf8; border: 2px solid #0369a1; border-radius: 50%; display: none; touch-action: none; z-index: 2; }
+    .ann-img.sel .ann-handle { display: block; }
+    .ann-handle[data-c="nw"] { left: -8px; top: -8px; cursor: nwse-resize; }
+    .ann-handle[data-c="ne"] { right: -8px; top: -8px; cursor: nesw-resize; }
+    .ann-handle[data-c="sw"] { left: -8px; bottom: -8px; cursor: nesw-resize; }
+    .ann-handle[data-c="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
+    .ann-text { position: absolute; z-index: 6; touch-action: none; cursor: move; pointer-events: none; }
+    #pdfPageStage.annot-text .ann-text, #editView.annot-text .ann-text { pointer-events: auto; }
+    .ann-edge { position: absolute; display: none; touch-action: none; cursor: move; pointer-events: auto; }
+    .ann-text.sel .ann-edge { display: block; }
+    .ann-edge[data-e="t"] { left: -10px; right: -10px; top: -10px; height: 10px; }
+    .ann-edge[data-e="b"] { left: -10px; right: -10px; bottom: -10px; height: 10px; }
+    .ann-edge[data-e="l"] { top: 0; bottom: 0; left: -10px; width: 10px; }
+    .ann-edge[data-e="r"] { top: 0; bottom: 0; right: -10px; width: 10px; }
+    .ann-text.sel { outline: 2px solid #10b981; box-shadow: 0 0 0 4px rgba(110, 231, 183, 0.7); background: rgba(255, 255, 255, 0.95); }
+    .ann-edit { outline: none; white-space: pre; padding: 0.1em 0.2em; line-height: 1.25; min-width: 1.2em; min-height: 1.25em; user-select: none; -webkit-user-select: none; }
+    .ann-edit[contenteditable="true"] { user-select: text; -webkit-user-select: text; cursor: text; }
+    .ann-move { position: absolute; left: -4px; top: -28px; height: 22px; padding: 0 8px; border-radius: 11px; background: #059669; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; line-height: 1; display: none; align-items: center; justify-content: center; touch-action: none; cursor: move; user-select: none; }
+    .ann-text.sel .ann-move { display: flex; }
+    .mode-on-text { background: #34d399; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #a7f3d0, 0 0 16px rgba(52, 211, 153, 0.9); }
+    .mode-on-photo { background: #38bdf8; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #bae6fd, 0 0 16px rgba(56, 189, 248, 0.9); }
+    .mode-on-hl { background: #facc15; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #fef08a, 0 0 16px rgba(250, 204, 21, 0.9); }
+    .ann-badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #020617; }
+    .ann-badge-text { background: #34d399; }
+    .ann-badge-photo { background: #38bdf8; }
+    .ann-badge-hl { background: #facc15; }
+    #pdfPageStage.hl-on .textLayer, #editView.hl-on .textLayer { cursor: text; }
+
+    /* ===== Mode ✏️ Edit Dokumen (scroll kontinu) ===== */
+    #edPages { position: relative; width: max-content; min-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 12px 24px; box-sizing: border-box; }
+    .ed-stage { position: relative; flex: none; background: #ffffff; box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.28); isolation: isolate; overflow: hidden; }
+    .ed-stage > canvas { display: block; width: 100%; height: 100%; }
+    .ed-annot { position: absolute; inset: 0; pointer-events: none; }
+    .ed-th { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 5px; border-radius: 8px; border: 2px solid transparent; background: transparent; cursor: pointer; }
+    .ed-th:hover { background: rgba(148, 163, 184, 0.18); }
+    .ed-th.on { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
+    .ed-th-box { width: 100%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+    .ed-th-box > canvas { display: block; width: 100%; height: 100%; }
+    .ed-th-num { font-size: 11px; font-weight: 700; color: #cbd5e1; }
+    .ed-th.on .ed-th-num { color: #7dd3fc; }
+    .ann-btn { min-width: 28px; height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-size: 12px; font-weight: 700; white-space: nowrap; transition: background .15s; }
+    .ann-btn:hover { background: #f1f5f9; }
+    .ann-btn.on { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .ann-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #94a3b8; }
+    .ann-dot.on { box-shadow: 0 0 0 2.5px #4f46e5; }
+    .ann-sep { width: 1px; height: 20px; background: #e2e8f0; }
+
     .spinner {
       border: 3px solid rgba(79, 70, 229, 0.15);
       border-top-color: #4f46e5;
@@ -222,59 +277,88 @@
   <div id="studyView" class="hidden min-h-screen flex flex-col bg-slate-100">
     <!-- Top Bar Latihan -->
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-      <div class="max-w-5xl mx-auto px-3 py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <button onclick="handleTopBackArrow()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition" title="Kembali">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button onclick="goHomeToDashboard()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
-            🏠
-          </button>
-          <div class="min-w-0 pl-1">
-            <h2 id="studyCourseTitle" class="text-sm font-bold truncate">Nama Mata Kuliah</h2>
-            <div class="flex items-center gap-2 text-[11px] text-slate-400">
-              <span id="studyCounterText">Soal 1 / 100</span>
-              <span id="studyOrigPageBadge" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Hal. 1</span>
-            </div>
+      <div class="max-w-5xl mx-auto px-3 py-2 flex flex-col gap-2">
+        <!-- BARIS 1: Navigasi, Judul & Alat Utama -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <button onclick="handleTopBackArrow()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition" title="Kembali">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button onclick="goHomeToDashboard()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
+              🏠
+            </button>
+            <h2 id="studyCourseTitle" class="min-w-0 flex-1 pl-1 text-sm sm:text-base font-bold truncate">Nama Mata Kuliah</h2>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openSearchModal(false)" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Cari kata di dalam PDF & trigger (F)">
+              <span>🔍</span>
+              <span class="hidden md:inline">Cari Kata</span>
+            </button>
+            <button onclick="openJumpModal()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition inline-flex items-center gap-1.5" title="Lompat ke nomor soal">
+              <span>#</span>
+              <span class="hidden md:inline">Cari Nomor</span>
+            </button>
+            <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Lihat soal trigger tersimpan">
+              <span>★</span>
+              <span><span class="hidden md:inline">Trigger </span>(<span id="savedFilterCount">0</span>)</span>
+            </button>
+            <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Catatan Mata Kuliah (N)">
+              <span>📝</span>
+              <span class="hidden md:inline">Catatan</span>
+            </button>
+            <button onclick="openFilesModal()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Unduh file PDF versi Highlight">
+              <span>📁</span>
+              <span class="hidden md:inline">File</span>
+            </button>
           </div>
         </div>
 
-        <div class="flex flex-col md:flex-row gap-1.5 w-full md:w-auto shrink-0">
-          <!-- Baris 1: Kelompok Pencarian -->
-          <div class="flex items-center gap-1.5">
-            <button onclick="openSearchModal(false)" class="flex-1 md:flex-initial justify-center px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Cari kata di dalam PDF & trigger (F)">
-              <span>🔍</span>
-              <span>Cari Kata</span>
-            </button>
-            <button onclick="openJumpModal()" class="flex-1 md:flex-initial justify-center px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Lompat ke nomor soal">
-              <span>#</span>
-              <span>Cari Nomor</span>
-            </button>
+        <!-- BARIS 2: Indikator Soal/Halaman & Alat Editor / Mode -->
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <div class="flex items-stretch gap-2">
+            <div class="flex flex-col justify-center px-3 py-1 rounded-xl border border-slate-700 bg-slate-800/60 leading-tight">
+              <span id="studyCounterLabel" class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">Soal</span>
+              <span id="studyCounterText" class="text-sm font-bold text-white whitespace-nowrap">1 / 100</span>
+            </div>
+            <div id="studyOrigPageCard" class="flex flex-col justify-center px-3 py-1 rounded-xl border border-slate-700 bg-slate-800/60 leading-tight">
+              <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap inline-flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13H7zM14 3v5h5" /></svg>
+                Halaman
+              </span>
+              <span id="studyOrigPageBadge" class="text-sm font-bold text-white whitespace-nowrap">1</span>
+            </div>
           </div>
 
-          <!-- Baris 2: Kelompok Penanda, Urutan & Highlight (5 tombol sejajar rapat) -->
-          <div class="flex items-center gap-1">
-            <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10.5px] sm:text-xs font-semibold text-amber-300 border border-slate-700 transition flex items-center gap-0.5 sm:gap-1" title="Lihat soal trigger tersimpan">
-              <span>★</span>
-              <span>Trigger (<span id="savedFilterCount">0</span>)</span>
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
+            <button id="btnAddText" onclick="toggleAnnotTextMode()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-emerald-500/40 transition inline-flex items-center gap-1.5" title="Tambahkan teks di halaman PDF (Mode Jawaban)">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9V8h8v1M12 8v8m-2 0h4" />
+              </svg>
+              <span class="hidden sm:inline">Tambahkan Teks</span>
             </button>
-            <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10.5px] sm:text-xs font-semibold text-indigo-300 border border-slate-700 transition flex items-center gap-0.5 sm:gap-1" title="Catatan Mata Kuliah (N)">
-              <span>📝</span>
-              <span>Catatan</span>
+            <button id="btnAddPhoto" onclick="togglePhotoMode()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 border border-teal-500/40 transition inline-flex items-center gap-1.5" title="Sisipkan foto (tampil di Mode Soal &amp; Jawaban)">
+              <span>🖼️</span>
+              <span class="hidden sm:inline">Sisipkan Foto</span>
             </button>
-            <button id="btnSequential" onclick="setSequentialOrder()" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[10.5px] sm:text-xs font-bold border border-indigo-400 shadow-sm transition flex items-center gap-0.5 sm:gap-1" title="Urutan soal berurutan (1, 2, 3...)">
-              <span>🔁</span>
-              <span>Berurutan</span>
-            </button>
-            <button id="btnShuffle" onclick="activateShuffleOrder()" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-800 text-slate-500 text-[10.5px] sm:text-xs font-medium border border-slate-800 transition flex items-center gap-0.5 sm:gap-1" title="Acak urutan soal (R)">
-              <span>🔀</span>
-              <span>Acak</span>
-            </button>
-            <button id="btnHighlightText" onpointerdown="captureCurrentSelection()" onclick="applyHighlightToSelection()" class="flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 text-[10.5px] sm:text-xs font-bold border border-amber-400/50 transition flex items-center gap-0.5 sm:gap-1" title="Blok teks lalu klik untuk memberi atau menghapus stabilo kuning">
+
+            <div class="inline-flex items-center rounded-full bg-slate-950 border border-slate-700 p-0.5 shrink-0">
+              <button id="btnSequential" onclick="setSequentialOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap bg-blue-500 text-white font-bold shadow" title="Urutan soal berurutan (1, 2, 3...)">
+                <span>🔁</span>
+                <span>Berurutan</span>
+              </button>
+              <button id="btnShuffle" onclick="activateShuffleOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap text-slate-400 hover:text-slate-200 font-medium" title="Acak urutan soal (R)">
+                <span>🔀</span>
+                <span>Acak</span>
+              </button>
+            </div>
+
+            <button id="btnHighlightText" onpointerdown="captureCurrentSelection()" onclick="onHighlightButton()" class="shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 text-xs font-bold border border-amber-400/50 transition inline-flex items-center gap-1.5" title="Blok teks lalu klik untuk memberi atau menghapus stabilo kuning">
               <span>🖍️</span>
-              <span>Highlight</span>
+              <span class="hidden sm:inline">Highlight</span>
             </button>
           </div>
         </div>
@@ -401,6 +485,7 @@
         <div id="pdfPageStage" class="cursor-pointer">
           <canvas id="pdfCanvas"></canvas>
           <div id="textLayer" class="textLayer"></div>
+          <div id="annotLayer"></div>
         </div>
       </div>
 
@@ -430,6 +515,70 @@
           <span class="hidden sm:inline">Berikutnya</span>
           <span>→</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU, GAYA PDF-XCHANGE) ==================== -->
+  <div id="editView" class="hidden fixed inset-0 z-20 flex flex-col bg-slate-300">
+    <div class="shrink-0 bg-slate-900 text-white shadow-md">
+      <div class="px-2.5 pt-2 pb-0 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <button type="button" onclick="edBack()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 transition inline-flex items-center gap-1" title="Kembali ke daftar mata kuliah">
+          <span>‹</span><span>Kembali</span>
+        </button>
+        <h2 id="edTitle" class="font-bold text-sm truncate min-w-0 flex-1 basis-28"></h2>
+        <button type="button" id="edBtnPreview" onclick="edTogglePreview()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Tampilkan / sembunyikan pratinjau halaman">
+          <span>📑</span><span>Preview</span>
+        </button>
+        <div id="edDraftBar" class="hidden flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-xl p-1 shadow-sm">
+          <button id="edBtnUndo" type="button" onclick="undoDraftHighlight()" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-amber-100 disabled:opacity-40 text-slate-800 font-bold text-sm border border-amber-200 transition" title="Undo (Ctrl+Z)">↶</button>
+          <button id="edBtnRedo" type="button" onclick="redoDraftHighlight()" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-amber-100 disabled:opacity-40 text-slate-800 font-bold text-sm border border-amber-200 transition" title="Redo (Ctrl+Y)">↷</button>
+          <button id="edBtnSave" type="button" onclick="saveDraftHighlights()" class="px-2.5 h-7 flex items-center justify-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 disabled:opacity-40 text-white text-xs font-bold shadow-sm transition" title="Simpan ke cloud (Ctrl+S)">
+            <span>💾</span><span id="edSaveLabel">Simpan</span>
+          </button>
+        </div>
+        <div class="shrink-0 flex items-center gap-0.5 bg-slate-800 border border-slate-700 rounded-lg p-0.5">
+          <button type="button" onclick="edAdjustZoom(-0.15)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-100 font-bold text-sm" title="Perkecil">−</button>
+          <span id="edZoomLabel" class="text-xs font-semibold text-slate-100 px-1 min-w-[42px] text-center">100%</span>
+          <button type="button" onclick="edAdjustZoom(0.15)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-100 font-bold text-sm" title="Perbesar">+</button>
+          <button type="button" onclick="edResetZoom()" class="px-2 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-300 text-[11px] font-semibold" title="Pas lebar halaman">Pas</button>
+        </div>
+      </div>
+      <div class="px-2.5 mt-0.5 pb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+        <button type="button" id="edBtnText" onclick="toggleAnnotTextMode()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 font-semibold text-emerald-300 border-emerald-500/40" title="Klik halaman untuk menulis teks">
+          <span>✍️</span><span>Tambahkan Teks</span>
+        </button>
+        <button type="button" id="edBtnPhoto" onclick="togglePhotoMode()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 font-semibold text-teal-300 border-teal-500/40" title="Sisipkan & atur foto">
+          <span>🖼️</span><span>Sisipkan Foto</span>
+        </button>
+        <button type="button" id="edBtnHl" onpointerdown="captureCurrentSelection()" onclick="onHighlightButton()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold border-amber-400/50" title="Seret teks untuk stabilo kuning; klik stabilo lama untuk menghapus">
+          <span>🖍️</span><span>Highlight</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex min-h-0 relative">
+      <aside id="edThumbs" class="hidden relative w-24 sm:w-36 shrink-0 overflow-y-auto bg-slate-800 border-r border-slate-700 p-1.5">
+        <div id="edThumbList" class="flex flex-col gap-1"></div>
+      </aside>
+      <div id="edScroll" class="flex-1 min-w-0 overflow-auto relative">
+        <div id="edLoader" class="hidden absolute inset-x-0 top-24 flex flex-col items-center justify-center text-slate-600 z-10">
+          <div class="spinner mb-3"></div>
+          <p id="edLoaderText" class="text-sm font-semibold">Mengunduh PDF...</p>
+        </div>
+        <div id="edPages"></div>
+      </div>
+    </div>
+
+    <div class="shrink-0 bg-white border-t border-slate-200 shadow-[0_-4px_15px_rgba(15,23,42,0.08)]">
+      <div class="max-w-3xl mx-auto px-2 py-2 flex items-center justify-between gap-1.5">
+        <button type="button" id="edBtnPrev" onclick="edPrevPage()" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">◀ Sebelumnya</button>
+        <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 whitespace-nowrap">
+          <span>Halaman</span>
+          <input id="edPageInput" type="text" inputmode="numeric" autocomplete="off" value="1" onfocus="this.select()" onclick="this.select()" onkeydown="edPageKey(event)" onblur="edPageBlur()" class="w-12 sm:w-14 text-center px-1 py-1.5 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold" />
+          <span>/ <span id="edTotalLabel">0</span></span>
+        </div>
+        <button type="button" id="edBtnNext" onclick="edNextPage()" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">Berikutnya ▶</button>
       </div>
     </div>
   </div>
@@ -867,6 +1016,58 @@
     </div>
   </div>
 
+  <!-- ==================== BILAH ALAT KONTEKSTUAL: TEKS & FOTO (muncul hanya saat mode edit) ==================== -->
+  <div id="annToolbar" class="hidden fixed inset-x-0 bottom-[76px] z-[35] flex justify-center px-2 pointer-events-none">
+    <div onmousedown="if(!event.target.closest('input'))event.preventDefault()" class="pointer-events-auto max-w-full bg-white/98 backdrop-blur border border-slate-300 rounded-2xl shadow-xl px-2.5 py-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
+      <span id="annModeBadge" class="ann-badge ann-badge-text">✍️ MODE TEKS AKTIF</span>
+      <!-- Kontrol teks (hanya saat kotak teks aktif) -->
+      <div id="annTextGroup" class="hidden flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
+        <div class="flex items-center gap-1">
+          <button type="button" class="ann-btn" data-font="sans" onclick="annSetFont('sans')" style="font-family:Helvetica,Arial,sans-serif">Sans</button>
+          <button type="button" class="ann-btn" data-font="serif" onclick="annSetFont('serif')" style="font-family:'Times New Roman',Times,serif">Serif</button>
+          <button type="button" class="ann-btn" data-font="mono" onclick="annSetFont('mono')" style="font-family:'Courier New',Courier,monospace">Mono</button>
+        </div>
+        <div class="ann-sep"></div>
+        <div class="flex items-center gap-1">
+          <button type="button" id="annBtnB" class="ann-btn" onclick="annToggleStyle('b')" title="Tebal" style="font-weight:800">B</button>
+          <button type="button" id="annBtnI" class="ann-btn" onclick="annToggleStyle('i')" title="Miring" style="font-style:italic;font-family:serif">I</button>
+          <button type="button" id="annBtnU" class="ann-btn" onclick="annToggleStyle('u')" title="Garis bawah" style="text-decoration:underline">U</button>
+        </div>
+        <div class="ann-sep"></div>
+        <div class="flex items-center gap-1">
+          <button type="button" class="ann-btn" onclick="annAdjustSize(-2)" title="Perkecil huruf">A−</button>
+          <span id="annSizeLabel" class="text-xs font-bold text-slate-700 min-w-[24px] text-center">(14)</span>
+          <button type="button" class="ann-btn" onclick="annAdjustSize(2)" title="Perbesar huruf">A+</button>
+        </div>
+        <div class="ann-sep"></div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" class="ann-dot" data-color="#0f172a" onclick="annSetColor('#0f172a')" title="Hitam" style="background:#0f172a"></button>
+          <button type="button" class="ann-dot" data-color="#dc2626" onclick="annSetColor('#dc2626')" title="Merah" style="background:#dc2626"></button>
+          <button type="button" class="ann-dot" data-color="#2563eb" onclick="annSetColor('#2563eb')" title="Biru" style="background:#2563eb"></button>
+          <button type="button" class="ann-dot" data-color="#15803d" onclick="annSetColor('#15803d')" title="Hijau tua" style="background:#15803d"></button>
+          <button type="button" class="ann-dot" data-color="#ea580c" onclick="annSetColor('#ea580c')" title="Oranye" style="background:#ea580c"></button>
+        </div>
+        <div class="ann-sep"></div>
+        <button type="button" id="annBtnHl" class="ann-btn" onclick="annToggleHl()" title="Latar stabilo kuning pada kotak teks ini">🖍️ Highlight: <span id="annHlState">MATI</span></button>
+        <button type="button" class="ann-btn" onclick="annDeleteSelected()" title="Hapus kotak teks">🗑️</button>
+      </div>
+
+      <!-- Kontrol foto (hanya saat foto aktif) -->
+      <div id="annImageGroup" class="hidden flex items-center gap-1.5">
+        <button type="button" class="ann-btn" onclick="annRotateImage()" title="Putar 90°">↻ 90°</button>
+        <button type="button" class="ann-btn" onclick="annDeleteSelected()" title="Hapus foto">🗑️ Hapus</button>
+      </div>
+
+      <span id="annHint" class="text-[11px] font-medium text-slate-500 px-1">Ketuk halaman untuk menambah teks</span>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="annBtnPick" class="ann-btn hidden" onclick="annPickPhoto()" style="background:#38bdf8;border-color:#0ea5e9;color:#020617" title="Unggah foto baru (JPG, PNG, WEBP) — tampil di Mode Soal &amp; Jawaban">📤 Pilih File Foto</button>
+        <button type="button" class="ann-btn" onclick="annFinishEditing()" style="background:#0f172a;border-color:#0f172a;color:#fff;box-shadow:0 0 0 2px #cbd5e1" title="Selesai mengedit (Esc)">✓ Selesai</button>
+      </div>
+      <input id="annPhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="annHandlePhotoFile(this.files[0]); this.value='';" />
+    </div>
+  </div>
+
   <!-- ==================== NOTIFIKASI TOAST ==================== -->
   <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
 
@@ -882,7 +1083,9 @@
     const COURSE_COMPLETED_KEY = '__completed_count__';
     const COURSE_PIN_KEY = '__pin_order__';
     const COURSE_HIGHLIGHTS_KEY = '__highlights__';
-    const RESERVED_META_KEYS = new Set([COURSE_NOTE_KEY, COURSE_COMPLETED_KEY, COURSE_PIN_KEY, COURSE_HIGHLIGHTS_KEY]);
+    const COURSE_TEXT_ANN_KEY = '__text_annotations__';
+    const COURSE_IMAGE_ANN_KEY = '__image_annotations__';
+    const RESERVED_META_KEYS = new Set([COURSE_NOTE_KEY, COURSE_COMPLETED_KEY, COURSE_PIN_KEY, COURSE_HIGHLIGHTS_KEY, COURSE_TEXT_ANN_KEY, COURSE_IMAGE_ANN_KEY]);
 
     // Key penyimpanan preferensi, sesi & draf lokal
     const LS_URL_KEY = 'latihansoal_supabase_url';
@@ -890,6 +1093,7 @@
     const LS_PREFS_KEY = 'latihansoal_user_prefs';
     const LS_SESSION_KEY = 'latihansoal_active_session';
     const LS_DRAFT_HL_PREFIX = 'latihansoal_draft_hl_';
+    const LS_DRAFT_ANN_PREFIX = 'latihansoal_draft_ann_';
 
     // Worker PDF.js
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -935,6 +1139,12 @@
     let currentDeckIdx = 0;
     let savedMainDeckIdx = null; // Titik latihan utama sebelum masuk Trigger / Cari Kata / Cari Nomor
     let isAnswerMode = false;
+    // Status Mode ✏️ Edit Dokumen (scroll kontinu)
+    const ed = {
+      on: false, token: 0, total: 0, zoom: 1, fitW: 0, curPage: 1, focusPage: null,
+      pages: {}, base: {}, tops: [], queue: [], active: 0, winRaf: 0, scrollRaf: 0,
+      io: null, thumbIO: null, thumbsBuilt: false, thumbQueue: [], thumbBusy: false, resizeTimer: null
+    };
     let isSavedFilterOn = false;
     let isSearchFilterOn = false;
     let isJumpDetourOn = false;
@@ -1136,16 +1346,17 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     // ==================== SMART CLOUD SYNC (ANTAR-PERANGKAT & REFRESH) ====================
-    function formatSyncToastMessage({ indexChanged, orderChanged, newSoalNum, isDetour, highlightsChanged, triggersChanged, noteChanged }) {
+    function formatSyncToastMessage({ indexChanged, orderChanged, newSoalNum, isDetour, highlightsChanged, triggersChanged, noteChanged, annotationsChanged = false }) {
       const extras = [];
       if (highlightsChanged) extras.push('Highlight');
+      if (annotationsChanged) extras.push('Teks & Foto');
       if (triggersChanged) extras.push('Trigger');
       if (noteChanged) extras.push('Catatan');
 
       let extrasText = '';
       if (extras.length === 1) extrasText = `${extras[0]} diperbarui`;
       else if (extras.length === 2) extrasText = `${extras[0]} & ${extras[1]} diperbarui`;
-      else if (extras.length === 3) extrasText = `${extras[0]}, ${extras[1]} & ${extras[2]} diperbarui`;
+      else if (extras.length >= 3) extrasText = `${extras.slice(0, -1).join(', ')} & ${extras[extras.length - 1]} diperbarui`;
 
       const posMoved = indexChanged || orderChanged;
       if (posMoved && extrasText) {
@@ -1187,6 +1398,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     async function syncActiveCourseFromCloud() {
+      if (ed.on) { edSyncFromCloud(); return; }
       if (!activeCourse || !sb || isSyncingFromCloud) return;
       if (syncProgressTimer !== null) return;
 
@@ -1222,8 +1434,19 @@ with check (bucket_id = 'kisi-pdf');`;
         const triggersChanged = JSON.stringify(getTriggerMap(cloudRow)) !== JSON.stringify(getTriggerMap(activeCourse));
         const noteChanged = getCourseNote(cloudRow) !== getCourseNote(activeCourse);
 
+        const annSavedBefore = annSerialize(getSavedAnnotations(activeCourse));
+        const annWasClean = annSerialize(annWork) === annSavedBefore;
+        const annotationsChanged = annSerialize(getSavedAnnotations(cloudRow)) !== annSavedBefore;
+
         activeCourse = JSON.parse(JSON.stringify(cloudRow));
         if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
+        if (annotationsChanged && annWasClean) {
+          annWork = annClone(getSavedAnnotations(activeCourse));
+          annUndo = [];
+          annRedo = [];
+          annRedoKinds = [];
+          annSel = null;
+        }
         const listItem = coursesList.find(c => c.id === targetCourseId);
         if (listItem) {
           Object.assign(listItem, JSON.parse(JSON.stringify(activeCourse)));
@@ -1270,7 +1493,8 @@ with check (bucket_id = 'kisi-pdf');`;
           isDetour: detourActive,
           highlightsChanged,
           triggersChanged,
-          noteChanged
+          noteChanged,
+          annotationsChanged
         });
         if (toastMsg) {
           showToast(toastMsg, 'info');
@@ -1284,6 +1508,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
     // ==================== SIMPAN & PULIHKAN POSISI SAAT REFRESH ====================
     function saveActiveSession() {
+      if (ed.on) return;
       try {
         const notesOpen = !document.getElementById('notesModal').classList.contains('hidden');
         const payload = {
@@ -1353,6 +1578,7 @@ with check (bucket_id = 'kisi-pdf');`;
       setupStageInteractions();
       setupSelectionTracker();
       setupKeyboardShortcuts();
+      setupEditMode();
       setupBackNavigation();
       setupSmartCloudSync();
       loadCourses(false);
@@ -1459,6 +1685,10 @@ with check (bucket_id = 'kisi-pdf');`;
       }
 
       if (activeCourse) {
+        if (ed.on) {
+          edBack(fromPopstate);
+          return;
+        }
         if (isInDetourMode()) {
           returnToMainTraining();
           return;
@@ -1504,6 +1734,12 @@ with check (bucket_id = 'kisi-pdf');`;
       const text = sel.toString().replace(/\s+/g, ' ').trim();
       if (!text) return null;
 
+      if (ed.on) {
+        const parts = edExtractSelections();
+        if (!parts.length) return null;
+        return { page: parts[0].page, rects: parts[0].rects, text: parts[0].text, multi: parts };
+      }
+
       const textLayer = document.getElementById('textLayer');
       const stage = document.getElementById('pdfPageStage');
       const range = sel.getRangeAt(0);
@@ -1542,9 +1778,14 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function setupSelectionTracker() {
-      document.addEventListener('selectionchange', captureCurrentSelection);
+      document.addEventListener('selectionchange', () => { if (!ed.on) captureCurrentSelection(); });
       document.addEventListener('touchend', () => setTimeout(captureCurrentSelection, 30));
       document.addEventListener('mouseup', () => setTimeout(captureCurrentSelection, 10));
+      // Mode Highlight (mouse/pen): seret teks lalu lepas = stabilo otomatis. Di layar sentuh gunakan tombol Highlight setelah memblok teks.
+      document.addEventListener('mouseup', () => setTimeout(() => {
+        if (!highlightMode || !activeCourse || !isAnswerMode) return;
+        if (extractSelectionNormalizedRects()) applyHighlightToSelection();
+      }, 30));
     }
 
     function rectsOverlapRatio(r1, r2) {
@@ -1589,15 +1830,18 @@ with check (bucket_id = 'kisi-pdf');`;
       return null;
     }
 
-    function findHighlightAtPoint(clientX, clientY) {
+    function findHighlightAtPoint(clientX, clientY, targetEl) {
       if (!activeCourse || !isAnswerMode) return null;
-      const stage = document.getElementById('pdfPageStage');
+      const stage = ed.on
+        ? (targetEl && targetEl.closest ? targetEl.closest('.ed-stage') : null)
+        : document.getElementById('pdfPageStage');
+      if (!stage) return null;
       const stageRect = stage.getBoundingClientRect();
       if (stageRect.width <= 0 || stageRect.height <= 0) return null;
 
       const normX = (clientX - stageRect.left) / stageRect.width;
       const normY = (clientY - stageRect.top) / stageRect.height;
-      const origPage = getCurrentOrigPage();
+      const origPage = ed.on ? Number(stage.dataset.page) : getCurrentOrigPage();
 
       for (let i = draftHighlights.length - 1; i >= 0; i--) {
         const item = draftHighlights[i];
@@ -1640,12 +1884,15 @@ with check (bucket_id = 'kisi-pdf');`;
           if (dx > 8 || dy > 8) return;
         }
 
-        if (isAnswerMode) {
-          const hitHighlight = findHighlightAtPoint(e.clientX, e.clientY);
-          if (hitHighlight) {
-            openDeleteHighlightModal(hitHighlight);
-            return;
+        if (handleAnnotStageClick(e)) return;
+
+        // Stabilo hanya bisa disentuh/dihapus saat mode Highlight hidup; selain itu sentuhan diteruskan ke tap-to-flip
+        if (highlightMode) {
+          if (isAnswerMode) {
+            const hitHighlight = findHighlightAtPoint(e.clientX, e.clientY);
+            if (hitHighlight) openDeleteHighlightModal(hitHighlight);
           }
+          return;
         }
 
         if (!userPrefs.tapToFlip) return;
@@ -1840,32 +2087,33 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function updateHighlightDraftControls() {
-      const bar = document.getElementById('highlightDraftBar');
-      const btnUndo = document.getElementById('btnUndoHighlight');
-      const btnRedo = document.getElementById('btnRedoHighlight');
-      const btnSave = document.getElementById('btnSaveDraftHighlights');
-      const saveLabel = document.getElementById('saveDraftCountLabel');
+      const hasDraft = hasAnyDraft();
+      const hasRedo = hasAnyRedo();
+      const show = !!activeCourse && (hasDraft || hasRedo);
+      const draftTotal = draftHighlights.length + annChangeCount();
+      const label = hasDraft ? `Simpan (${draftTotal})` : 'Simpan';
 
-      const hasDraft = draftHighlights.length > 0;
-      const hasRedo = redoHighlightStack.length > 0;
-
-      if (!activeCourse || (!hasDraft && !hasRedo)) {
-        bar.classList.add('hidden');
-        return;
+      // Bar draf ruang latihan + bar draf Mode ✏️ Edit memakai data yang sama
+      for (const ids of [
+        ['highlightDraftBar', 'btnUndoHighlight', 'btnRedoHighlight', 'btnSaveDraftHighlights', 'saveDraftCountLabel'],
+        ['edDraftBar', 'edBtnUndo', 'edBtnRedo', 'edBtnSave', 'edSaveLabel']
+      ]) {
+        const bar = document.getElementById(ids[0]);
+        if (!bar) continue;
+        if (!show) { bar.classList.add('hidden'); continue; }
+        bar.classList.remove('hidden');
+        document.getElementById(ids[1]).disabled = !hasDraft;
+        document.getElementById(ids[2]).disabled = !hasRedo;
+        document.getElementById(ids[3]).disabled = !hasDraft;
+        document.getElementById(ids[4]).textContent = label;
       }
-
-      bar.classList.remove('hidden');
-      btnUndo.disabled = !hasDraft;
-      btnRedo.disabled = !hasRedo;
-      btnSave.disabled = !hasDraft;
-      saveLabel.textContent = hasDraft ? `Simpan (${draftHighlights.length})` : 'Simpan';
     }
 
     function applyHighlightToSelection() {
       if (!activeCourse) return;
 
       let selectionData = extractSelectionNormalizedRects();
-      if (!selectionData && cachedTextSelection && cachedTextSelection.page === getCurrentOrigPage()) {
+      if (!selectionData && cachedTextSelection && (ed.on || cachedTextSelection.page === getCurrentOrigPage())) {
         selectionData = cachedTextSelection;
       }
 
@@ -1887,28 +2135,40 @@ with check (bucket_id = 'kisi-pdf');`;
         if (window.getSelection) window.getSelection().removeAllRanges();
       } catch (e) {}
 
-      const existingHl = findOverlappingHighlight(selectionData.page, selectionData.rects);
-      if (existingHl) {
-        if (!isAnswerMode) {
-          isAnswerMode = true;
-          saveActiveSession();
-          updateStudyUI();
-          renderCurrentPage();
+      const hlParts = selectionData.multi || [selectionData];
+      for (const part of hlParts) {
+        const existingHl = findOverlappingHighlight(part.page, part.rects);
+        if (existingHl) {
+          if (!isAnswerMode) {
+            isAnswerMode = true;
+            saveActiveSession();
+            updateStudyUI();
+            renderCurrentPage();
+          }
+          openDeleteHighlightModal(existingHl);
+          return;
         }
-        openDeleteHighlightModal(existingHl);
-        return;
       }
 
-      const newHighlight = {
-        id: `hl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        page: selectionData.page,
-        rects: selectionData.rects,
-        text: selectionData.text.slice(0, 180)
-      };
-
-      draftHighlights.push(newHighlight);
+      for (const part of hlParts) {
+        draftHighlights.push({
+          id: `hl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          page: part.page,
+          rects: part.rects,
+          text: part.text.slice(0, 180)
+        });
+      }
       redoHighlightStack = [];
+      annRedo = [];
+      annRedoKinds = [];
       saveDraftHighlightsLocally();
+
+      if (ed.on) {
+        updateHighlightDraftControls();
+        hlParts.forEach(part => edRedrawPage(part.page));
+        showToast('Highlight ditambahkan — klik Simpan untuk mengunci ke cloud', 'success');
+        return;
+      }
 
       const wasSoalMode = !isAnswerMode;
       isAnswerMode = true;
@@ -1924,10 +2184,21 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function undoDraftHighlight() {
-      if (!activeCourse || draftHighlights.length === 0) return;
+      if (!activeCourse || !hasAnyDraft()) return;
+      if (annShouldUndoAnn()) { undoAnnotation(); return; }
+      if (draftHighlights.length === 0) return;
       const popped = draftHighlights.pop();
       redoHighlightStack.push(popped);
+      annRedoKinds.push('hl');
       saveDraftHighlightsLocally();
+
+      if (ed.on) {
+        updateHighlightDraftControls();
+        edRedrawPage(popped.page);
+        edEnsureVisible(popped.page);
+        showToast(`Undo highlight (Hal. ${popped.page})`, 'info');
+        return;
+      }
 
       const targetDeckIdx = activeDeck.indexOf(popped.page);
       if (targetDeckIdx !== -1 && targetDeckIdx !== currentDeckIdx) {
@@ -1941,10 +2212,21 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function redoDraftHighlight() {
-      if (!activeCourse || redoHighlightStack.length === 0) return;
+      if (!activeCourse || !hasAnyRedo()) return;
+      if (annShouldRedoAnn()) { redoAnnotation(); return; }
+      if (redoHighlightStack.length === 0) return;
+      annRedoKinds.pop();
       const restored = redoHighlightStack.pop();
       draftHighlights.push(restored);
       saveDraftHighlightsLocally();
+
+      if (ed.on) {
+        updateHighlightDraftControls();
+        edRedrawPage(restored.page);
+        edEnsureVisible(restored.page);
+        showToast(`Redo highlight (Hal. ${restored.page})`, 'info');
+        return;
+      }
 
       const targetDeckIdx = activeDeck.indexOf(restored.page);
       if (targetDeckIdx !== -1 && targetDeckIdx !== currentDeckIdx) {
@@ -1958,13 +2240,17 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     async function saveDraftHighlights() {
-      if (!activeCourse || draftHighlights.length === 0) return;
+      const hasHlDraft = draftHighlights.length > 0;
+      const hasAnnDraft = annIsDirty();
+      if (!activeCourse || (!hasHlDraft && !hasAnnDraft)) return;
 
       const btnSave = document.getElementById('btnSaveDraftHighlights');
       btnSave.disabled = true;
 
       const existingMap = JSON.parse(JSON.stringify(getSavedHighlightsMap(activeCourse)));
-      const savedCount = draftHighlights.length;
+      const savedHlCount = draftHighlights.length;
+      const savedAnnCount = hasAnnDraft ? annChangeCount() : 0;
+      const savedCount = savedHlCount + savedAnnCount;
 
       for (const item of draftHighlights) {
         const pKey = String(item.page);
@@ -1976,10 +2262,13 @@ with check (bucket_id = 'kisi-pdf');`;
         });
       }
 
-      const updatedSavedPages = {
-        ...(activeCourse.saved_pages || {}),
-        [COURSE_HIGHLIGHTS_KEY]: existingMap
-      };
+      const updatedSavedPages = { ...(activeCourse.saved_pages || {}) };
+      if (hasHlDraft) updatedSavedPages[COURSE_HIGHLIGHTS_KEY] = existingMap;
+      if (hasAnnDraft) {
+        annCleanup();
+        updatedSavedPages[COURSE_TEXT_ANN_KEY] = annClone(annWork.text);
+        updatedSavedPages[COURSE_IMAGE_ANN_KEY] = annClone(annWork.image);
+      }
       const nowIso = new Date().toISOString();
 
       try {
@@ -1999,12 +2288,18 @@ with check (bucket_id = 'kisi-pdf');`;
 
         draftHighlights = [];
         redoHighlightStack = [];
+        annUndo = [];
+        annRedo = [];
+        annRedoKinds = [];
         saveDraftHighlightsLocally();
+        annPersistLocal();
         saveActiveSession();
 
         updateHighlightDraftControls();
-        renderCurrentPage();
-        showToast(`✓ ${savedCount} highlight disimpan & dikunci ke cloud`, 'success');
+        if (ed.on) edRedrawAll(); else renderCurrentPage();
+        showToast(savedAnnCount > 0
+          ? `✓ ${savedCount} perubahan (highlight/teks/foto) disimpan & dikunci ke cloud`
+          : `✓ ${savedCount} highlight disimpan & dikunci ke cloud`, 'success');
       } catch (err) {
         showToast('Gagal menyimpan highlight: ' + err.message, 'error');
         btnSave.disabled = false;
@@ -2036,7 +2331,7 @@ with check (bucket_id = 'kisi-pdf');`;
         saveDraftHighlightsLocally();
         closeDeleteHighlightModal(false);
         updateHighlightDraftControls();
-        renderCurrentPage();
+        if (ed.on) edRedrawPage(target.page); else renderCurrentPage();
         showToast('Draf highlight dihapus', 'info');
         return;
       }
@@ -2076,7 +2371,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
         saveActiveSession();
         closeDeleteHighlightModal(false);
-        renderCurrentPage();
+        if (ed.on) edRedrawPage(target.page); else renderCurrentPage();
         showToast('Highlight berhasil dihapus', 'success');
       } catch (err) {
         showToast('Gagal menghapus highlight: ' + err.message, 'error');
@@ -2110,7 +2405,7 @@ with check (bucket_id = 'kisi-pdf');`;
         const hlCount = getSavedHighlightsCount(course);
         const hasSeparateKunci = !!course.kunci_path;
         const row = document.createElement('div');
-        row.className = 'bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3';
+        row.className = 'bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         row.innerHTML = `
           <div class="min-w-0">
             <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(course.title)}</h4>
@@ -2120,10 +2415,16 @@ with check (bucket_id = 'kisi-pdf');`;
               ${!hasSeparateKunci ? '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-semibold">Highlight Aplikasi</span>' : ''}
             </div>
           </div>
-          <button type="button" id="btnDlPdf_${course.id}" onclick="downloadHighlightedPdf('${course.id}')" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 disabled:opacity-50 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+          <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <button type="button" id="btnEdit_${course.id}" onclick="openCourseEdit('${course.id}')" class="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap" title="Buka dokumen penuh untuk edit (scroll kontinu, salin teks, highlight, teks, foto)">
+            <span>✏️</span>
+            <span>Edit</span>
+          </button>
+          <button type="button" id="btnDlPdf_${course.id}" onclick="downloadHighlightedPdf('${course.id}')" class="flex-1 sm:flex-none justify-center whitespace-nowrap px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 disabled:opacity-50 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
             <span>⬇</span>
             <span>Unduh PDF</span>
           </button>
+          </div>
         `;
         listEl.appendChild(row);
       });
@@ -2150,11 +2451,12 @@ with check (bucket_id = 'kisi-pdf');`;
         const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
         const pages = pdfDoc.getPages();
         const hlMap = getSavedHighlightsMap(course);
+        const annMapForPdf = getSavedAnnotations(course);
+        const annPdfCtx = { fonts: {}, images: {}, failedImages: 0 };
 
         for (let i = 0; i < pages.length; i++) {
           const pageNum = i + 1;
           const pageHighlights = Array.isArray(hlMap[String(pageNum)]) ? hlMap[String(pageNum)] : [];
-          if (pageHighlights.length === 0) continue;
 
           const page = pages[i];
           const { width, height } = page.getSize();
@@ -2180,6 +2482,11 @@ with check (bucket_id = 'kisi-pdf');`;
               page.drawRectangle(drawOpts);
             }
           }
+
+          await drawAnnotationsOnPdfPage(pdfDoc, page, pageNum, width, height, annMapForPdf, annPdfCtx);
+        }
+        if (annPdfCtx.failedImages > 0) {
+          showToast(`${annPdfCtx.failedImages} foto sisipan gagal dimuat dan dilewati`, 'warning');
         }
 
         const pdfBytes = await pdfDoc.save();
@@ -2561,6 +2868,7 @@ with check (bucket_id = 'kisi-pdf');`;
         const { error } = await sb.from(TABLE_COURSES).delete().eq('id', courseId);
         if (error) throw error;
         try { localStorage.removeItem(getDraftStorageKey(courseId)); } catch (e) {}
+        try { localStorage.removeItem(annDraftKey(courseId)); } catch (e) {}
         showToast('Mata kuliah berhasil dihapus', 'success');
         loadCourses(false);
       } catch (err) {
@@ -2904,6 +3212,8 @@ with check (bucket_id = 'kisi-pdf');`;
       draftHighlights = loadDraftHighlightsLocally(activeCourse.id);
       redoHighlightStack = [];
       cachedTextSelection = null;
+      annResetState();
+      annWork = annLoadLocal(activeCourse);
 
       pdfTextIndex = null;
       pdfHasTextLayer = true;
@@ -3050,6 +3360,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function exitStudyMode(fromPopstate = false) {
+      if (ed.on) edTeardown();
       if (syncProgressTimer) {
         clearTimeout(syncProgressTimer);
         syncProgressTimer = null;
@@ -3072,6 +3383,7 @@ with check (bucket_id = 'kisi-pdf');`;
       draftHighlights = [];
       redoHighlightStack = [];
       cachedTextSelection = null;
+      annResetState();
 
       clearActiveSession();
       document.getElementById('studyView').classList.add('hidden');
@@ -3106,6 +3418,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function getCurrentOrigPage() {
+      if (ed.on) return ed.curPage || 1;
       if (!activeDeck.length) return 1;
       return activeDeck[currentDeckIdx] || 1;
     }
@@ -3120,29 +3433,35 @@ with check (bucket_id = 'kisi-pdf');`;
       const hasCourseNote = getCourseNote(activeCourse).trim().length > 0;
       const mainReturnLabel = getMainTrainingLabel();
 
+      const counterLabelEl = document.getElementById('studyCounterLabel');
+      const counterValueEl = document.getElementById('studyCounterText');
       if (isSavedFilterOn) {
-        document.getElementById('studyCounterText').textContent = `Trigger ${currentDeckIdx + 1} / ${total}`;
+        counterLabelEl.textContent = 'Trigger';
+        counterValueEl.textContent = `${currentDeckIdx + 1} / ${total}`;
       } else if (isSearchFilterOn) {
         const normalSoalNum = cardOrder.indexOf(origPage) + 1;
-        document.getElementById('studyCounterText').textContent = `Hasil ${currentDeckIdx + 1} / ${total} (Soal #${normalSoalNum})`;
+        counterLabelEl.textContent = `Hasil (Soal #${normalSoalNum})`;
+        counterValueEl.textContent = `${currentDeckIdx + 1} / ${total}`;
       } else if (isJumpDetourOn && isJumpOrigMode) {
-        document.getElementById('studyCounterText').textContent = `Hal. Asli ${origPage} / ${total}`;
+        counterLabelEl.textContent = 'Hal. Asli';
+        counterValueEl.textContent = `${origPage} / ${total}`;
       } else {
-        document.getElementById('studyCounterText').textContent = `Soal ${currentDeckIdx + 1} / ${total}`;
+        counterLabelEl.textContent = 'Soal';
+        counterValueEl.textContent = `${currentDeckIdx + 1} / ${total}`;
       }
 
-      const origBadge = document.getElementById('studyOrigPageBadge');
-      origBadge.textContent = `Hal. ${origPage}`;
-      origBadge.classList.toggle('hidden', !userPrefs.showOrigPage);
+      document.getElementById('studyOrigPageBadge').textContent = origPage;
+      document.getElementById('studyOrigPageCard').classList.toggle('hidden', !userPrefs.showOrigPage);
 
       document.getElementById('studyProgressBar').style.width = total > 0
         ? `${Math.round(((currentDeckIdx + 1) / total) * 100)}%`
         : '0%';
 
       const btnTopNotes = document.getElementById('btnTopNotes');
-      btnTopNotes.className = hasCourseNote
-        ? 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-600 text-[10.5px] sm:text-xs font-bold text-white border border-indigo-400 transition flex items-center gap-0.5 sm:gap-1'
-        : 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10.5px] sm:text-xs font-semibold text-indigo-300 border border-slate-700 transition flex items-center gap-0.5 sm:gap-1';
+      const HD_BTN = 'shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 ';
+      btnTopNotes.className = HD_BTN + (hasCourseNote
+        ? 'bg-indigo-600/80 hover:bg-indigo-600 font-bold text-white border-indigo-400'
+        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-indigo-300 border-slate-700');
 
       // 1. Banner Mode Trigger (★)
       const savedBanner = document.getElementById('savedModeBanner');
@@ -3185,21 +3504,19 @@ with check (bucket_id = 'kisi-pdf');`;
       document.getElementById('savedFilterCount').textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
       if (isSavedFilterOn) {
-        btnFilter.className = 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-[10.5px] sm:text-xs font-bold border border-amber-300 transition flex items-center gap-0.5 sm:gap-1';
+        btnFilter.className = HD_BTN + 'bg-amber-400 text-slate-900 font-bold border-amber-300';
       } else {
-        btnFilter.className = 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10.5px] sm:text-xs font-semibold text-amber-300 border border-slate-700 transition flex items-center gap-0.5 sm:gap-1';
+        btnFilter.className = HD_BTN + 'bg-slate-800 hover:bg-slate-700 font-semibold text-amber-300 border-slate-700';
       }
 
       // Tombol kontras Berurutan vs Acak
       const btnSeq = document.getElementById('btnSequential');
       const btnShuf = document.getElementById('btnShuffle');
-      if (isShuffled) {
-        btnShuf.className = 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10.5px] sm:text-xs font-bold border border-indigo-400 shadow-sm transition flex items-center gap-0.5 sm:gap-1';
-        btnSeq.className = 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-800 text-slate-500 text-[10.5px] sm:text-xs font-medium border border-slate-800 transition flex items-center gap-0.5 sm:gap-1';
-      } else {
-        btnSeq.className = 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10.5px] sm:text-xs font-bold border border-indigo-400 shadow-sm transition flex items-center gap-0.5 sm:gap-1';
-        btnShuf.className = 'flex-1 md:flex-initial whitespace-nowrap justify-center px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-800 text-slate-500 text-[10.5px] sm:text-xs font-medium border border-slate-800 transition flex items-center gap-0.5 sm:gap-1';
-      }
+      const SEG_BASE = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
+      const SEG_ON = SEG_BASE + 'bg-blue-500 text-white font-bold shadow';
+      const SEG_OFF = SEG_BASE + 'text-slate-400 hover:text-slate-200 font-medium';
+      btnShuf.className = isShuffled ? SEG_ON : SEG_OFF;
+      btnSeq.className = isShuffled ? SEG_OFF : SEG_ON;
 
       // Mode Soal vs Jawaban
       const modeBadge = document.getElementById('modeBadge');
@@ -3234,6 +3551,7 @@ with check (bucket_id = 'kisi-pdf');`;
         triggerBox.classList.add('hidden');
       }
 
+      if (highlightMode && !isAnswerMode) setHighlightMode(false);
       updateHighlightDraftControls();
       document.getElementById('zoomLabel').textContent = `${Math.round(userZoom * 100)}%`;
     }
@@ -3266,6 +3584,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
         stage.style.width = `${cssWidth}px`;
         stage.style.height = `${cssHeight}px`;
+        renderAnnotLayer();
 
         const qualityMul = userPrefs.renderQuality === 'fast' ? 1.0 : userPrefs.renderQuality === 'sharp' ? 2.2 : 1.5;
         const dpr = Math.min(window.devicePixelRatio || 1, 2) * qualityMul;
@@ -4061,7 +4380,6 @@ with check (bucket_id = 'kisi-pdf');`;
 
         lbl.textContent = `Masukkan Nomor Halaman Asli (1 - ${maxPages})`;
         inp.max = maxPages;
-        inp.value = getCurrentOrigPage();
       } else if (showDual && jumpSearchTarget === 'deck') {
         chkOrig.checked = false;
         chkDeck.checked = true;
@@ -4072,16 +4390,14 @@ with check (bucket_id = 'kisi-pdf');`;
 
         lbl.textContent = `Masukkan Nomor Urutan Acak (1 - ${cardOrder.length})`;
         inp.max = cardOrder.length;
-        const deckPos = isJumpOrigMode ? cardOrder.indexOf(getCurrentOrigPage()) : currentDeckIdx;
-        inp.value = (deckPos !== -1 ? deckPos : 0) + 1;
       } else {
         lbl.textContent = `Masukkan nomor urutan (1 - ${activeDeck.length})`;
         inp.max = activeDeck.length;
-        inp.value = currentDeckIdx + 1;
       }
 
+      // Angka yang sudah diketik tidak pernah direset saat pilihan dipindah; fokus dikembalikan ke kotak input
       if (shouldFocusInput) {
-        setTimeout(() => { inp.focus(); inp.select(); }, 30);
+        setTimeout(() => { inp.focus(); }, 30);
       }
     }
 
@@ -4100,11 +4416,14 @@ with check (bucket_id = 'kisi-pdf');`;
       checklistArea.classList.toggle('hidden', !isShuffleJumpOptionsVisible());
 
       setJumpSearchTarget('orig', false);
+      const jumpInp = document.getElementById('inputJumpNumber');
+      jumpInp.value = '';
+      jumpInp.placeholder = '';
 
       document.getElementById('jumpModal').classList.remove('hidden');
       ensureHistoryTrap();
       const inp = document.getElementById('inputJumpNumber');
-      setTimeout(() => { inp.focus(); inp.select(); }, 60);
+      setTimeout(() => { inp.focus(); }, 60);
     }
 
     function closeJumpModal(fromPopstate = false) {
@@ -4182,28 +4501,30 @@ with check (bucket_id = 'kisi-pdf');`;
         if (e.key === 'Escape') {
           if (getTopOpenModal() !== null) {
             handleLogicalBack(false);
+          } else if (annotMode || highlightMode) {
+            annFinishEditing();
           }
           return;
         }
 
         if (!activeCourse) return;
         const tag = (e.target?.tagName || '').toLowerCase();
-        const isTyping = tag === 'input' || tag === 'textarea';
+        const isTyping = tag === 'input' || tag === 'textarea' || !!e.target?.isContentEditable;
 
         if ((e.ctrlKey || e.metaKey) && !e.altKey) {
           const k = e.key.toLowerCase();
-          if (k === 's' && draftHighlights.length > 0 && getTopOpenModal() === null) {
+          if (k === 's' && hasAnyDraft() && getTopOpenModal() === null) {
             e.preventDefault();
             saveDraftHighlights();
             return;
           }
           if (!isTyping && getTopOpenModal() === null) {
-            if (k === 'z' && !e.shiftKey && draftHighlights.length > 0) {
+            if (k === 'z' && !e.shiftKey && hasAnyDraft()) {
               e.preventDefault();
               undoDraftHighlight();
               return;
             }
-            if ((k === 'y' || (k === 'z' && e.shiftKey)) && redoHighlightStack.length > 0) {
+            if ((k === 'y' || (k === 'z' && e.shiftKey)) && hasAnyRedo()) {
               e.preventDefault();
               redoDraftHighlight();
               return;
@@ -4213,6 +4534,14 @@ with check (bucket_id = 'kisi-pdf');`;
         }
 
         if (e.altKey || isTyping || getTopOpenModal() !== null) return;
+
+        if ((e.key === 'Delete' || e.key === 'Backspace') && annotMode && annSel) {
+          e.preventDefault();
+          annDeleteSelected();
+          return;
+        }
+
+        if (ed.on) return; // Mode ✏️ Edit: tanpa pintasan flip/acak/trigger
 
         if (e.code === 'Space' || e.key === 'Enter') {
           e.preventDefault();
@@ -4237,6 +4566,1765 @@ with check (bucket_id = 'kisi-pdf');`;
           toggleShuffle();
         }
       });
+    }
+
+    // ==================== ANOTASI: TAMBAHKAN TEKS & SISIPKAN FOTO ====================
+    // Teks  : { id, x, y, text, font:'sans|serif|mono', b, i, u, size(10..36), color, hl }  (x,y = 0..1 terhadap halaman)
+    // Foto  : { id, x, y, w, nar, rot(0|90|180|270), url }  (w = lebar tampilan 0..1 terhadap lebar halaman, nar = tinggi/lebar asli gambar)
+    const ANN_REF_WIDTH = 600; // ukuran huruf dihitung proporsional: px = size * lebarHalaman / 600
+    const ANN_COLORS = ['#0f172a', '#dc2626', '#2563eb', '#15803d', '#ea580c'];
+    const ANN_FONT_CSS = {
+      sans: 'Helvetica, Arial, sans-serif',
+      serif: '"Times New Roman", Times, serif',
+      mono: '"Courier New", Courier, monospace'
+    };
+    const ANN_BASELINE = { sans: 0.97, serif: 0.96, mono: 0.90 }; // posisi baseline dari atas baris (x ukuran huruf)
+
+    let annWork = { text: {}, image: {} }; // salinan kerja (tersimpan + draf)
+    let annUndo = [];      // [{ t, snap }] snap = kondisi SEBELUM perubahan
+    let annRedo = [];      // [{ t, snap }] snap = kondisi SESUDAH perubahan
+    let annRedoKinds = []; // urutan redo gabungan: 'hl' | 'ann'
+    let annotMode = false;
+    let annSel = null;     // { kind: 'text'|'image', id }
+    let annPageShown = null;
+    let annTextSnapTaken = false;
+    let annCreateMark = null;
+    let annRebuilding = false;
+    let annClosedAt = 0; // waktu terakhir kotak teks ditutup (klik pertama di luar hanya menutup edit)
+    let annPersistTimer = null;
+    let annLastStyle = { font: 'sans', size: 14, color: ANN_COLORS[0], b: false, i: false, u: false };
+
+    function annIsObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+    function annClone(o) { return JSON.parse(JSON.stringify(o)); }
+    function annSerialize(a) { return JSON.stringify({ text: a.text, image: a.image }); }
+
+    function getSavedAnnotations(course) {
+      const raw = (course && course.saved_pages) || {};
+      return {
+        text: annIsObj(raw[COURSE_TEXT_ANN_KEY]) ? raw[COURSE_TEXT_ANN_KEY] : {},
+        image: annIsObj(raw[COURSE_IMAGE_ANN_KEY]) ? raw[COURSE_IMAGE_ANN_KEY] : {}
+      };
+    }
+
+    function annCleanup() {
+      for (const kind of ['text', 'image']) {
+        for (const k of Object.keys(annWork[kind])) {
+          if (!Array.isArray(annWork[kind][k]) || annWork[kind][k].length === 0) delete annWork[kind][k];
+        }
+      }
+    }
+
+    function annIsDirty() {
+      return !!activeCourse && annSerialize(annWork) !== annSerialize(getSavedAnnotations(activeCourse));
+    }
+    function annChangeCount() {
+      return annIsDirty() ? Math.max(1, annUndo.length) : 0;
+    }
+    function hasAnyDraft() { return draftHighlights.length > 0 || annIsDirty(); }
+    function hasAnyRedo() { return redoHighlightStack.length > 0 || annRedo.length > 0; }
+
+    function annDraftKey(courseId) { return `${LS_DRAFT_ANN_PREFIX}${courseId}`; }
+    function annPersistLocal() {
+      if (!activeCourse) return;
+      try {
+        if (annIsDirty()) localStorage.setItem(annDraftKey(activeCourse.id), annSerialize(annWork));
+        else localStorage.removeItem(annDraftKey(activeCourse.id));
+      } catch (e) {}
+    }
+    function annLoadLocal(course) {
+      try {
+        const raw = localStorage.getItem(annDraftKey(course.id));
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && annIsObj(p.text) && annIsObj(p.image)) return { text: p.text, image: p.image };
+        }
+      } catch (e) {}
+      return annClone(getSavedAnnotations(course));
+    }
+    function annResetState() {
+      if (annPersistTimer) { clearTimeout(annPersistTimer); annPersistTimer = null; }
+      annWork = { text: {}, image: {} };
+      annUndo = [];
+      annRedo = [];
+      annRedoKinds = [];
+      annSel = null;
+      annPageShown = null;
+      annTextSnapTaken = false;
+      annCreateMark = null;
+      setAnnotMode(false);
+      setHighlightMode(false);
+      const layer = document.getElementById('annotLayer');
+      if (layer) layer.innerHTML = '';
+    }
+
+    function annCommit() {
+      annCleanup();
+      annPersistLocal();
+      updateHighlightDraftControls();
+    }
+    function annSchedulePersist() {
+      if (annPersistTimer) clearTimeout(annPersistTimer);
+      annPersistTimer = setTimeout(() => { annPersistTimer = null; annCommit(); }, 350);
+    }
+    function annPushHistory() {
+      annUndo.push({ t: Date.now(), snap: annSerialize(annWork) });
+      annRedo = [];
+      redoHighlightStack = [];
+      annRedoKinds = [];
+    }
+
+    // ----- Undo / Redo gabungan dengan draf highlight -----
+    function annHlTime() {
+      const last = draftHighlights[draftHighlights.length - 1];
+      if (!last) return -1;
+      const m = /^hl_(\d+)_/.exec(last.id || '');
+      return m ? Number(m[1]) : 0;
+    }
+    function annShouldUndoAnn() {
+      if (!annUndo.length) return false;
+      if (!draftHighlights.length) return true;
+      return annUndo[annUndo.length - 1].t >= annHlTime();
+    }
+    function annShouldRedoAnn() {
+      if (!annRedo.length) return false;
+      if (!redoHighlightStack.length) return true;
+      return annRedoKinds[annRedoKinds.length - 1] === 'ann';
+    }
+    function annDiffInfo(aSnap, bSnap) {
+      const a = JSON.parse(aSnap), b = JSON.parse(bSnap);
+      let page = null, textChanged = false;
+      for (const kind of ['text', 'image']) {
+        const keys = new Set([...Object.keys(a[kind] || {}), ...Object.keys(b[kind] || {})]);
+        for (const k of keys) {
+          if (JSON.stringify((a[kind] || {})[k]) !== JSON.stringify((b[kind] || {})[k])) {
+            if (page === null || Number(k) < page) page = Number(k);
+            if (kind === 'text') textChanged = true;
+          }
+        }
+      }
+      return { page, textChanged };
+    }
+    function annApplySnapshot(snap, label) {
+      const before = annSerialize(annWork);
+      annWork = JSON.parse(snap);
+      annSel = null;
+      const info = annDiffInfo(before, snap);
+      if (ed.on) {
+        annCommit();
+        renderAnnotLayer();
+        if (info.page !== null) edEnsureVisible(info.page);
+        showToast(label, 'info');
+        return;
+      }
+      if (info.page !== null) {
+        const idx = activeDeck.indexOf(info.page);
+        if (idx !== -1) currentDeckIdx = idx;
+      }
+      if (info.textChanged) isAnswerMode = true;
+      annCommit();
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+      showToast(label, 'info');
+    }
+    function undoAnnotation() {
+      const e = annUndo.pop();
+      if (!e) return;
+      annRedo.push({ t: e.t, snap: annSerialize(annWork) });
+      annRedoKinds.push('ann');
+      annApplySnapshot(e.snap, 'Undo perubahan teks/foto');
+    }
+    function redoAnnotation() {
+      const e = annRedo.pop();
+      if (!e) return;
+      annRedoKinds.pop();
+      annUndo.push({ t: e.t, snap: annSerialize(annWork) });
+      annApplySnapshot(e.snap, 'Redo perubahan teks/foto');
+    }
+
+    // ----- Akses item -----
+    function annPageList(kind, page, create) {
+      const k = String(page);
+      const m = annWork[kind];
+      if (!Array.isArray(m[k])) {
+        if (!create) return [];
+        m[k] = [];
+      }
+      return m[k];
+    }
+    function annFindItem(kind, id) {
+      for (const k of Object.keys(annWork[kind])) {
+        const list = annWork[kind][k];
+        if (!Array.isArray(list)) continue;
+        const idx = list.findIndex(it => it.id === id);
+        if (idx !== -1) return { item: list[idx], list, idx, page: Number(k) };
+      }
+      return null;
+    }
+    function annSelectedFound(kind) {
+      if (!annSel || (kind && annSel.kind !== kind)) return null;
+      return annFindItem(annSel.kind, annSel.id);
+    }
+    function annNewId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+    // Halaman konteks anotasi: di Mode ✏️ Edit = halaman yang terakhir disentuh/dominan; di ruang latihan = halaman aktif
+    function annCtxPage() { return ed.on ? (ed.focusPage || ed.curPage || 1) : getCurrentOrigPage(); }
+    function annStage(page) {
+      if (ed.on) {
+        const st = ed.pages[page || annCtxPage()];
+        return st ? st.el : document.getElementById('edPages');
+      }
+      return document.getElementById('pdfPageStage');
+    }
+    function annSize(page) {
+      const s = annStage(page);
+      return { W: s.clientWidth || parseFloat(s.style.width) || 1, H: s.clientHeight || parseFloat(s.style.height) || 1 };
+    }
+    function annStageEl(el) { return (el && el.closest && el.closest('.ed-stage, #pdfPageStage')) || annStage(); }
+    function annSizeEl(el) {
+      const s = annStageEl(el);
+      return { W: s.clientWidth || parseFloat(s.style.width) || 1, H: s.clientHeight || parseFloat(s.style.height) || 1 };
+    }
+    function annModeTargets() { return [document.getElementById('pdfPageStage'), document.getElementById('editView')]; }
+    function annRootEl() { return document.getElementById(ed.on ? 'edPages' : 'annotLayer'); }
+    function annClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    // ----- Mode edit & bilah alat -----
+    let annKind = 'text';        // 'text' | 'photo' (jenis mode edit anotasi yang sedang hidup)
+    let highlightMode = false;   // mode stabilo kuning
+
+    function annBlurEditor() {
+      const ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains('ann-edit')) ae.blur();
+    }
+
+    // Tiga mode editor saling eksklusif: teks | foto | highlight. Semua mati = semua elemen terkunci (tap-to-flip normal).
+    function setAnnotMode(on, kind = 'text') {
+      if (on) {
+        if (highlightMode) setHighlightMode(false);
+        if (annotMode && annKind !== kind) { annBlurEditor(); annSel = null; }
+        annKind = kind;
+      } else {
+        annBlurEditor();
+        annSel = null;
+      }
+      annotMode = !!on;
+      for (const stage of annModeTargets()) {
+        if (!stage) continue;
+        stage.classList.toggle('annot-text', annotMode && annKind === 'text');
+        stage.classList.toggle('annot-photo', annotMode && annKind === 'photo');
+      }
+      annRefreshHeaderButtons();
+      annRefreshSelection();
+    }
+
+    function setHighlightMode(on) {
+      if (on && annotMode) setAnnotMode(false);
+      highlightMode = !!on;
+      cachedTextSelection = null;
+      for (const stage of annModeTargets()) {
+        if (stage) stage.classList.toggle('hl-on', highlightMode);
+      }
+      annRefreshHeaderButtons();
+      updateAnnToolbar();
+    }
+
+    function annRefreshHeaderButtons() {
+      const BASE = 'shrink-0 whitespace-nowrap justify-center px-2.5 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 ';
+      const txtOn = annotMode && annKind === 'text';
+      const phOn = annotMode && annKind === 'photo';
+      const btnText = document.getElementById('btnAddText');
+      const btnPhoto = document.getElementById('btnAddPhoto');
+      const btnHl = document.getElementById('btnHighlightText');
+      if (btnText) btnText.className = BASE + (txtOn
+        ? 'mode-on-text'
+        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-emerald-300 border-emerald-500/40');
+      if (btnPhoto) btnPhoto.className = BASE + (phOn
+        ? 'mode-on-photo'
+        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-teal-300 border-teal-500/40');
+      if (btnHl) btnHl.className = BASE + (highlightMode
+        ? 'mode-on-hl'
+        : 'bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 font-bold border-amber-400/50');
+
+      // Tombol alat di bilah atas Mode ✏️ Edit (aturan warna & saling mengunci sama persis)
+      const EB = 'shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 ';
+      const eHl = document.getElementById('edBtnHl');
+      const eTx = document.getElementById('edBtnText');
+      const ePh = document.getElementById('edBtnPhoto');
+      if (eHl) eHl.className = EB + (highlightMode
+        ? 'mode-on-hl'
+        : 'bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-200 font-bold border-amber-400/50');
+      if (eTx) eTx.className = EB + (txtOn
+        ? 'mode-on-text'
+        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-emerald-300 border-emerald-500/40');
+      if (ePh) ePh.className = EB + (phOn
+        ? 'mode-on-photo'
+        : 'bg-slate-800 hover:bg-slate-700 font-semibold text-teal-300 border-teal-500/40');
+    }
+
+    async function annEnsureAnswerMode() {
+      if (isAnswerMode) return;
+      isAnswerMode = true;
+      saveActiveSession();
+      updateStudyUI();
+      await renderCurrentPage();
+    }
+
+    async function toggleAnnotTextMode() {
+      if (!activeCourse || !activeDeck.length) return;
+      if (annotMode && annKind === 'text') { setAnnotMode(false); return; }
+      cachedTextSelection = null;
+      await annEnsureAnswerMode();
+      setAnnotMode(true, 'text');
+      showToast('Mode Teks aktif — ketuk halaman untuk menambah teks', 'info');
+    }
+
+    function togglePhotoMode() {
+      if (!activeCourse || !activeDeck.length) return;
+      if (annotMode && annKind === 'photo') { setAnnotMode(false); return; }
+      setAnnotMode(true, 'photo');
+      if (annPageList('image', getCurrentOrigPage(), false).length === 0) annPickPhoto();
+      else showToast('Mode Edit Foto aktif — pilih foto untuk diatur', 'info');
+    }
+
+    async function onHighlightButton() {
+      if (!activeCourse || !activeDeck.length) return;
+      let sel = extractSelectionNormalizedRects();
+      if (!sel && cachedTextSelection && (ed.on || cachedTextSelection.page === getCurrentOrigPage())) sel = cachedTextSelection;
+      if (sel) {
+        // Ada teks terblok: langsung jadikan stabilo (alur lama), lalu nyalakan mode Highlight
+        applyHighlightToSelection();
+        setHighlightMode(true);
+        return;
+      }
+      if (highlightMode) { setHighlightMode(false); return; }
+      await annEnsureAnswerMode();
+      setHighlightMode(true);
+      showToast('Mode Highlight aktif — seret untuk stabilo, klik stabilo untuk hapus', 'info');
+    }
+
+    function annRefreshSelection() {
+      const layer = annRootEl();
+      if (layer) {
+        layer.querySelectorAll('.ann-text, .ann-img').forEach(el => {
+          const kind = el.classList.contains('ann-text') ? 'text' : 'image';
+          el.classList.toggle('sel', !!annSel && annSel.kind === kind && annSel.id === el.dataset.id);
+        });
+      }
+      updateAnnToolbar();
+    }
+
+    function updateAnnToolbar() {
+      const bar = document.getElementById('annToolbar');
+      if (!bar) return;
+      const visible = !!activeCourse && (annotMode || highlightMode);
+      bar.classList.toggle('hidden', !visible);
+      if (!visible) return;
+
+      const txtMode = annotMode && annKind === 'text';
+      const phMode = annotMode && annKind === 'photo';
+      const tf = txtMode ? annSelectedFound('text') : null;
+      const imf = phMode ? annSelectedFound('image') : null;
+
+      const badge = document.getElementById('annModeBadge');
+      badge.className = 'ann-badge ' + (highlightMode ? 'ann-badge-hl' : phMode ? 'ann-badge-photo' : 'ann-badge-text');
+      badge.textContent = highlightMode
+        ? '🖍️ MODE HIGHLIGHT AKTIF (Seret untuk stabilo / Klik untuk hapus)'
+        : phMode ? '🖼️ MODE EDIT FOTO AKTIF' : '✍️ MODE TEKS AKTIF';
+
+      document.getElementById('annTextGroup').classList.toggle('hidden', !tf);
+      document.getElementById('annImageGroup').classList.toggle('hidden', !imf);
+      document.getElementById('annBtnPick').classList.toggle('hidden', !phMode);
+      const hint = document.getElementById('annHint');
+      hint.classList.toggle('hidden', highlightMode || !!tf || !!imf);
+      hint.textContent = phMode ? 'Pilih foto untuk diatur, atau unggah foto baru' : 'Ketuk halaman untuk menambah teks';
+      if (tf) {
+        const it = tf.item;
+        bar.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === it.font));
+        document.getElementById('annBtnB').classList.toggle('on', !!it.b);
+        document.getElementById('annBtnI').classList.toggle('on', !!it.i);
+        document.getElementById('annBtnU').classList.toggle('on', !!it.u);
+        document.getElementById('annSizeLabel').textContent = `(${it.size})`;
+        bar.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === it.color));
+        document.getElementById('annBtnHl').classList.toggle('on', !!it.hl);
+        document.getElementById('annHlState').textContent = it.hl ? 'NYALA' : 'MATI';
+      }
+    }
+
+    function annSelect(kind, id) {
+      annSel = { kind, id };
+      annRefreshSelection();
+    }
+    function annDeselect() {
+      const ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains('ann-edit')) ae.blur();
+      annSel = null;
+      annRefreshSelection();
+    }
+
+    // ----- Render lapisan anotasi -----
+    function renderAnnotLayer() {
+      if (ed.on) {
+        if (annSel && !annFindItem(annSel.kind, annSel.id)) annSel = null;
+        for (const n of Object.keys(ed.pages)) {
+          if (ed.pages[n].state === 'done') edRenderAnnotPage(Number(n));
+        }
+        annRefreshSelection();
+        return;
+      }
+      const layer = document.getElementById('annotLayer');
+      if (!layer) return;
+      annRebuilding = true;
+      layer.innerHTML = '';
+      annRebuilding = false;
+      if (!activeCourse || !activeDeck.length) return;
+
+      const page = getCurrentOrigPage();
+      if (annPageShown !== null && annPageShown !== page && annotMode) setAnnotMode(false);
+      annPageShown = page;
+      if (annotMode && annKind === 'text' && !isAnswerMode) setAnnotMode(false);
+
+      if (annSel) {
+        const f = annFindItem(annSel.kind, annSel.id);
+        if (!f || f.page !== page || (annSel.kind === 'text' && !isAnswerMode)) annSel = null;
+      }
+
+      const { W, H } = annSize();
+      annRebuilding = true;
+      for (const item of annPageList('image', page, false)) buildImageEl(layer, item, W, H);
+      if (isAnswerMode) {
+        for (const item of annPageList('text', page, false)) buildTextEls(layer, item, W, H);
+      }
+      annRebuilding = false;
+      annRefreshSelection();
+    }
+
+    function annTrackPointer(e, onMove, onUp) {
+      const sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+      let moved = false;
+      const mv = ev => {
+        if (ev.pointerId !== pid) return;
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        ev.preventDefault();
+        onMove(dx, dy, ev);
+      };
+      const up = ev => {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        onUp(moved, ev);
+      };
+      window.addEventListener('pointermove', mv, { passive: false });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }
+
+    // ----- Teks -----
+    function annFontPx(size, W) { return size * W / ANN_REF_WIDTH; }
+
+    function annSyncBg(box, bg) {
+      const mvh = box.querySelector('.ann-move');
+      if (mvh) mvh.style.top = box.offsetTop < 32 ? 'calc(100% + 6px)' : '';
+      bg.style.left = `${box.offsetLeft}px`;
+      bg.style.top = `${box.offsetTop}px`;
+      bg.style.width = `${box.offsetWidth}px`;
+      bg.style.height = `${box.offsetHeight}px`;
+    }
+
+    function annApplyTextStyle(item, box, edit, bg, W) {
+      const SZ = annSizeEl(box);
+      W = SZ.W;
+      box.style.left = `${item.x * W}px`;
+      box.style.top = `${item.y * SZ.H}px`;
+      edit.style.fontSize = `${annFontPx(item.size, W)}px`;
+      edit.style.fontFamily = ANN_FONT_CSS[item.font] || ANN_FONT_CSS.sans;
+      edit.style.fontWeight = item.b ? '700' : '400';
+      edit.style.fontStyle = item.i ? 'italic' : 'normal';
+      edit.style.textDecoration = item.u ? 'underline' : 'none';
+      edit.style.color = item.color || ANN_COLORS[0];
+      if (document.activeElement !== edit && edit.textContent !== item.text) edit.textContent = item.text;
+      bg.style.display = item.hl ? 'block' : 'none';
+      annSyncBg(box, bg);
+    }
+
+    function annTextEls(id) {
+      const layer = annRootEl();
+      const box = layer.querySelector(`.ann-text[data-id="${id}"]`);
+      const bg = layer.querySelector(`.ann-hlbg[data-id="${id}"]`);
+      return box && bg ? { box, bg, edit: box.querySelector('.ann-edit') } : null;
+    }
+
+    function annReadEditText(edit) {
+      return edit.innerText.replace(/ /g, ' ').replace(/\n$/, '');
+    }
+
+    function annStartEditing(edit) {
+      edit.contentEditable = 'true';
+      edit.focus();
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(edit);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+    }
+
+    function annRemoveEmptyText(id) {
+      const f = annFindItem('text', id);
+      if (!f) return;
+      f.list.splice(f.idx, 1);
+      if (annCreateMark && annCreateMark.id === id && annUndo.length === annCreateMark.undoLen) {
+        annUndo.pop(); // pembuatan kotak kosong dibatalkan: tidak meninggalkan riwayat
+      }
+      annCreateMark = null;
+      if (annSel && annSel.id === id) annSel = null;
+      annCommit();
+      renderAnnotLayer();
+    }
+
+    function buildTextEls(layer, item, W, H) {
+      const bg = document.createElement('div');
+      bg.className = 'ann-hlbg';
+      bg.dataset.id = item.id;
+      const box = document.createElement('div');
+      box.className = 'ann-text';
+      box.dataset.id = item.id;
+      const edit = document.createElement('div');
+      edit.className = 'ann-edit';
+      edit.spellcheck = false;
+      edit.contentEditable = 'false';
+      const mv = document.createElement('div');
+      mv.className = 'ann-move';
+      mv.textContent = '✥ Geser';
+      mv.title = 'Geser';
+      box.append(edit, mv);
+      for (const side of ['t', 'b', 'l', 'r']) {
+        const ed = document.createElement('div');
+        ed.className = 'ann-edge';
+        ed.dataset.e = side;
+        box.appendChild(ed);
+      }
+      layer.append(bg, box);
+      annApplyTextStyle(item, box, edit, bg, W);
+
+      box.addEventListener('click', e => e.stopPropagation());
+      box.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        if (e.target === edit && edit.contentEditable === 'true') return; // biarkan kursor ketik bekerja
+        if (!annotMode || annKind !== 'text') return;
+        annSelect('text', item.id);
+        const f = annFindItem('text', item.id);
+        if (!f) return;
+        const cur = f.item;
+        const ox = cur.x, oy = cur.y;
+        let snapTaken = false;
+        const isHandle = e.target !== edit && e.target !== box; // pegangan ✥ / tepi bingkai: hanya menggeser
+        annTrackPointer(e, (dx, dy) => {
+          if (!snapTaken) { annPushHistory(); snapTaken = true; }
+          const S = annSizeEl(box);
+          cur.x = annClamp(ox + dx / S.W, 0, Math.max(0, 1 - box.offsetWidth / S.W));
+          cur.y = annClamp(oy + dy / S.H, 0, Math.max(0, 1 - box.offsetHeight / S.H));
+          box.style.left = `${cur.x * S.W}px`;
+          box.style.top = `${cur.y * S.H}px`;
+          annSyncBg(box, bg);
+        }, moved => {
+          if (moved) { annCommit(); return; }
+          if (!isHandle) annStartEditing(edit);
+        });
+        e.preventDefault();
+      });
+
+      edit.addEventListener('input', () => {
+        const f = annFindItem('text', item.id);
+        if (!f) return;
+        if (!annTextSnapTaken) { annPushHistory(); annTextSnapTaken = true; }
+        f.item.text = annReadEditText(edit);
+        annSyncBg(box, bg);
+        annSchedulePersist();
+        updateHighlightDraftControls();
+      });
+      edit.addEventListener('paste', e => {
+        e.preventDefault();
+        const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+        document.execCommand('insertText', false, txt);
+      });
+      edit.addEventListener('blur', () => {
+        edit.contentEditable = 'false';
+        annTextSnapTaken = false;
+        if (annRebuilding || !edit.isConnected) return;
+        annClosedAt = Date.now();
+        const f = annFindItem('text', item.id);
+        if (!f) return;
+        if (!f.item.text.trim()) annRemoveEmptyText(item.id);
+        else annCommit();
+      });
+    }
+
+    async function annCreateTextAt(nx, ny) {
+      if (!isAnswerMode) {
+        isAnswerMode = true;
+        saveActiveSession();
+        updateStudyUI();
+        await renderCurrentPage();
+      }
+      const page = annCtxPage();
+      const item = {
+        id: annNewId('tx'),
+        x: annClamp(nx, 0, 0.9),
+        y: annClamp(ny - 0.01, 0, 0.95),
+        text: '',
+        font: annLastStyle.font,
+        b: annLastStyle.b,
+        i: annLastStyle.i,
+        u: annLastStyle.u,
+        size: annLastStyle.size,
+        color: annLastStyle.color,
+        hl: false
+      };
+      annPushHistory();
+      annCreateMark = { id: item.id, undoLen: annUndo.length };
+      annTextSnapTaken = true; // snapshot pembuatan sudah mencakup ketikan pertama
+      annPageList('text', page, true).push(item);
+      annSel = { kind: 'text', id: item.id };
+      renderAnnotLayer();
+      updateHighlightDraftControls();
+      const els = annTextEls(item.id);
+      if (els) annStartEditing(els.edit);
+    }
+
+    function annMutateSelectedText(fn) {
+      const f = annSelectedFound('text');
+      if (!f) return;
+      annPushHistory();
+      annTextSnapTaken = true;
+      fn(f.item);
+      annLastStyle = { font: f.item.font, size: f.item.size, color: f.item.color, b: !!f.item.b, i: !!f.item.i, u: !!f.item.u };
+      annCommit();
+      const els = annTextEls(f.item.id);
+      if (els) annApplyTextStyle(f.item, els.box, els.edit, els.bg, annSizeEl(els.box).W);
+      updateAnnToolbar();
+    }
+    function annSetFont(font) { annMutateSelectedText(it => { it.font = font; }); }
+    function annToggleStyle(key) { annMutateSelectedText(it => { it[key] = !it[key]; }); }
+    function annAdjustSize(delta) { annMutateSelectedText(it => { it.size = annClamp((Number(it.size) || 14) + delta, 10, 36); }); }
+    function annSetColor(color) { annMutateSelectedText(it => { it.color = color; }); }
+    function annToggleHl() { annMutateSelectedText(it => { it.hl = !it.hl; }); }
+
+    function annDeleteSelected() {
+      if (!annSel) return;
+      const f = annFindItem(annSel.kind, annSel.id);
+      if (!f) return;
+      const ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains('ann-edit')) { annRebuilding = true; ae.blur(); annRebuilding = false; }
+      const wasImage = annSel.kind === 'image';
+      annPushHistory();
+      f.list.splice(f.idx, 1);
+      annSel = null;
+      annCommit();
+      renderAnnotLayer();
+      showToast(wasImage ? 'Foto dihapus' : 'Kotak teks dihapus', 'info');
+    }
+
+    function handleAnnotStageClick(e) {
+      if (!activeCourse) return false;
+      if (e.target && e.target.closest && e.target.closest('.ann-text, .ann-img')) return true;
+      if (!annotMode) return false;
+      if (annSel) { annDeselect(); return true; }
+      if (annKind === 'photo') return true;
+      if (Date.now() - annClosedAt < 600) return true; // kotak baru saja ditutup (mis. kosong & terhapus): jangan buat baru
+      const rect = annStage().getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return true;
+      annCreateTextAt((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      return true;
+    }
+
+    // ----- Foto -----
+    function annApplyImageGeom(item, frame, img, W, H) {
+      const odd = item.rot % 180 !== 0;
+      const rho = odd ? 1 / item.nar : item.nar;
+      const Wv = item.w * W, Hv = Wv * rho;
+      frame.style.left = `${item.x * W}px`;
+      frame.style.top = `${item.y * H}px`;
+      frame.style.width = `${Wv}px`;
+      frame.style.height = `${Hv}px`;
+      img.style.width = `${odd ? Hv : Wv}px`;
+      img.style.height = `${odd ? Wv : Hv}px`;
+      img.style.transform = `translate(-50%, -50%) rotate(${item.rot}deg)`;
+    }
+
+    function buildImageEl(layer, item, W, H) {
+      const frame = document.createElement('div');
+      frame.className = 'ann-img';
+      frame.dataset.id = item.id;
+      const img = document.createElement('img');
+      img.src = item.url;
+      img.alt = '';
+      img.draggable = false;
+      frame.appendChild(img);
+      for (const c of ['nw', 'ne', 'sw', 'se']) {
+        const h = document.createElement('div');
+        h.className = 'ann-handle';
+        h.dataset.c = c;
+        frame.appendChild(h);
+      }
+      layer.appendChild(frame);
+      annApplyImageGeom(item, frame, img, W, H);
+
+      frame.addEventListener('click', e => e.stopPropagation());
+      frame.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!annotMode) return;
+        annSelect('image', item.id);
+        const f = annFindItem('image', item.id);
+        if (!f) return;
+        const cur = f.item;
+        const S = annSizeEl(frame);
+        const handle = e.target.closest ? e.target.closest('.ann-handle') : null;
+        let snapTaken = false;
+
+        if (handle) {
+          const rect = annStageEl(frame).getBoundingClientRect();
+          const odd = cur.rot % 180 !== 0;
+          const rho = odd ? 1 / cur.nar : cur.nar;
+          const left = cur.x * S.W, top = cur.y * S.H;
+          const right = left + cur.w * S.W, bottom = top + cur.w * S.W * rho;
+          const c = handle.dataset.c;
+          const oppX = c.includes('e') ? left : right;
+          const oppY = c.includes('s') ? top : bottom;
+          annTrackPointer(e, (dx, dy, ev) => {
+            if (!snapTaken) { annPushHistory(); snapTaken = true; }
+            const px = ev.clientX - rect.left;
+            let nW = Math.abs(px - oppX);
+            nW = annClamp(nW, 24, Math.min(S.W, S.H / rho));
+            const nH = nW * rho;
+            const nl = c.includes('e') ? oppX : oppX - nW;
+            const nt = c.includes('s') ? oppY : oppY - nH;
+            cur.w = nW / S.W;
+            cur.x = nl / S.W;
+            cur.y = nt / S.H;
+            annApplyImageGeom(cur, frame, img, S.W, S.H);
+          }, moved => { if (moved) annCommit(); });
+          return;
+        }
+
+        const ox = cur.x, oy = cur.y;
+        annTrackPointer(e, (dx, dy) => {
+          if (!snapTaken) { annPushHistory(); snapTaken = true; }
+          const odd = cur.rot % 180 !== 0;
+          const rho = odd ? 1 / cur.nar : cur.nar;
+          const wN = cur.w, hN = cur.w * S.W * rho / S.H;
+          cur.x = annClamp(ox + dx / S.W, Math.min(0, 1 - wN), Math.max(0, 1 - wN));
+          cur.y = annClamp(oy + dy / S.H, Math.min(0, 1 - hN), Math.max(0, 1 - hN));
+          frame.style.left = `${cur.x * S.W}px`;
+          frame.style.top = `${cur.y * S.H}px`;
+        }, moved => { if (moved) annCommit(); });
+      });
+    }
+
+    function annRotateImage() {
+      const f = annSelectedFound('image');
+      if (!f) return;
+      const it = f.item;
+      const { W, H } = annSize(f.page);
+      annPushHistory();
+      const odd = it.rot % 180 !== 0;
+      const rho = odd ? 1 / it.nar : it.nar;
+      const Wv = it.w * W, Hv = Wv * rho;
+      const cx = it.x * W + Wv / 2, cy = it.y * H + Hv / 2;
+      let nWv = Hv, nHv = Wv;
+      const fit = Math.min(1, W / nWv, H / nHv);
+      nWv *= fit; nHv *= fit;
+      it.rot = (it.rot + 90) % 360;
+      it.w = nWv / W;
+      it.x = annClamp((cx - nWv / 2) / W, 0, Math.max(0, 1 - nWv / W));
+      it.y = annClamp((cy - nHv / 2) / H, 0, Math.max(0, 1 - nHv / H));
+      annCommit();
+      renderAnnotLayer();
+    }
+
+    function annFinishEditing() {
+      if (highlightMode) setHighlightMode(false);
+      if (annotMode) setAnnotMode(false);
+    }
+
+    function annPickPhoto() {
+      if (!activeCourse) return;
+      document.getElementById('annPhotoInput').click();
+    }
+
+    function annLoadBitmap(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const im = new Image();
+        im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+        im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('File gambar tidak dapat dibaca')); };
+        im.src = url;
+      });
+    }
+
+    async function annPrepareImage(file) {
+      // Perkecil foto besar (maks. 1800px) agar ringan; PNG tetap PNG, lainnya JPEG
+      const im = await annLoadBitmap(file);
+      const nw = im.naturalWidth, nh = im.naturalHeight;
+      if (!nw || !nh) throw new Error('Ukuran gambar tidak valid');
+      const maxSide = 1800;
+      const scale = Math.min(1, maxSide / Math.max(nw, nh));
+      const isPng = file.type === 'image/png';
+      if (scale >= 1 && (file.type === 'image/jpeg' || isPng)) {
+        return { blob: file, ext: isPng ? 'png' : 'jpg', type: file.type, nw, nh };
+      }
+      try {
+        const cw = Math.max(1, Math.round(nw * scale)), ch = Math.max(1, Math.round(nh * scale));
+        const cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        const cx = cv.getContext('2d');
+        if (!isPng) { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cw, ch); }
+        cx.drawImage(im, 0, 0, cw, ch);
+        const type = isPng ? 'image/png' : 'image/jpeg';
+        const blob = await new Promise(res => cv.toBlob(res, type, 0.9));
+        if (blob) return { blob, ext: isPng ? 'png' : 'jpg', type, nw, nh };
+      } catch (e) {}
+      return { blob: file, ext: (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg'), type: file.type, nw, nh };
+    }
+
+    async function annHandlePhotoFile(file) {
+      if (!file || !activeCourse) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+        showToast('Format foto harus JPG, PNG, atau WEBP', 'warning');
+        return;
+      }
+      if (!sb) { showToast('Koneksi cloud belum siap', 'error'); return; }
+      showToast('Mengunggah foto...', 'info');
+      try {
+        const prep = await annPrepareImage(file);
+        const path = `annotations/${activeCourse.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${prep.ext}`;
+        const up = await sb.storage.from(STORAGE_BUCKET).upload(path, prep.blob, { contentType: prep.type, upsert: false });
+        if (up.error) throw up.error;
+        const url = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+
+        if (!activeCourse) return;
+        const page = ed.on ? (ed.curPage || 1) : getCurrentOrigPage();
+        const { W, H } = annSize(page);
+        const nar = prep.nh / prep.nw;
+        let w = 0.45;
+        if (w * W * nar > H * 0.8) w = (H * 0.8) / (W * nar);
+        const item = {
+          id: annNewId('im'),
+          x: +((1 - w) / 2).toFixed(5),
+          y: +annClamp((0.5 - (w * W * nar) / H / 2), 0, 0.9).toFixed(5),
+          w: +w.toFixed(5),
+          nar: +nar.toFixed(5),
+          rot: 0,
+          url
+        };
+        annPushHistory();
+        annPageList('image', page, true).push(item);
+        annCommit();
+        if (!annotMode || annKind !== 'photo') setAnnotMode(true, 'photo');
+        annSel = { kind: 'image', id: item.id };
+        renderAnnotLayer();
+        showToast('Foto disisipkan — geser, ubah ukuran, lalu klik Simpan', 'success');
+      } catch (err) {
+        console.error('Upload foto error:', err);
+        showToast('Gagal menyisipkan foto: ' + (err.message || err), 'error');
+      }
+    }
+
+    // ----- Cetak anotasi ke PDF unduhan (pdf-lib) -----
+    function annHexToRgb(hex) {
+      const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+      const n = m ? parseInt(m[1], 16) : 0x0f172a;
+      return PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+    }
+
+    async function annGetPdfFont(pdfDoc, ctx, item) {
+      const SF = PDFLib.StandardFonts;
+      const fam = item.font === 'serif' ? 'serif' : item.font === 'mono' ? 'mono' : 'sans';
+      const b = !!item.b, i = !!item.i;
+      const key = `${fam}|${b}|${i}`;
+      if (ctx.fonts[key]) return ctx.fonts[key];
+      const names = {
+        sans: [SF.Helvetica, SF.HelveticaBold, SF.HelveticaOblique, SF.HelveticaBoldOblique],
+        serif: [SF.TimesRoman, SF.TimesRomanBold, SF.TimesRomanItalic, SF.TimesRomanBoldItalic],
+        mono: [SF.Courier, SF.CourierBold, SF.CourierOblique, SF.CourierBoldOblique]
+      }[fam];
+      const font = await pdfDoc.embedFont(names[(b ? 1 : 0) + (i ? 2 : 0)]);
+      ctx.fonts[key] = font;
+      return font;
+    }
+
+    function annSafeLine(font, line) {
+      let set = null;
+      try { set = new Set(font.getCharacterSet()); } catch (e) {}
+      let out = '';
+      for (const ch of line.replace(/\t/g, '    ')) {
+        const cp = ch.codePointAt(0);
+        if (set ? set.has(cp) : cp >= 32 && cp < 127) out += ch;
+        else out += '?';
+      }
+      return out;
+    }
+
+    async function annLoadPdfImage(pdfDoc, ctx, url) {
+      if (!ctx.images[url]) {
+        ctx.images[url] = (async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Gagal mengunduh foto sisipan');
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          if (bytes[0] === 0x89 && bytes[1] === 0x50) return pdfDoc.embedPng(bytes);
+          if (bytes[0] === 0xff && bytes[1] === 0xd8) return pdfDoc.embedJpg(bytes);
+          // Format lain (mis. WEBP): konversi ke PNG lewat kanvas
+          const im = await annLoadBitmap(new Blob([bytes]));
+          const cv = document.createElement('canvas');
+          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+          cv.getContext('2d').drawImage(im, 0, 0);
+          const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+          return pdfDoc.embedPng(new Uint8Array(await blob.arrayBuffer()));
+        })();
+      }
+      return ctx.images[url];
+    }
+
+    function annMultiplyOpts(base) {
+      const opts = { ...base, color: PDFLib.rgb(1, 1, 0), opacity: PDFLib.BlendMode ? 1 : 0.45 };
+      if (PDFLib.BlendMode && PDFLib.BlendMode.Multiply) opts.blendMode = PDFLib.BlendMode.Multiply;
+      return opts;
+    }
+
+    async function drawAnnotationsOnPdfPage(pdfDoc, page, pageNum, width, height, annMap, ctx) {
+      const key = String(pageNum);
+
+      // 1. Foto sisipan (tampil di Mode Soal & Jawaban)
+      const images = Array.isArray(annMap.image[key]) ? annMap.image[key] : [];
+      for (const item of images) {
+        try {
+          const emb = await annLoadPdfImage(pdfDoc, ctx, item.url);
+          const rot = ((Number(item.rot) || 0) % 360 + 360) % 360;
+          const odd = rot % 180 !== 0;
+          const rho = odd ? 1 / item.nar : item.nar;
+          const Wv = item.w * width, Hv = Wv * rho;
+          const left = item.x * width;
+          const bottom = height - item.y * height - Hv;
+          const cx = left + Wv / 2, cy = bottom + Hv / 2;
+          const uw = odd ? Hv : Wv, uh = odd ? Wv : Hv;
+          // Putaran UI searah jarum jam = sudut negatif di PDF; titik jangkar = pojok kiri-bawah gambar setelah diputar
+          const theta = -rot * Math.PI / 180;
+          const ax = -uw / 2, ay = -uh / 2;
+          const px = cx + ax * Math.cos(theta) - ay * Math.sin(theta);
+          const py = cy + ax * Math.sin(theta) + ay * Math.cos(theta);
+          page.drawImage(emb, { x: px, y: py, width: uw, height: uh, rotate: PDFLib.degrees(-rot) });
+        } catch (err) {
+          console.error('Gagal mencetak foto sisipan:', err);
+          ctx.failedImages++;
+        }
+      }
+
+      // 2. Teks tambahan (hanya ada di Mode Jawaban, tercetak di file kunci)
+      const texts = Array.isArray(annMap.text[key]) ? annMap.text[key] : [];
+      for (const item of texts) {
+        if (!item.text || !item.text.trim()) continue;
+        const font = await annGetPdfFont(pdfDoc, ctx, item);
+        const fs = annFontPxToPt(item.size, width);
+        const lh = fs * 1.25, padX = fs * 0.2, padY = fs * 0.1;
+        const lines = String(item.text).split('\n').map(l => annSafeLine(font, l));
+        const widths = lines.map(l => font.widthOfTextAtSize(l, fs));
+        const boxW = Math.max(...widths, fs * 1.2 * 0.5) + padX * 2;
+        const boxH = lines.length * lh + padY * 2;
+        const left = item.x * width;
+        const top = height - item.y * height;
+        const color = annHexToRgb(item.color);
+
+        if (item.hl) {
+          page.drawRectangle(annMultiplyOpts({ x: left, y: top - boxH, width: boxW, height: boxH }));
+        }
+        const baseOff = (ANN_BASELINE[item.font] || ANN_BASELINE.sans) * fs;
+        lines.forEach((line, idx) => {
+          const baseY = top - padY - idx * lh - baseOff;
+          if (line) page.drawText(line, { x: left + padX, y: baseY, size: fs, font, color });
+          if (item.u && line) {
+            page.drawLine({
+              start: { x: left + padX, y: baseY - fs * 0.12 },
+              end: { x: left + padX + widths[idx], y: baseY - fs * 0.12 },
+              thickness: Math.max(0.5, fs * 0.07),
+              color
+            });
+          }
+        });
+      }
+    }
+    function annFontPxToPt(size, pageWidth) { return size * pageWidth / ANN_REF_WIDTH; }
+
+    // ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU + LAZY RENDER) ====================
+    function $ed(id) { return document.getElementById(id); }
+    let edTokenSeq = 0;
+
+    function setupEditMode() {
+      const sc = $ed('edScroll');
+      const host = $ed('edPages');
+      sc.addEventListener('scroll', () => {
+        if (!ed.on || ed.scrollRaf) return;
+        ed.scrollRaf = requestAnimationFrame(() => {
+          ed.scrollRaf = 0;
+          edUpdateCurrent();
+          edScheduleWindow();
+        });
+      }, { passive: true });
+
+      // Tandai halaman yang disentuh (konteks anotasi) sebelum handler lain berjalan
+      host.addEventListener('pointerdown', e => {
+        const s = e.target.closest ? e.target.closest('.ed-stage') : null;
+        if (!s) return;
+        ed.focusPage = Number(s.dataset.page);
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        if (annotMode && !e.target.closest('.ann-text')) {
+          try { window.getSelection().removeAllRanges(); } catch (err) {}
+        }
+      }, true);
+
+      host.addEventListener('click', e => {
+        const s = e.target.closest ? e.target.closest('.ed-stage') : null;
+        if (!s) return;
+        ed.focusPage = Number(s.dataset.page);
+        const selectedText = window.getSelection ? window.getSelection().toString().trim() : '';
+        if (selectedText.length > 0) return;
+        if (pointerDownPos) {
+          if (Math.abs(e.clientX - pointerDownPos.x) > 8 || Math.abs(e.clientY - pointerDownPos.y) > 8) return;
+        }
+        if (handleAnnotStageClick(e)) return;
+        if (highlightMode) {
+          const hit = findHighlightAtPoint(e.clientX, e.clientY, e.target);
+          if (hit) openDeleteHighlightModal(hit);
+        }
+      });
+
+      // Fokus keyboard ke wadah dokumen agar tombol panah langsung bekerja
+      sc.tabIndex = -1;
+      sc.style.outline = 'none';
+
+      // Navigasi keyboard khusus Mode ✏️ Edit (jalur Mode Latihan tidak disentuh)
+      document.addEventListener('keydown', e => {
+        if (!ed.on) return;
+        if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+        if (getTopOpenModal() !== null) return;
+        const ae = document.activeElement;
+        if (ae && ae.closest && ae.closest('input, textarea, [contenteditable="true"]')) return;
+        const t = e.target;
+        if (t && t.closest && t.closest('input, textarea, [contenteditable="true"]')) return;
+        e.preventDefault();
+        if (e.key === 'ArrowUp') $ed('edScroll').scrollBy({ top: -140, behavior: 'smooth' });
+        else if (e.key === 'ArrowDown') $ed('edScroll').scrollBy({ top: 140, behavior: 'smooth' });
+        else if (e.key === 'ArrowLeft') edPrevPage();
+        else edNextPage();
+      });
+
+      // Salin teks PDF: jeda paragraf otomatis (lintas halaman & antar soal) untuk Word
+      document.addEventListener('copy', e => {
+        if (!ed.on) return;
+        const ae = document.activeElement;
+        if (ae && ae.closest && ae.closest('input, textarea, [contenteditable="true"], .ann-text')) return;
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+        const range = sel.getRangeAt(0);
+        const anc = range.commonAncestorContainer;
+        const ancEl = anc.nodeType === 1 ? anc : anc.parentElement;
+        if (!ancEl || !host.contains(ancEl)) return;
+        if (ancEl.closest('.ann-text, input, textarea, [contenteditable="true"]')) return;
+        let segs;
+        try { segs = edBuildCopySegments(range); } catch (err) { console.error(err); return; }
+        if (!segs.length) return;
+        const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const plain = segs.map(s => s.join('\n')).join('\n\n\n');
+        const html = '<html><body>' + segs
+          .map(s => s.map(l => `<p>${esc(l)}</p>`).join(''))
+          .join('<p><br></p><p><br></p>') + '</body></html>';
+        e.clipboardData.setData('text/plain', plain);
+        e.clipboardData.setData('text/html', html);
+        e.preventDefault();
+      });
+
+      window.addEventListener('resize', () => {
+        if (!ed.on) return;
+        clearTimeout(ed.resizeTimer);
+        ed.resizeTimer = setTimeout(() => edRelayoutIfNeeded(), 200);
+      });
+    }
+
+    async function openCourseEdit(courseId) {
+      const course = coursesList.find(c => c.id === courseId);
+      if (!course || ed.on || activeCourse) return;
+      closeFilesModal(true);
+
+      activeCourse = JSON.parse(JSON.stringify(course));
+      if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
+      draftHighlights = loadDraftHighlightsLocally(activeCourse.id);
+      redoHighlightStack = [];
+      cachedTextSelection = null;
+      annResetState();
+      annWork = annLoadLocal(activeCourse);
+
+      pdfTextIndex = null;
+      savedMainDeckIdx = null;
+      isSavedFilterOn = false;
+      isSearchFilterOn = false;
+      isJumpDetourOn = false;
+      isJumpOrigMode = false;
+      searchMatchedPages = [];
+      lastSearchQuery = '';
+      const total0 = activeCourse.total_pages || 1;
+      cardOrder = Array.from({ length: total0 }, (_, i) => i + 1);
+      isShuffled = false;
+      activeDeck = [...cardOrder];
+      currentDeckIdx = 0;
+      isAnswerMode = true;
+
+      const token = ++edTokenSeq;
+      ed.on = true;
+      ed.token = token;
+      ed.zoom = 1;
+      ed.curPage = 1;
+      ed.focusPage = null;
+      ed.pages = {};
+      ed.base = {};
+      ed.tops = [];
+      ed.queue = [];
+      ed.active = 0;
+      ed.total = total0;
+      ed.thumbsBuilt = false;
+      ed.thumbQueue = [];
+      ed.thumbBusy = false;
+
+      clearActiveSession();
+      $ed('dashboardView').classList.add('hidden');
+      $ed('editView').classList.remove('hidden');
+      try { $ed('edScroll').focus({ preventScroll: true }); } catch (e) {}
+      $ed('edTitle').textContent = activeCourse.title;
+      $ed('edPages').innerHTML = '';
+      $ed('edThumbList').innerHTML = '';
+      $ed('edThumbs').classList.add('hidden');
+      $ed('edBtnPreview').classList.remove('mode-on-photo');
+      $ed('edLoader').classList.remove('hidden');
+      $ed('edLoaderText').textContent = 'Mengunduh PDF...';
+      $ed('edZoomLabel').textContent = '100%';
+      $ed('edTotalLabel').textContent = String(total0);
+      ensureHistoryTrap();
+      updateHighlightDraftControls();
+      annRefreshHeaderButtons();
+      edUpdateNav();
+
+      try {
+        const url = (activeCourse.kunci_url && activeCourse.kunci_url !== activeCourse.soal_url)
+          ? activeCourse.kunci_url : activeCourse.soal_url;
+        const doc = await pdfjsLib.getDocument(url).promise;
+        if (!ed.on || ed.token !== token) { try { doc.destroy(); } catch (e) {} return; }
+        pdfKunciDoc = doc;
+        pdfSoalDoc = doc;
+        ed.total = doc.numPages;
+        cardOrder = Array.from({ length: ed.total }, (_, i) => i + 1);
+        activeDeck = [...cardOrder];
+        $ed('edTotalLabel').textContent = String(ed.total);
+
+        $ed('edLoaderText').textContent = 'Menyiapkan halaman...';
+        for (let s = 1; s <= ed.total; s += 20) {
+          const batch = [];
+          for (let n = s; n < Math.min(ed.total + 1, s + 20); n++) {
+            batch.push(doc.getPage(n).then(p => {
+              const v = p.getViewport({ scale: 1 });
+              ed.base[n] = { w: v.width, h: v.height };
+            }));
+          }
+          await Promise.all(batch);
+          if (!ed.on || ed.token !== token) return;
+        }
+
+        $ed('edLoader').classList.add('hidden');
+        edBuildPages();
+        $ed('edScroll').scrollTop = 0;
+        try { $ed('edScroll').focus({ preventScroll: true }); } catch (e) {}
+        edUpdateCurrent();
+        edScheduleWindow();
+      } catch (err) {
+        console.error(err);
+        if (ed.on && ed.token === token) {
+          showToast('Gagal memuat PDF: ' + err.message, 'error');
+          exitStudyMode(false);
+        }
+      }
+    }
+
+    function edFitWidth() {
+      return Math.max(240, Math.min($ed('edScroll').clientWidth - 24, 900));
+    }
+
+    function edBuildPages() {
+      const host = $ed('edPages');
+      if (ed.io) ed.io.disconnect();
+      ed.io = new IntersectionObserver(() => edScheduleWindow(), { root: $ed('edScroll'), rootMargin: '0px', threshold: 0 });
+      host.innerHTML = '';
+      ed.pages = {};
+      ed.fitW = edFitWidth();
+      const frag = document.createDocumentFragment();
+      for (let n = 1; n <= ed.total; n++) {
+        const base = ed.base[n] || ed.base[1] || { w: 595, h: 842 };
+        const scale = ed.fitW / base.w * ed.zoom;
+        const w = Math.floor(base.w * scale), h = Math.floor(base.h * scale);
+        const stage = document.createElement('div');
+        stage.className = 'ed-stage';
+        stage.id = 'edStage_' + n;
+        stage.dataset.page = String(n);
+        stage.style.width = w + 'px';
+        stage.style.height = h + 'px';
+        const canvas = document.createElement('canvas');
+        const text = document.createElement('div');
+        text.className = 'textLayer';
+        const annot = document.createElement('div');
+        annot.className = 'ed-annot';
+        stage.append(canvas, text, annot);
+        frag.appendChild(stage);
+        ed.pages[n] = { el: stage, canvas, text, annot, state: 'idle', ver: 0, scale, w, h, task: null };
+      }
+      host.appendChild(frag);
+      for (let n = 1; n <= ed.total; n++) ed.io.observe(ed.pages[n].el);
+      edMeasure();
+    }
+
+    function edMeasure() {
+      ed.tops = [0];
+      for (let n = 1; n <= ed.total; n++) ed.tops[n] = ed.pages[n].el.offsetTop;
+      const last = ed.pages[ed.total];
+      if (last) {
+        const pad = Math.max(24, $ed('edScroll').clientHeight - last.h - 8);
+        $ed('edPages').style.paddingBottom = pad + 'px';
+      }
+    }
+
+    function edInvalidate(st) {
+      st.ver++;
+      if (st.task) { try { st.task.cancel(); } catch (e) {} st.task = null; }
+      st.state = 'idle';
+      const cv = document.createElement('canvas');
+      st.canvas.replaceWith(cv);
+      st.canvas = cv;
+      annRebuilding = true;
+      st.text.innerHTML = '';
+      st.annot.innerHTML = '';
+      annRebuilding = false;
+    }
+
+    function edApplyLayout() {
+      if (!ed.on || !ed.total || !ed.pages[1]) return;
+      const sc = $ed('edScroll');
+      const ap = ed.curPage;
+      const apSt = ed.pages[ap];
+      const frac = apSt ? (sc.scrollTop - (ed.tops[ap] || 0)) / Math.max(1, apSt.h) : 0;
+      ed.fitW = edFitWidth();
+      for (let n = 1; n <= ed.total; n++) {
+        const st = ed.pages[n];
+        const base = ed.base[n] || ed.base[1];
+        st.scale = ed.fitW / base.w * ed.zoom;
+        st.w = Math.floor(base.w * st.scale);
+        st.h = Math.floor(base.h * st.scale);
+        st.el.style.width = st.w + 'px';
+        st.el.style.height = st.h + 'px';
+        edInvalidate(st);
+      }
+      ed.queue = [];
+      edMeasure();
+      if (apSt) sc.scrollTop = ed.tops[ap] + frac * ed.pages[ap].h;
+      $ed('edZoomLabel').textContent = `${Math.round(ed.zoom * 100)}%`;
+      edUpdateCurrent();
+      edScheduleWindow();
+    }
+
+    function edRelayoutIfNeeded() {
+      if (!ed.on || !ed.total) return;
+      if (edFitWidth() !== ed.fitW) edApplyLayout();
+    }
+
+    function edAdjustZoom(d) {
+      if (!ed.on) return;
+      ed.zoom = Math.max(0.6, Math.min(2.2, Math.round((ed.zoom + d) * 100) / 100));
+      edApplyLayout();
+    }
+    function edResetZoom() {
+      if (!ed.on) return;
+      ed.zoom = 1;
+      edApplyLayout();
+    }
+
+    // ----- Halaman aktif & navigasi -----
+    function edUpdateCurrent() {
+      if (!ed.on || !ed.total || !ed.pages[1]) return;
+      const sc = $ed('edScroll');
+      const t = sc.scrollTop, b = t + sc.clientHeight;
+      let best = ed.curPage, bestOv = 0;
+      for (let n = 1; n <= ed.total; n++) {
+        const top = ed.tops[n], bot = top + ed.pages[n].h;
+        if (top > b) break;
+        const ov = Math.min(bot, b) - Math.max(top, t);
+        if (ov > bestOv) { bestOv = ov; best = n; }
+      }
+      edSetCurPage(best);
+    }
+
+    function edSetCurPage(n) {
+      if (n === ed.curPage && $ed('edPageInput').dataset.init === '1') return;
+      ed.curPage = n;
+      $ed('edPageInput').dataset.init = '1';
+      edUpdateNav();
+      if (ed.thumbsBuilt) edHighlightThumb();
+    }
+
+    function edUpdateNav() {
+      const inp = $ed('edPageInput');
+      if (document.activeElement !== inp) inp.value = String(ed.curPage);
+      $ed('edBtnPrev').disabled = ed.curPage <= 1;
+      $ed('edBtnNext').disabled = ed.curPage >= ed.total;
+    }
+
+    function edGoToPage(n) {
+      if (!ed.on || !ed.total || !ed.pages[1]) return;
+      n = Math.max(1, Math.min(ed.total, Math.round(n)));
+      ed.focusPage = null;
+      $ed('edScroll').scrollTop = Math.max(0, ed.tops[n] - 8);
+      ed.curPage = n;
+      edUpdateNav();
+      if (ed.thumbsBuilt) edHighlightThumb();
+      edScheduleWindow();
+    }
+    function edPrevPage() { edGoToPage(ed.curPage - 1); }
+    function edNextPage() { edGoToPage(ed.curPage + 1); }
+
+    function edEnsureVisible(n) {
+      if (!ed.on || !ed.pages[n]) return;
+      const sc = $ed('edScroll');
+      const top = ed.tops[n], bot = top + ed.pages[n].h;
+      if (bot < sc.scrollTop || top > sc.scrollTop + sc.clientHeight) edGoToPage(n);
+    }
+
+    function edPageKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = parseInt(String(e.target.value).replace(/\D/g, ''), 10);
+        if (!v || v < 1 || v > ed.total) {
+          showToast(`Masukkan nomor halaman 1 – ${ed.total}`, 'warning');
+          e.target.value = String(ed.curPage);
+          e.target.select();
+          return;
+        }
+        edGoToPage(v);
+        e.target.blur();
+      } else if (e.key === 'Escape') {
+        e.target.blur();
+      }
+    }
+    function edPageBlur() {
+      $ed('edPageInput').value = String(ed.curPage);
+    }
+
+    // ----- Lazy render: halaman terlihat + 2 penyangga atas/bawah -----
+    function edVisibleRange() {
+      const sc = $ed('edScroll');
+      const t = sc.scrollTop, b = t + sc.clientHeight;
+      let lo = 0, hi = 0;
+      for (let n = 1; n <= ed.total; n++) {
+        const top = ed.tops[n], bot = top + ed.pages[n].h;
+        if (bot >= t && top <= b) { if (!lo) lo = n; hi = n; }
+        else if (top > b) break;
+      }
+      return { lo: lo || ed.curPage, hi: hi || ed.curPage };
+    }
+
+    function edScheduleWindow() {
+      if (ed.winRaf || !ed.on) return;
+      ed.winRaf = requestAnimationFrame(() => { ed.winRaf = 0; edRunWindow(); });
+    }
+
+    function edRunWindow() {
+      if (!ed.on || !ed.total || !ed.pages[1]) return;
+      const { lo, hi } = edVisibleRange();
+      const from = Math.max(1, lo - 2), to = Math.min(ed.total, hi + 2);
+      const keepF = annSel ? annFindItem(annSel.kind, annSel.id) : null;
+      const keep = keepF ? keepF.page : -1;
+      for (let n = from; n <= to; n++) edEnqueue(n);
+      for (const k of Object.keys(ed.pages)) {
+        const n = Number(k);
+        if ((n < from - 3 || n > to + 3) && n !== keep && ed.pages[n].state !== 'idle') edInvalidate(ed.pages[n]);
+      }
+      edPump();
+    }
+
+    function edEnqueue(n) {
+      const st = ed.pages[n];
+      if (!st || st.state !== 'idle') return;
+      st.state = 'queued';
+      ed.queue.push(n);
+    }
+
+    function edPump() {
+      while (ed.on && ed.active < 2 && ed.queue.length) {
+        let bi = 0;
+        for (let i = 1; i < ed.queue.length; i++) {
+          if (Math.abs(ed.queue[i] - ed.curPage) < Math.abs(ed.queue[bi] - ed.curPage)) bi = i;
+        }
+        const n = ed.queue.splice(bi, 1)[0];
+        const st = ed.pages[n];
+        if (!st || st.state !== 'queued') continue;
+        edRenderPage(n, false);
+      }
+    }
+
+    async function edRenderPage(n, canvasOnly) {
+      const st = ed.pages[n];
+      if (!st) return;
+      if (st.task) { try { st.task.cancel(); } catch (e) {} st.task = null; }
+      const ver = ++st.ver;
+      const token = ed.token;
+      const alive = () => ed.on && ed.token === token && ed.pages[n] === st && st.ver === ver;
+      if (!canvasOnly) st.state = 'loading';
+      ed.active++;
+      try {
+        const doc = pdfKunciDoc;
+        if (!doc) return;
+        const page = await doc.getPage(Math.min(n, doc.numPages));
+        if (!alive()) return;
+        const scale = st.scale;
+        const mul = userPrefs.renderQuality === 'fast' ? 1 : userPrefs.renderQuality === 'sharp' ? 1.5 : 1.2;
+        const dpr = Math.min(Math.min(window.devicePixelRatio || 1, 2) * mul, 2);
+        const vp = page.getViewport({ scale: scale * dpr });
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.floor(vp.width));
+        cv.height = Math.max(1, Math.floor(vp.height));
+        const ctx = cv.getContext('2d');
+        const task = page.render({ canvasContext: ctx, viewport: vp });
+        st.task = task;
+        await task.promise;
+        st.task = null;
+        if (!alive()) return;
+        drawHighlightsOnCanvas(ctx, cv.width, cv.height, n);
+        st.canvas.replaceWith(cv);
+        st.canvas = cv;
+        if (!canvasOnly) {
+          const tc = await page.getTextContent();
+          if (!alive()) return;
+          st.text.innerHTML = '';
+          st.text.style.setProperty('--scale-factor', scale);
+          const tt = pdfjsLib.renderTextLayer({
+            textContentSource: tc,
+            container: st.text,
+            viewport: page.getViewport({ scale }),
+            textDivs: []
+          });
+          await tt.promise;
+          if (!alive()) return;
+          edRenderAnnotPage(n);
+          annRefreshSelection();
+        }
+        st.state = 'done';
+      } catch (err) {
+        if (!(err && err.name === 'RenderingCancelledException')) {
+          console.error('Render halaman edit error:', n, err);
+          if (alive() && !canvasOnly) st.state = 'error';
+        }
+      } finally {
+        if (ed.token === token) ed.active = Math.max(0, ed.active - 1);
+        edPump();
+      }
+    }
+
+    function edRedrawPage(n) {
+      if (!ed.on) return;
+      const st = ed.pages[n];
+      if (!st) return;
+      if (st.state === 'done') edRenderPage(n, true);
+      else if (st.state === 'loading') { edInvalidate(st); edScheduleWindow(); }
+    }
+    function edRedrawAll() {
+      if (!ed.on) return;
+      for (const k of Object.keys(ed.pages)) edRedrawPage(Number(k));
+    }
+
+    function edRenderAnnotPage(n) {
+      const st = ed.pages[n];
+      if (!st) return;
+      annRebuilding = true;
+      st.annot.innerHTML = '';
+      for (const item of annPageList('image', n, false)) buildImageEl(st.annot, item, st.w, st.h);
+      for (const item of annPageList('text', n, false)) buildTextEls(st.annot, item, st.w, st.h);
+      annRebuilding = false;
+    }
+
+    // ----- Seleksi teks lintas halaman → stabilo per halaman -----
+    function edExtractSelections() {
+      const sel = window.getSelection ? window.getSelection() : null;
+      if (!sel || sel.rangeCount === 0) return [];
+      const range = sel.getRangeAt(0);
+      const out = [];
+      for (let n = 1; n <= ed.total; n++) {
+        const st = ed.pages[n];
+        if (!st || (st.state !== 'done' && st.state !== 'loading')) continue;
+        const tl = st.text;
+        if (!tl.firstChild || !range.intersectsNode(tl)) continue;
+        const r2 = range.cloneRange();
+        if (!tl.contains(range.startContainer)) r2.setStart(tl, 0);
+        if (!tl.contains(range.endContainer)) r2.setEnd(tl, tl.childNodes.length);
+        const text = r2.toString().replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        const sr = st.el.getBoundingClientRect();
+        if (sr.width <= 0 || sr.height <= 0) continue;
+        const raw = Array.from(r2.getClientRects()).map(r => {
+          const left = Math.max(r.left, sr.left), top = Math.max(r.top, sr.top);
+          const right = Math.min(r.right, sr.right), bottom = Math.min(r.bottom, sr.bottom);
+          return { left, top, width: right - left, height: bottom - top };
+        }).filter(r => r.width >= 2 && r.height >= 2);
+        const norm = mergeClientRectsIntoNormalized(raw, sr);
+        if (norm.length) out.push({ page: n, rects: norm, text });
+      }
+      return out;
+    }
+
+    // ----- Format salinan: baris per halaman → segmen (soal / halaman) dengan jeda -----
+    function edPageLines(range, st) {
+      const lines = [];
+      const spans = st.text.querySelectorAll('span');
+      for (const span of spans) {
+        const node = span.firstChild;
+        if (!node || node.nodeType !== 3 || !range.intersectsNode(span)) continue;
+        const nr = document.createRange();
+        nr.selectNodeContents(node);
+        let s = 0, en = node.data.length;
+        if (range.compareBoundaryPoints(Range.START_TO_START, nr) > 0) s = range.startContainer === node ? range.startOffset : 0;
+        if (range.compareBoundaryPoints(Range.END_TO_END, nr) < 0) en = range.endContainer === node ? range.endOffset : node.data.length;
+        const txt = node.data.slice(s, en);
+        if (!txt.trim()) continue;
+        const r = span.getBoundingClientRect();
+        const last = lines[lines.length - 1];
+        if (last && Math.abs(r.top - last.top) < Math.max(3, Math.min(r.height, last.h) * 0.5)) {
+          last.parts.push({ l: r.left, r: r.right, t: txt });
+        } else {
+          lines.push({ top: r.top, h: r.height, parts: [{ l: r.left, r: r.right, t: txt }] });
+        }
+      }
+      return lines.map(ln => {
+        ln.parts.sort((a, b) => a.l - b.l);
+        let out = '';
+        let prev = null;
+        for (const p of ln.parts) {
+          if (prev && p.l - prev.r > ln.h * 0.2 && !/\s$/.test(out) && !/^\s/.test(p.t)) out += ' ';
+          out += p.t;
+          prev = p;
+        }
+        return out.replace(/\s+/g, ' ').trim();
+      }).filter(Boolean);
+    }
+
+    function edBuildCopySegments(range) {
+      const OPT = /^([A-Ea-e])\s*[\.\)]\s*\S/;
+      const NUM = /^\d{1,3}\s*[\.\)]\s*\S/;
+      const segs = [];
+      let cur = null;
+      let state = 'none';   // none | opt | maybeFinal (D tanpa E) | final (E / D sudah pasti terakhir)
+      let prevLine = '';
+      const startSeg = () => { cur = []; segs.push(cur); state = 'none'; };
+      for (let n = 1; n <= ed.total; n++) {
+        const st = ed.pages[n];
+        if (!st || !st.text.firstChild || !range.intersectsNode(st.text)) continue;
+        const lines = edPageLines(range, st);
+        if (!lines.length) continue;
+        startSeg(); // pindah halaman = jeda paragraf
+        prevLine = '';
+        for (const line of lines) {
+          const m = OPT.exec(line);
+          if (m) {
+            const letter = m[1].toUpperCase();
+            if (state === 'final' || (state === 'maybeFinal' && letter !== 'E')) { startSeg(); }
+            if (letter === 'E') state = 'final';
+            else if (letter === 'D') state = 'maybeFinal';
+            else state = 'opt';
+            cur.push(line);
+          } else {
+            if (state === 'final' || state === 'maybeFinal') {
+              const startsQuestion = NUM.test(line) || (/^[A-Z"“(]/.test(line) && /[.?!:;)"”]$/.test(prevLine));
+              if (startsQuestion) startSeg();
+            }
+            cur.push(line);
+          }
+          prevLine = line;
+        }
+      }
+      return segs.filter(s => s.length);
+    }
+
+    // ----- Panel thumbnail kiri -----
+    function edTogglePreview() {
+      edSetPreview($ed('edThumbs').classList.contains('hidden'));
+    }
+    function edSetPreview(on) {
+      $ed('edThumbs').classList.toggle('hidden', !on);
+      $ed('edBtnPreview').classList.toggle('mode-on-photo', !!on);
+      if (on) { edBuildThumbs(); edHighlightThumb(); }
+      if (ed.on) setTimeout(edRelayoutIfNeeded, 0);
+    }
+
+    function edBuildThumbs() {
+      if (ed.thumbsBuilt || !ed.total || !ed.base[1]) return;
+      ed.thumbsBuilt = true;
+      const list = $ed('edThumbList');
+      list.innerHTML = '';
+      if (ed.thumbIO) ed.thumbIO.disconnect();
+      ed.thumbIO = new IntersectionObserver(entries => {
+        for (const en of entries) {
+          if (!en.isIntersecting) continue;
+          ed.thumbIO.unobserve(en.target);
+          ed.thumbQueue.push(Number(en.target.dataset.page));
+        }
+        edPumpThumb();
+      }, { root: $ed('edThumbs'), rootMargin: '300px 0px' });
+      for (let n = 1; n <= ed.total; n++) {
+        const b = ed.base[n] || ed.base[1];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ed-th';
+        btn.dataset.page = String(n);
+        btn.title = 'Ke halaman ' + n;
+        btn.onclick = () => edGoToPage(n);
+        const box = document.createElement('div');
+        box.className = 'ed-th-box';
+        box.style.aspectRatio = `${b.w} / ${b.h}`;
+        box.appendChild(document.createElement('canvas'));
+        const num = document.createElement('span');
+        num.className = 'ed-th-num';
+        num.textContent = String(n);
+        btn.append(box, num);
+        list.appendChild(btn);
+        ed.thumbIO.observe(btn);
+      }
+    }
+
+    async function edPumpThumb() {
+      if (ed.thumbBusy) return;
+      ed.thumbBusy = true;
+      const token = ed.token;
+      try {
+        while (ed.on && ed.token === token && ed.thumbQueue.length) {
+          const n = ed.thumbQueue.shift();
+          const btn = $ed('edThumbList').children[n - 1];
+          const doc = pdfKunciDoc;
+          if (!btn || !doc) continue;
+          const page = await doc.getPage(Math.min(n, doc.numPages));
+          if (!ed.on || ed.token !== token) return;
+          const base = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale: (130 / base.width) * Math.min(window.devicePixelRatio || 1, 2) });
+          const cv = btn.querySelector('canvas');
+          cv.width = Math.floor(vp.width);
+          cv.height = Math.floor(vp.height);
+          await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        }
+      } catch (err) {
+        if (!(err && err.name === 'RenderingCancelledException')) console.error('Thumbnail error:', err);
+      } finally {
+        ed.thumbBusy = false;
+        if (ed.on && ed.token === token && ed.thumbQueue.length) edPumpThumb();
+      }
+    }
+
+    function edHighlightThumb() {
+      const list = $ed('edThumbList');
+      const prev = list.querySelector('.ed-th.on');
+      const cur = list.children[ed.curPage - 1];
+      if (prev && prev !== cur) prev.classList.remove('on');
+      if (!cur) return;
+      cur.classList.add('on');
+      const box = $ed('edThumbs');
+      if (box.classList.contains('hidden')) return;
+      const top = cur.offsetTop, h = cur.offsetHeight;
+      if (top < box.scrollTop + 4 || top + h > box.scrollTop + box.clientHeight - 4) {
+        box.scrollTop = top - box.clientHeight / 2 + h / 2;
+      }
+    }
+
+    // ----- Keluar, sinkron cloud, teardown -----
+    function edBack(fromPopstate = false) {
+      if (hasAnyDraft()) {
+        const ok = confirm('Masih ada perubahan yang belum disimpan (highlight / teks / foto).\n\nOK = keluar tanpa menyimpan ke cloud (draf tetap tersimpan di perangkat ini).\nBatal = tetap di sini, lalu tekan 💾 Simpan.');
+        if (!ok) return false;
+      }
+      exitStudyMode(!!fromPopstate);
+      return true;
+    }
+
+    function edTeardown() {
+      if (!ed.on) return;
+      ed.on = false;
+      ed.token = ++edTokenSeq;
+      if (ed.io) { ed.io.disconnect(); ed.io = null; }
+      if (ed.thumbIO) { ed.thumbIO.disconnect(); ed.thumbIO = null; }
+      for (const k of Object.keys(ed.pages)) {
+        const st = ed.pages[k];
+        if (st.task) { try { st.task.cancel(); } catch (e) {} }
+      }
+      ed.pages = {};
+      ed.base = {};
+      ed.tops = [];
+      ed.queue = [];
+      ed.thumbQueue = [];
+      ed.active = 0;
+      ed.total = 0;
+      ed.thumbsBuilt = false;
+      ed.thumbBusy = false;
+      ed.focusPage = null;
+      annRebuilding = true;
+      $ed('edPages').innerHTML = '';
+      annRebuilding = false;
+      $ed('edThumbList').innerHTML = '';
+      $ed('edThumbs').classList.add('hidden');
+      $ed('editView').classList.add('hidden');
+      $ed('edPageInput').dataset.init = '';
+    }
+
+    async function edSyncFromCloud() {
+      if (!activeCourse || !sb || isSyncingFromCloud) return;
+      isSyncingFromCloud = true;
+      const id = activeCourse.id;
+      try {
+        const { data, error } = await sb.from(TABLE_COURSES).select('*').eq('id', id).single();
+        if (error || !data || !ed.on || !activeCourse || activeCourse.id !== id) return;
+        const lu = activeCourse.updated_at ? new Date(activeCourse.updated_at).getTime() : 0;
+        const cu = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+        if (cu <= lu + 300) return;
+        const annBefore = annSerialize(getSavedAnnotations(activeCourse));
+        const wasClean = annSerialize(annWork) === annBefore;
+        const annChanged = annSerialize(getSavedAnnotations(data)) !== annBefore;
+        const hlChanged = JSON.stringify(getSavedHighlightsMap(data)) !== JSON.stringify(getSavedHighlightsMap(activeCourse));
+        activeCourse = JSON.parse(JSON.stringify(data));
+        if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
+        const li = coursesList.find(c => c.id === id);
+        if (li) Object.assign(li, JSON.parse(JSON.stringify(activeCourse)));
+        if (annChanged && wasClean) {
+          annWork = annClone(getSavedAnnotations(activeCourse));
+          annUndo = [];
+          annRedo = [];
+          annRedoKinds = [];
+          annSel = null;
+        }
+        if (annChanged || hlChanged) {
+          edRedrawAll();
+          renderAnnotLayer();
+          updateHighlightDraftControls();
+          showToast('Perubahan dari perangkat lain dimuat', 'info');
+        }
+      } catch (e) {
+        console.error('Sinkron Mode Edit error:', e);
+      } finally {
+        isSyncingFromCloud = false;
+      }
     }
 
     // ==================== UTILITAS ====================
