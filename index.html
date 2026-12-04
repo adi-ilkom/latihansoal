@@ -272,6 +272,12 @@
     #studyHeader.is-trigger-mode #btnToolMenu:not(.ring-2),
     #studyHeader.is-trigger-mode #btnTopSearch:not(.ring-2),
     #studyHeader.is-trigger-mode #btnTopJump:not(.ring-2) { background: rgba(45, 6, 6, 0.50) !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+    /* Header beranda (Rak Mata Kuliah): tosca segar */
+    #dashboardHeader { background: linear-gradient(135deg, #0D9488 0%, #0E7490 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.22) !important; }
+    #dashboardHeader h1 { color: #FFFFFF; }
+    #dashboardHeader p { color: rgba(240, 253, 250, 0.90) !important; }
+    #dashboardHeader .hd-home-sec { background: rgba(6, 44, 48, 0.35) !important; border: 1px solid rgba(255, 255, 255, 0.24) !important; }
+    #dashboardHeader .hd-home-accent { border: 1px solid rgba(255, 255, 255, 0.28); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -279,11 +285,11 @@
   <!-- ==================== TAMPILAN 1: RAK MATA KULIAH ==================== -->
   <div id="dashboardView" class="flex-1 flex flex-col">
     <!-- Header -->
-    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <header id="dashboardHeader" class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
       <div class="max-w-5xl mx-auto px-4 py-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-inner shrink-0">
+            <div class="hd-home-accent w-11 h-11 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-inner shrink-0">
               <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
               </svg>
@@ -295,14 +301,14 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button onclick="openFilesModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-sm transition" title="Unduh file PDF versi Highlight">
+            <button onclick="openFilesModal()" class="hd-home-sec inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-sm transition" title="Unduh file PDF versi Highlight">
               <span>📁</span>
               <span>File</span>
             </button>
-            <button onclick="openUploadModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
+            <button onclick="openUploadModal()" class="hd-home-accent inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
               <span>+ Tambah Mata Kuliah</span>
             </button>
-            <button onclick="openSettingsModal()" title="Pengaturan Aplikasi" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95 border border-slate-700">
+            <button onclick="openSettingsModal()" title="Pengaturan Aplikasi" class="hd-home-sec p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95 border border-slate-700">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
