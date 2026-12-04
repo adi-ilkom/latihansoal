@@ -342,6 +342,8 @@
     html.dark-mode #pdfPageStage .bg-white, html.dark-mode .ed-stage .bg-white { background-color: #ffffff !important; }
 
     /* ===== Pengunci scroll latar belakang saat modal terbuka ===== */
+    /* Tanpa modal: guliran sentuh vertikal selalu bebas (pan-x tetap ada agar geser horizontal PDF zoom tidak rusak) */
+    html:not(.modal-open) { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
     html.modal-open, html.modal-open body { overflow: hidden !important; overscroll-behavior: none !important; }
     [id$="Modal"], [id$="Modal"] .overflow-y-auto, [id$="Modal"] textarea { overscroll-behavior: contain; }
 
@@ -420,7 +422,8 @@
         return false;
       }
       function guard(e) {
-        if (!locked) return;
+        if (!locked || !root.classList.contains('modal-open')) return;
+        if (!isAnyModalTrulyOpen()) { sync(); return; } // tidak ada modal: jangan sentuh gestur pengguna
         if (!canScrollInside(e.target)) e.preventDefault();
       }
       document.addEventListener('wheel', guard, { passive: false, capture: true });
