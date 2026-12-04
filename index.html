@@ -242,6 +242,22 @@
         padding-top: 5px;
       }
     }
+    /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
+    #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
+      align-items: center; gap: 8px; padding: 8px 16px; border-radius: 9999px; color: #fff; font-size: 13px; font-weight: 700;
+      background: rgba(15, 23, 42, 0.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+    #orderBadge.show { display: inline-flex; }
+    #orderBadge .ob-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #facc15; animation: spin 0.7s linear infinite; }
+    #orderConfirmModal { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(2, 6, 23, 0.6); }
+    #orderConfirmModal.show { display: flex; }
+    #orderConfirmModal .oc-box { width: 100%; max-width: 380px; background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 20px; color: #e2e8f0; }
+    #orderConfirmModal .oc-msg { font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
+    #orderConfirmModal .oc-actions { display: flex; gap: 10px; }
+    #orderConfirmModal .oc-actions button { flex: 1; min-height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    #orderConfirmModal .oc-cancel { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; }
+    #orderConfirmModal .oc-ok { background: #facc15; color: #0f172a; border: 0; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1121,7 +1137,17 @@
   </div>
 
   <!-- ==================== NOTIFIKASI TOAST ==================== -->
-  <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+  <div id="orderBadge"><span class="ob-spin"></span><span id="orderBadgeText">Mengacak soal...</span></div>
+  <div id="orderConfirmModal" role="dialog" aria-modal="true">
+    <div class="oc-box">
+      <p class="oc-msg" id="orderConfirmMsg"></p>
+      <div class="oc-actions">
+        <button type="button" class="oc-cancel" id="orderConfirmCancel">Batal</button>
+        <button type="button" class="oc-ok" id="orderConfirmOk">Ya, Ulangi</button>
+      </div>
+    </div>
+  </div>
+  <div id="toastContainer"class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
 
   <!-- ==================== JAVASCRIPT UTAMA ==================== -->
   <script>
@@ -3797,12 +3823,58 @@ with check (bucket_id = 'kisi-pdf');`;
       renderCurrentPage();
     }
 
-    async function setSequentialOrder() {
-      if (!activeCourse) return;
-      if (!isShuffled) {
-        showToast('Mode Berurutan sudah aktif', 'info');
-        return;
+    // ===== Pengaman konfirmasi + lencana animasi untuk tombol urutan =====
+    let orderBusy = false;
+    function runOrderChange(kind) {
+      if (orderBusy) return;
+      orderBusy = true;
+      const badge = document.getElementById('orderBadge');
+      const host = document.getElementById('canvasContainer');
+      const r = host ? host.getBoundingClientRect() : null;
+      const vh = window.innerHeight;
+      let cx = window.innerWidth / 2, cy = vh / 2;
+      if (r && r.width > 0) {
+        cx = r.left + r.width / 2;
+        const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, vh);
+        cy = bottom > top ? (top + bottom) / 2 : vh / 2;
       }
+      badge.style.left = cx + 'px';
+      badge.style.top = cy + 'px';
+      document.getElementById('orderBadgeText').textContent = kind === 'shuffle' ? 'Mengacak soal...' : 'Menyusun berurutan...';
+      badge.classList.add('show');
+      setTimeout(async () => {
+        try {
+          if (kind === 'shuffle') await orderShuffleCore(); else await orderSequentialCore();
+        } finally {
+          badge.classList.remove('show');
+          orderBusy = false;
+        }
+      }, 450);
+    }
+    function requestOrderChange(kind) {
+      if (!activeCourse || orderBusy) return;
+      if (currentDeckIdx === 0) { runOrderChange(kind); return; }
+      const modal = document.getElementById('orderConfirmModal');
+      document.getElementById('orderConfirmMsg').textContent =
+        `Anda sedang berada di Soal #${currentDeckIdx + 1}. Mengubah urutan akan mengulang sesi dari Soal #1. Lanjutkan?`;
+      const close = () => modal.classList.remove('show');
+      document.getElementById('orderConfirmCancel').onclick = close;
+      document.getElementById('orderConfirmOk').onclick = () => { close(); runOrderChange(kind); };
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+      modal.classList.add('show');
+    }
+    function setSequentialOrder() {
+      if (!activeCourse) return;
+      if (!isShuffled) return; // mode Berurutan sudah aktif: abaikan
+      requestOrderChange('sequential');
+    }
+    function activateShuffleOrder() {
+      if (!activeCourse) return;
+      requestOrderChange('shuffle');
+    }
+
+    async function orderSequentialCore() {
+      if (!activeCourse) return;
       const total = activeCourse.total_pages || 1;
       cardOrder = Array.from({ length: total }, (_, i) => i + 1);
       isShuffled = false;
@@ -3833,7 +3905,7 @@ with check (bucket_id = 'kisi-pdf');`;
       }).eq('id', activeCourse.id);
     }
 
-    async function activateShuffleOrder() {
+    async function orderShuffleCore() {
       if (!activeCourse) return;
       const total = activeCourse.total_pages || 1;
       cardOrder = generateFreshShuffleOrder(total, cardOrder);
