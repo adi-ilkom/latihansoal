@@ -310,6 +310,24 @@
     html.is-restoring-trigger #latihanRestoreOverlay .lr-normal-text { display: none; }
     html.is-restoring-trigger #latihanRestoreOverlay .lr-trigger-text { display: block; }
 
+    /* ===== Instant Shell: tanpa tirai layar penuh; kerangka view tujuan langsung tampil sejak render pertama ===== */
+    #pdfEditorRestoreOverlay, #latihanRestoreOverlay { display: none !important; }
+    html.is-restoring-pdf-editor #dashboardView, html.is-restoring-pdf-editor #studyView { display: none !important; }
+    html.is-restoring-pdf-editor #editView { display: flex !important; }
+    html.is-restoring-latihan #dashboardView, html.is-restoring-latihan #editView { display: none !important; }
+    html.is-restoring-latihan #studyView { display: flex !important; }
+    /* Kertas putih kerangka Editor PDF (di belakang halaman asli; tidak menutupi header/bar bawah) */
+    html.is-restoring-pdf-editor #edScroll::before { content: ''; position: absolute; z-index: -1; top: 16px; left: 50%; transform: translateX(-50%); width: min(92%, 794px); aspect-ratio: 1 / 1.414; background: #ffffff; box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.28); }
+    /* Kertas putih kerangka Latihan Soal */
+    html.is-restoring-latihan #pdfPageStage { min-height: 60vh; background: #ffffff; }
+    /* Mode Trigger: header merah & banner langsung tampil (tanpa berkedip biru dongker) */
+    html.is-restoring-trigger #studyHeader { background: linear-gradient(180deg, #C81E1E 0%, #8E1919 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.25) !important; }
+    html.is-restoring-trigger #studyHeader .hd-sec,
+    html.is-restoring-trigger #studyHeader #btnToolMenu:not(.ring-2),
+    html.is-restoring-trigger #studyHeader #btnTopSearch:not(.ring-2),
+    html.is-restoring-trigger #studyHeader #btnTopJump:not(.ring-2) { background: rgba(45, 6, 6, 0.50) !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+    html.is-restoring-trigger #savedModeBanner { display: block !important; }
+
     /* ===== Mode Gelap (UI saja; kertas PDF tetap putih, header berwarna identitas tidak diubah) ===== */
     html.dark-mode { background: #0f172a; color-scheme: dark; }
     html.dark-mode body { background-color: #0f172a !important; color: #f1f5f9; }
@@ -1840,7 +1858,13 @@ with check (bucket_id = 'kisi-pdf');`;
           isAnswerMode: isAnswerMode,
           userZoom: userZoom,
           notesModalOpen: notesOpen,
-          notesCourseId: notesOpen ? notesTargetCourseId : null
+          notesCourseId: notesOpen ? notesTargetCourseId : null,
+          // Metadata ringan untuk Instant Shell saat refresh
+          courseTitle: activeCourse ? (activeCourse.title || '') : '',
+          counterLabel: (document.getElementById('studyCounterLabel') || {}).textContent || '',
+          counterText: (document.getElementById('studyCounterText') || {}).textContent || '',
+          origPageText: (document.getElementById('studyOrigPageBadge') || {}).textContent || '',
+          progressWidth: (document.getElementById('studyProgressBar') || { style: {} }).style.width || ''
         };
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(payload));
       } catch (e) {}
@@ -1858,7 +1882,11 @@ with check (bucket_id = 'kisi-pdf');`;
     function edPersistState(pageNumber) {
       if (!activeCourse || !ed.on) return;
       try {
-        sessionStorage.setItem(SS_EDITOR_KEY, JSON.stringify({ courseId: activeCourse.id, pageNumber: pageNumber || 1 }));
+        sessionStorage.setItem(SS_EDITOR_KEY, JSON.stringify({
+          courseId: activeCourse.id, pageNumber: pageNumber || 1,
+          courseTitle: activeCourse.title || '',
+          totalPages: (activeCourse.total_pages || ed.total || 0)
+        }));
       } catch (e) {}
     }
     function edClearPersistedState() {
@@ -1916,7 +1944,40 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     // ==================== INISIALISASI ====================
+    // Instant Shell: isi data ringan kerangka view secara sinkron sebelum loadCourses() memanggil Supabase
+    function fillInstantShell() {
+      try {
+        const root = document.documentElement;
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.textContent = v; };
+        if (root.classList.contains('is-restoring-pdf-editor')) {
+          const st = JSON.parse(sessionStorage.getItem(SS_EDITOR_KEY) || 'null') || {};
+          setTxt('edTitle', st.courseTitle);
+          const pg = document.getElementById('edPageInput');
+          if (pg && st.pageNumber) pg.value = String(st.pageNumber);
+          if (st.totalPages) setTxt('edTotalLabel', String(st.totalPages));
+          const bar = document.getElementById('edDraftBar');
+          if (bar) bar.classList.add('hidden');
+        } else if (root.classList.contains('is-restoring-latihan')) {
+          const ls = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null') || {};
+          setTxt('studyCourseTitle', ls.courseTitle);
+          setTxt('studyCounterLabel', ls.counterLabel);
+          setTxt('studyCounterText', ls.counterText);
+          setTxt('studyOrigPageBadge', ls.origPageText);
+          if (ls.progressWidth) document.getElementById('studyProgressBar').style.width = ls.progressWidth;
+          if (ls.isSavedFilterOn) {
+            const h = document.getElementById('studyHeader');
+            if (h) h.classList.add('is-trigger-mode');
+            const b = document.getElementById('savedModeBanner');
+            if (b) b.classList.remove('hidden');
+            setTxt('savedBannerCourseTitle', ls.courseTitle);
+            setTxt('triggerStarIcon', '★');
+          }
+        }
+      } catch (e) {}
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      fillInstantShell();
       loadPreferences();
       initSupabaseClient();
       setupDropzones();
