@@ -1240,6 +1240,8 @@
     let lastSearchQuery = '';
     let currentPageSearchHitCount = 0; // Jumlah kemunculan kata pencarian sementara pada halaman aktif
     let isShuffled = false;
+    let isTriggerShuffled = false; // Status urutan khusus Mode Trigger (terpisah dari isShuffled/cardOrder)
+    let triggerOrder = [];         // Urutan halaman khusus Mode Trigger (terpisah dari cardOrder)
     let userZoom = 1.0;
     let hasCountedCompletionThisPass = false;
 
@@ -3492,7 +3494,14 @@ with check (bucket_id = 'kisi-pdf');`;
     function rebuildActiveDeck() {
       if (isSavedFilterOn) {
         const triggerMap = getTriggerMap(activeCourse);
-        activeDeck = cardOrder.filter(pageNum => Object.prototype.hasOwnProperty.call(triggerMap, String(pageNum)));
+        const trigPages = Object.keys(triggerMap).map(Number).filter(n => cardOrder.includes(n));
+        if (isTriggerShuffled && triggerOrder.length) {
+          const kept = triggerOrder.filter(n => trigPages.includes(n));
+          const extra = trigPages.filter(n => !kept.includes(n)).sort((a, b) => a - b);
+          activeDeck = [...kept, ...extra];
+        } else {
+          activeDeck = trigPages.sort((a, b) => a - b);
+        }
       } else if (isSearchFilterOn) {
         activeDeck = searchMatchedPages.filter(pageNum => cardOrder.includes(pageNum));
       } else if (isJumpDetourOn && isJumpOrigMode) {
@@ -3610,8 +3619,9 @@ with check (bucket_id = 'kisi-pdf');`;
       const SEG_BASE = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
       const SEG_ON = SEG_BASE + 'bg-yellow-400 text-slate-900 font-extrabold shadow-[0_0_10px_rgba(250,204,21,0.6)]';
       const SEG_OFF = SEG_BASE + 'text-slate-400 hover:text-slate-200 font-medium';
-      btnShuf.className = isShuffled ? SEG_ON : SEG_OFF;
-      btnSeq.className = isShuffled ? SEG_OFF : SEG_ON;
+      const segShuffled = isSavedFilterOn ? isTriggerShuffled : isShuffled;
+      btnShuf.className = segShuffled ? SEG_ON : SEG_OFF;
+      btnSeq.className = segShuffled ? SEG_OFF : SEG_ON;
 
       // Tombol Sebelumnya/Berikutnya: netral saat mentok di awal/akhir (tetap bisa diklik untuk toast)
       const NAV_BASE = 'flex items-center justify-center gap-1 px-4 py-3 rounded-xl border-2 active:scale-95 text-sm shadow-sm transition ';
@@ -3846,11 +3856,15 @@ with check (bucket_id = 'kisi-pdf');`;
       badge.style.top = cy + 'px';
       badge.classList.toggle('ob-shuffle', kind === 'shuffle');
       badge.classList.toggle('ob-seq', kind !== 'shuffle');
-      document.getElementById('orderBadgeText').textContent = kind === 'shuffle' ? 'Mengacak soal...' : 'Menyusun berurutan...';
+      const inTrigger = isSavedFilterOn;
+      document.getElementById('orderBadgeText').textContent = inTrigger
+        ? (kind === 'shuffle' ? 'Mengacak trigger...' : 'Menyusun trigger berurutan...')
+        : (kind === 'shuffle' ? 'Mengacak soal...' : 'Menyusun berurutan...');
       badge.classList.add('show');
       setTimeout(async () => {
         try {
-          if (kind === 'shuffle') await orderShuffleCore(); else await orderSequentialCore();
+          if (inTrigger) orderTriggerCore(kind === 'shuffle');
+          else if (kind === 'shuffle') await orderShuffleCore(); else await orderSequentialCore();
         } finally {
           badge.classList.remove('show');
           orderBusy = false;
@@ -3861,8 +3875,9 @@ with check (bucket_id = 'kisi-pdf');`;
       if (!activeCourse || orderBusy) return;
       if (currentDeckIdx === 0) { runOrderChange(kind); return; }
       const modal = document.getElementById('orderConfirmModal');
-      document.getElementById('orderConfirmMsg').textContent =
-        `Anda sedang berada di Soal #${currentDeckIdx + 1}. Mengubah urutan akan mengulang sesi dari Soal #1. Lanjutkan?`;
+      document.getElementById('orderConfirmMsg').textContent = isSavedFilterOn
+        ? `Anda sedang berada di Trigger #${currentDeckIdx + 1}. Mengubah urutan akan mengulang sesi dari Trigger #1. Lanjutkan?`
+        : `Anda sedang berada di Soal #${currentDeckIdx + 1}. Mengubah urutan akan mengulang sesi dari Soal #1. Lanjutkan?`;
       const close = () => modal.classList.remove('show');
       document.getElementById('orderConfirmCancel').onclick = close;
       document.getElementById('orderConfirmOk').onclick = () => { close(); runOrderChange(kind); };
@@ -3871,8 +3886,35 @@ with check (bucket_id = 'kisi-pdf');`;
     }
     function setSequentialOrder() {
       if (!activeCourse) return;
-      if (!isShuffled) return; // mode Berurutan sudah aktif: abaikan
+      if (isSavedFilterOn ? !isTriggerShuffled : !isShuffled) return; // mode Berurutan sudah aktif: abaikan
       requestOrderChange('sequential');
+    }
+
+    // Urutkan/acak HANYA daftar Trigger; cardOrder, isShuffled & posisi soal utama tidak disentuh
+    function orderTriggerCore(shuffle) {
+      if (!activeCourse || !isSavedFilterOn) return;
+      isTriggerShuffled = !!shuffle;
+      if (shuffle) {
+        const pages = Object.keys(getTriggerMap(activeCourse)).map(Number).filter(n => cardOrder.includes(n));
+        const prev = pages.length > 1 ? [...activeDeck] : null;
+        let tries = 0;
+        do {
+          for (let i = pages.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pages[i], pages[j]] = [pages[j], pages[i]];
+          }
+          tries++;
+        } while (prev && tries < 10 && pages.every((p, i) => p === prev[i]));
+        triggerOrder = pages;
+      } else {
+        triggerOrder = [];
+      }
+      isAnswerMode = false;
+      rebuildActiveDeck();
+      currentDeckIdx = 0;
+      updateStudyUI();
+      renderCurrentPage();
+      showToast(shuffle ? 'Urutan trigger diacak' : 'Urutan trigger dikembalikan berurutan', shuffle ? 'success' : 'info');
     }
     function activateShuffleOrder() {
       if (!activeCourse) return;
@@ -4184,6 +4226,8 @@ with check (bucket_id = 'kisi-pdf');`;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
       isSavedFilterOn = true;
+      isTriggerShuffled = false;
+      triggerOrder = [];
       rebuildActiveDeck();
       currentDeckIdx = 0;
       isAnswerMode = false;
