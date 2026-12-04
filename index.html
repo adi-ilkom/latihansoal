@@ -266,6 +266,12 @@
     #orderConfirmModal .oc-actions button { flex: 1; min-height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
     #orderConfirmModal .oc-cancel { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; }
     #orderConfirmModal .oc-ok { background: #facc15; color: #0f172a; border: 0; }
+    /* Header Mode Trigger: merah marun gelap */
+    #studyHeader.is-trigger-mode { background: linear-gradient(180deg, #3F121F 0%, #260911 100%); border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+    #studyHeader.is-trigger-mode .hd-sec,
+    #studyHeader.is-trigger-mode #btnToolMenu:not(.ring-2),
+    #studyHeader.is-trigger-mode #btnTopSearch:not(.ring-2),
+    #studyHeader.is-trigger-mode #btnTopJump:not(.ring-2) { background: rgba(15, 3, 7, 0.45); border-color: rgba(255, 255, 255, 0.16); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -364,22 +370,22 @@
   <!-- ==================== TAMPILAN 2: RUANG LATIHAN (FLIP MODE) ==================== -->
   <div id="studyView" class="hidden min-h-screen flex flex-col bg-slate-100">
     <!-- Top Bar Latihan -->
-    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <header id="studyHeader" class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
       <div class="max-w-4xl mx-auto px-3 py-2 flex flex-col gap-2">
         <!-- BARIS 1: Navigasi, Judul & File -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0 flex-1">
-            <button onclick="handleTopBackArrow()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition" title="Kembali">
+            <button onclick="handleTopBackArrow()" class="hd-sec p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition" title="Kembali">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <button onclick="goHomeToDashboard()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
+            <button onclick="goHomeToDashboard()" class="hd-sec p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
               🏠
             </button>
             <div class="min-w-0 flex-1 pl-1 flex flex-col justify-center"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight">Nama Mata Kuliah</h2><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate"><span id="studyCounterLabel">Soal</span> <span id="studyCounterText">1/100</span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div></div>
           </div>
-          <button onclick="openFilesModal()" class="shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
+          <button onclick="openFilesModal()" class="hd-sec shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
             <span>File 📁</span>
           </button>
         </div>
@@ -404,7 +410,7 @@
         <div class="flex items-center justify-between gap-2">
           
 
-          <div class="inline-flex items-center rounded-full bg-slate-950 border border-slate-700 p-0.5 shrink-0">
+          <div class="hd-sec inline-flex items-center rounded-full bg-slate-950 border border-slate-700 p-0.5 shrink-0">
             <button id="btnSequential" onclick="setSequentialOrder()" class="px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap bg-yellow-400 text-slate-900 font-extrabold" title="Urutan soal berurutan (1, 2, 3...)">
               <span>🔁 Berurutan</span>
             </button>
@@ -3594,6 +3600,9 @@ with check (bucket_id = 'kisi-pdf');`;
       };
       const hdCls = (t, on) => HD_BTN + (on ? HD_ONC[t] : HD_OFF[t]);
       btnTopNotes.className = hdCls('blue', hasCourseNote);
+      // Header merah marun saat Mode Trigger aktif
+      const studyHeaderEl = document.getElementById('studyHeader');
+      if (studyHeaderEl) studyHeaderEl.classList.toggle('is-trigger-mode', !!isSavedFilterOn);
       // 1. Banner Mode Trigger (★)
       const savedBanner = document.getElementById('savedModeBanner');
       if (isSavedFilterOn) {
