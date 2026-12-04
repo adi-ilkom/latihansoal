@@ -1383,6 +1383,12 @@ with check (bucket_id = 'kisi-pdf');`;
     function getMainTrainingLabel() {
       return `Kembali ke Soal #${getMainTrainingIndex() + 1}`;
     }
+    // Label khusus modal Cari Kata / Cari Nomor: eksplisit "Latihan Soal" saat Mode Trigger aktif
+    function getModalReturnLabel() {
+      return isSavedFilterOn
+        ? `Kembali ke Latihan Soal #${getMainTrainingIndex() + 1}`
+        : getMainTrainingLabel();
+    }
 
     function isInDetourMode() {
       return isSavedFilterOn || isSearchFilterOn || isJumpDetourOn;
@@ -3910,8 +3916,13 @@ with check (bucket_id = 'kisi-pdf');`;
         triggerOrder = [];
       }
       isAnswerMode = false;
-      rebuildActiveDeck();
-      currentDeckIdx = 0;
+      isSavedFilterOn = true; // kunci: Mode Trigger tetap aktif, hanya ditutup lewat tombol ★ Trigger
+      isSearchFilterOn = false;
+      isJumpDetourOn = false;
+      isJumpOrigMode = false;
+      rebuildActiveDeck();   // cabang Trigger: hanya daftar trigger, cardOrder/savedMainDeckIdx tidak disentuh
+      currentDeckIdx = 0;    // Trigger 1/[total]
+      saveActiveSession();   // simpan status Trigger aktif + titik soal utama (savedMainDeckIdx) apa adanya
       updateStudyUI();
       renderCurrentPage();
       showToast(shuffle ? 'Urutan trigger diacak' : 'Urutan trigger dikembalikan berurutan', shuffle ? 'success' : 'info');
@@ -4244,7 +4255,10 @@ with check (bucket_id = 'kisi-pdf');`;
 
       const btnReturn = document.getElementById('btnSearchReturnToStudy');
       btnReturn.classList.remove('hidden');
-      document.getElementById('btnSearchReturnLabel').textContent = getMainTrainingLabel();
+      document.getElementById('btnSearchReturnLabel').textContent = getModalReturnLabel();
+      btnReturn.style.whiteSpace = 'nowrap';
+      const searchTitleEl = document.querySelector('#searchModal h3');
+      if (searchTitleEl) searchTitleEl.textContent = isSavedFilterOn ? '🔍 Cari Kata di Mode Trigger' : '🔍 Cari Kata di Mata Kuliah Ini';
 
       document.getElementById('searchModal').classList.remove('hidden');
       ensureHistoryTrap();
@@ -4635,7 +4649,8 @@ with check (bucket_id = 'kisi-pdf');`;
       const btnReturn = document.getElementById('btnJumpReturnToStudy');
       if (savedMainDeckIdx !== null) {
         btnReturn.classList.remove('hidden');
-        document.getElementById('btnJumpReturnLabel').textContent = getMainTrainingLabel();
+        document.getElementById('btnJumpReturnLabel').textContent = getModalReturnLabel();
+        btnReturn.style.whiteSpace = 'nowrap';
       } else {
         btnReturn.classList.add('hidden');
       }
