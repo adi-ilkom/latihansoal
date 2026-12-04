@@ -1968,11 +1968,94 @@ with check (bucket_id = 'kisi-pdf');`;
         if (!highlightMode || !activeCourse || !isAnswerMode) return;
         if (extractSelectionNormalizedRects()) applyHighlightToSelection();
       }, 30));
-      // Editor PDF di layar sentuh: mode kontinu juga bekerja saat jari dilepas
-      document.addEventListener('touchend', () => setTimeout(() => {
-        if (!ed.on || !highlightMode || !activeCourse || !isAnswerMode) return;
-        if (extractSelectionNormalizedRects()) applyHighlightToSelection();
-      }, 150));
+      // Editor PDF di layar sentuh: live highlight (lihat liveHl* di bawah). Mouse tidak terpengaruh.
+      document.addEventListener('pointerdown', e => { liveHlTouch = e.pointerType === 'touch'; }, true);
+      document.addEventListener('selectionchange', liveHlOnSelectionChange);
+      document.addEventListener('touchstart', e => {
+        liveHlTapStart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+      }, { passive: true, capture: true });
+      document.addEventListener('touchend', e => {
+        const s = liveHlTapStart; liveHlTapStart = null;
+        if (!s || !liveHlSession || !ed.on) return;
+        const t = e.changedTouches[0];
+        if (!t || Date.now() - s.t > 300 || Math.abs(t.clientX - s.x) > 10 || Math.abs(t.clientY - s.y) > 10) return;
+        // Ketukan singkat = kunci sesi live highlight, bersihkan seleksi
+        liveHlLock(true);
+        liveHlSuppressClick = true;
+        setTimeout(() => { liveHlSuppressClick = false; }, 400);
+      }, true);
+      // Ketukan pengunci tidak boleh ikut membuka dialog hapus highlight
+      document.addEventListener('click', e => {
+        if (liveHlSuppressClick) { liveHlSuppressClick = false; e.stopPropagation(); e.preventDefault(); }
+      }, true);
+    }
+
+    // ==================== LIVE HIGHLIGHT LAYAR SENTUH (EDITOR PDF, MODE KONTINU) ====================
+    // Satu sesi = highlight yang sedang ditarik lewat gagang seleksi HP. Draf diperbarui di tempat
+    // (tanpa duplikat); tiap draf hanya satu langkah Undo. Tidak ada auto-save ke cloud.
+    let liveHlTouch = false;
+    let liveHlSession = null; // { ids: [], pages: [], ends: [[node, offset], [node, offset]] }
+    let liveHlTapStart = null;
+    let liveHlSuppressClick = false;
+    let liveHlRaf = 0;
+    const liveHlDirtyPages = new Set();
+
+    function liveHlQueueRedraw(pages) {
+      pages.forEach(p => liveHlDirtyPages.add(p));
+      if (liveHlRaf) return;
+      liveHlRaf = requestAnimationFrame(() => {
+        liveHlRaf = 0;
+        const list = Array.from(liveHlDirtyPages);
+        liveHlDirtyPages.clear();
+        if (ed.on) list.forEach(p => edRedrawPage(p));
+      });
+    }
+
+    function liveHlLock(clearSelection) {
+      if (!liveHlSession) return;
+      liveHlSession = null;
+      if (clearSelection) {
+        try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (e) {}
+      }
+      saveDraftHighlightsLocally();
+      if (ed.on) updateHighlightDraftControls();
+    }
+
+    function liveHlOnSelectionChange() {
+      if (!ed.on || !highlightMode || !liveHlTouch || !activeCourse || !isAnswerMode) return;
+      const s = window.getSelection ? window.getSelection() : null;
+      if (!s || s.rangeCount === 0) return;
+      const data = extractSelectionNormalizedRects();
+      if (!data) return;
+      const ends = [[s.anchorNode, s.anchorOffset], [s.focusNode, s.focusOffset]];
+      const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+      // Seleksi berpindah ke jangkar baru yang terpisah: kunci sesi lama, mulai sesi baru
+      if (liveHlSession && !ends.some(e => liveHlSession.ends.some(o => same(e, o)))) liveHlLock(false);
+
+      const redrawPages = new Set();
+      if (liveHlSession) {
+        liveHlSession.pages.forEach(p => redrawPages.add(p));
+        draftHighlights = draftHighlights.filter(d => !liveHlSession.ids.includes(d.id));
+      } else {
+        redoHighlightStack = [];
+        annRedo = [];
+        annRedoKinds = [];
+        liveHlSession = { ids: [], pages: [], ends };
+      }
+      liveHlSession.ids = [];
+      liveHlSession.pages = [];
+      liveHlSession.ends = ends;
+      for (const part of (data.multi || [data])) {
+        const id = `hl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        draftHighlights.push({ id, page: part.page, rects: part.rects, text: part.text.slice(0, 180) });
+        liveHlSession.ids.push(id);
+        liveHlSession.pages.push(part.page);
+        redrawPages.add(part.page);
+      }
+      saveDraftHighlightsLocally();
+      updateHighlightDraftControls(); // isEditorDirty = true
+      liveHlQueueRedraw(redrawPages);
     }
 
     function rectsOverlapRatio(r1, r2) {
@@ -5178,6 +5261,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
     function setHighlightMode(on) {
       if (on && annotMode) setAnnotMode(false);
+      if (!on) liveHlLock(true); // kunci sesi live highlight & bersihkan seleksi
       highlightMode = !!on;
       cachedTextSelection = null;
       for (const stage of annModeTargets()) {
@@ -5265,6 +5349,8 @@ with check (bucket_id = 'kisi-pdf');`;
 
     async function onHighlightButton() {
       if (!activeCourse || !activeDeck.length) return;
+      // Editor PDF + sentuh, mode kontinu menyala: tombol hanya mematikan mode (sesi live dikunci)
+      if (ed.on && highlightMode && liveHlTouch) { setHighlightMode(false); return; }
       let sel = extractSelectionNormalizedRects();
       if (!sel && cachedTextSelection && (ed.on || cachedTextSelection.page === getCurrentOrigPage())) sel = cachedTextSelection;
       if (sel) {
