@@ -506,6 +506,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 ml-auto md:ml-0 md:shrink-0 md:order-3">
+        <button id="btnTopReturnMain" type="button" onclick="topReturnAction()" style="white-space:nowrap" class="shrink-0 inline-flex items-center px-2 sm:px-3 h-9 rounded-xl bg-white hover:bg-slate-100 active:scale-95 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-semibold shadow-sm transition">⏮ Kembali ke Soal #1</button>
         <!-- Bar Kontekstual Highlight (Hanya muncul saat ada draf stabilo yang belum disimpan) -->
         <div id="highlightDraftBar" class="hidden flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-xl p-1 shadow-sm">
           <button id="btnUndoHighlight" type="button" onclick="undoDraftHighlight()" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-amber-100 disabled:opacity-40 text-slate-800 font-bold text-sm border border-amber-200 transition" title="Undo highlight terakhir (Ctrl+Z)">
@@ -766,10 +767,15 @@
           <p id="notesModalCourseTitle" class="text-xs font-medium text-indigo-100 mt-0.5 break-words"></p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnNotesReturnToStudy" type="button" onclick="returnFromNotesToStudy()" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold border border-white/25 transition">
+          <div id="notesReturnStack" style="display:flex;flex-direction:column;gap:5px;align-items:stretch">
+          <button id="btnNotesReturnToStudy" type="button" onclick="returnFromNotesToStudy()" style="white-space:nowrap" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white text-[11px] sm:text-xs font-bold border border-white/25 transition">
             <span id="btnNotesReturnIcon">📖</span>
             <span id="btnNotesReturnLabel">Kembali ke Soal #1</span>
           </button>
+          <button id="btnNotesReturnMain" type="button" onclick="returnFromNotesToMainTraining()" style="white-space:nowrap" class="hidden inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 active:scale-95 text-slate-900 text-[11px] sm:text-xs font-extrabold border-2 border-amber-500 transition">
+            <span id="btnNotesReturnMainLabel">⏮ Kembali ke Latihan Soal #1</span>
+          </button>
+          </div>
           <button onclick="closeNotesModal(false)" class="p-1.5 rounded-lg hover:bg-indigo-500 text-white shrink-0">✕</button>
         </div>
       </div>
@@ -2997,6 +3003,13 @@ with check (bucket_id = 'kisi-pdf');`;
       } else {
         btnReturn.classList.add('hidden');
       }
+      const btnNotesMain = document.getElementById('btnNotesReturnMain');
+      if (activeCourse && activeCourse.id === course.id && isSavedFilterOn) {
+        document.getElementById('btnNotesReturnMainLabel').textContent = `⏮ Kembali ke Latihan Soal #${getMainTrainingIndex() + 1}`;
+        btnNotesMain.classList.remove('hidden');
+      } else {
+        btnNotesMain.classList.add('hidden');
+      }
 
       document.getElementById('notesModal').classList.remove('hidden');
       ensureHistoryTrap();
@@ -3031,6 +3044,26 @@ with check (bucket_id = 'kisi-pdf');`;
       if (activeCourse && (isSearchFilterOn || isJumpDetourOn)) {
         returnToMainTraining();
       }
+    }
+
+    // Dari modal Catatan (Mode Trigger): tutup modal, matikan Trigger, lanjut ke soal latihan utama terakhir
+    async function returnFromNotesToMainTraining() {
+      const wasTrigger = isSavedFilterOn;
+      await returnFromNotesToStudy();
+      if (wasTrigger && isSavedFilterOn) returnToMainTraining();
+    }
+
+    // Tombol bilah atas: di Mode Trigger -> soal utama terakhir; di Mode Utama -> Soal #1
+    function topReturnAction() {
+      if (!activeCourse) return;
+      if (isSavedFilterOn) { returnToMainTraining(); return; }
+      if (isSearchFilterOn || isJumpDetourOn) returnToMainTraining();
+      currentDeckIdx = 0;
+      isAnswerMode = false;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+      showToast('Kembali ke Soal #1', 'success');
     }
 
     async function saveCourseNote(silentReturn = false) {
@@ -3625,6 +3658,10 @@ with check (bucket_id = 'kisi-pdf');`;
       const SEG_BASE = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
       const SEG_ON = SEG_BASE + 'bg-yellow-400 text-slate-900 font-extrabold shadow-[0_0_10px_rgba(250,204,21,0.6)]';
       const SEG_OFF = SEG_BASE + 'text-slate-400 hover:text-slate-200 font-medium';
+      const topRet = document.getElementById('btnTopReturnMain');
+      if (topRet) topRet.textContent = isSavedFilterOn
+        ? `⏮ Kembali ke Latihan Soal #${getMainTrainingIndex() + 1}`
+        : '⏮ Kembali ke Soal #1';
       const segShuffled = isSavedFilterOn ? isTriggerShuffled : isShuffled;
       btnShuf.className = segShuffled ? SEG_ON : SEG_OFF;
       btnSeq.className = segShuffled ? SEG_OFF : SEG_ON;
