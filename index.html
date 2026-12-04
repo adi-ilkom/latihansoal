@@ -340,7 +340,55 @@
     /* Kertas PDF: tetap putih bersih, tanpa filter */
     html.dark-mode #pdfPageStage, html.dark-mode .ed-stage, html.dark-mode #pdfCanvas { background-color: #ffffff !important; filter: none !important; }
     html.dark-mode #pdfPageStage .bg-white, html.dark-mode .ed-stage .bg-white { background-color: #ffffff !important; }
+
+    /* ===== Pengunci scroll latar belakang saat modal terbuka ===== */
+    html.modal-open, html.modal-open body { overflow: hidden !important; overscroll-behavior: none !important; }
+    [id$="Modal"], [id$="Modal"] .overflow-y-auto, [id$="Modal"] textarea { overscroll-behavior: contain; }
   </style>
+  <script>
+    // Background scroll lock: aktif otomatis bila minimal satu modal ([id$="Modal"]) terbuka
+    (function () {
+      var root = document.documentElement, savedY = 0, locked = false;
+      function modals() { return document.querySelectorAll('[id$="Modal"]'); }
+      function anyOpen() {
+        var m = modals();
+        for (var i = 0; i < m.length; i++) if (!m[i].classList.contains('hidden')) return true;
+        return false;
+      }
+      function sync() {
+        var open = anyOpen();
+        if (open === locked) return;
+        if (open) { savedY = window.scrollY || 0; }
+        locked = open;
+        root.classList.toggle('modal-open', open);
+        if (document.body) document.body.classList.toggle('modal-open', open);
+        if (!open) window.scrollTo(0, savedY); // posisi scroll tidak melompat ke atas
+      }
+      // Boleh menggulir hanya bila target berada di dalam modal yang punya area scroll internal yang bisa bergulir
+      function canScrollInside(target) {
+        var el = target && target.nodeType === 1 ? target : (target && target.parentElement);
+        while (el && el !== document.body && el !== root) {
+          var isModalRoot = el.id && /Modal$/.test(el.id);
+          var cs = getComputedStyle(el);
+          if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true;
+          if (isModalRoot) return false;
+          el = el.parentElement;
+        }
+        return false;
+      }
+      function guard(e) {
+        if (!locked) return;
+        if (!canScrollInside(e.target)) e.preventDefault();
+      }
+      document.addEventListener('wheel', guard, { passive: false, capture: true });
+      document.addEventListener('touchmove', guard, { passive: false, capture: true });
+      document.addEventListener('DOMContentLoaded', function () {
+        var obs = new MutationObserver(sync);
+        modals().forEach(function (m) { obs.observe(m, { attributes: true, attributeFilter: ['class'] }); });
+        sync();
+      });
+    })();
+  </script>
   <script>
     // Mode Gelap: pasang class sejak milidetik pertama agar tidak berkedip putih saat refresh
     try { if (localStorage.getItem('alat_latihan_dark_mode') === '1') document.documentElement.classList.add('dark-mode'); } catch (e) {}
