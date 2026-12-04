@@ -190,6 +190,57 @@
       #triggerDisplayBox > div:first-child::-webkit-scrollbar {
         display: none;
       }
+      /* 1. Baris MODE SOAL/JAWABAN naik mendekati header (celah 5px) */
+      div:has(> #modeBadge) {
+        padding-top: 5px;
+        min-height: 0;
+      }
+      /* 2. Pil Zoom lebih ringkas */
+      div:has(> #modeBadge) > div:last-child > div:last-child {
+        padding: 2px;
+        gap: 2px;
+      }
+      div:has(> #modeBadge) > div:last-child > div:last-child > button {
+        width: 24px;
+        height: 22px;
+        font-size: 12px;
+      }
+      div:has(> #modeBadge) > div:last-child > div:last-child > button:last-child {
+        width: auto;
+        padding: 0 6px;
+        font-size: 10px;
+      }
+      #zoomLabel {
+        font-size: 11px;
+        min-width: 38px;
+        padding-left: 2px;
+        padding-right: 2px;
+      }
+      /* 3. Kotak Trigger lebih ramping + rapat ke baris di atasnya */
+      #triggerDisplayWrap {
+        padding-top: 5px;
+      }
+      #triggerDisplayBox {
+        height: 48px;
+        min-height: 0;
+        padding-top: 6px;
+        padding-bottom: 6px;
+      }
+      #triggerLockedBox {
+        height: 48px;
+        min-height: 0;
+        padding-top: 6px;
+        padding-bottom: 6px;
+      }
+      #triggerDisplayBox > div:first-child {
+        padding-top: 0;
+        padding-bottom: 0;
+        max-height: 100%;
+      }
+      /* 4. Kartu soal / PDF rapat ke kotak Trigger */
+      div.contents + main {
+        padding-top: 5px;
+      }
     }
   </style>
 </head>
