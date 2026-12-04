@@ -299,7 +299,42 @@
     html.is-restoring-pdf-editor #pdfEditorRestoreOverlay { display: flex; position: fixed; inset: 0; z-index: 99999; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, #240944 0%, #140526 100%); color: #F5F3FF; font-size: 15px; font-weight: 600; }
     #pdfEditorRestoreOverlay .per-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(245, 243, 255, 0.2); border-top-color: #F5F3FF; animation: perSpin 0.9s linear infinite; }
     @keyframes perSpin { to { transform: rotate(360deg); } }
+
+    /* ===== Mode Gelap (UI saja; kertas PDF tetap putih, header berwarna identitas tidak diubah) ===== */
+    html.dark-mode { background: #0f172a; color-scheme: dark; }
+    html.dark-mode body { background-color: #0f172a !important; color: #f1f5f9; }
+    html.dark-mode #studyView { background-color: #0f172a !important; }
+    html.dark-mode #editView { background-color: #111827 !important; }
+    /* Permukaan: kartu, panel, badan modal, bar kontrol bawah */
+    html.dark-mode .bg-white, html.dark-mode .bg-slate-50, html.dark-mode .bg-slate-50\/70,
+    html.dark-mode .hover\:bg-slate-50:hover { background-color: #1e293b !important; }
+    html.dark-mode .bg-white\/95, html.dark-mode .bg-white\/98, html.dark-mode .bg-white\/60 { background-color: rgba(30, 41, 59, 0.96) !important; }
+    html.dark-mode .bg-slate-100, html.dark-mode .bg-slate-200, html.dark-mode .bg-slate-200\/70,
+    html.dark-mode .hover\:bg-slate-100:hover, html.dark-mode .hover\:bg-slate-200:hover,
+    html.dark-mode .hover\:bg-slate-100\/70:hover, html.dark-mode .hover\:bg-slate-200\/80:hover { background-color: #334155 !important; }
+    html.dark-mode .border-slate-100, html.dark-mode .border-slate-200, html.dark-mode .border-slate-200\/70,
+    html.dark-mode .border-slate-200\/80, html.dark-mode .border-slate-200\/90, html.dark-mode .border-slate-300,
+    html.dark-mode .border-slate-300\/80, html.dark-mode .border-slate-300\/90 { border-color: #334155 !important; }
+    html.dark-mode #toolMenuPopup { background: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+    /* Teks */
+    html.dark-mode .text-slate-900, html.dark-mode .text-slate-800, html.dark-mode .text-slate-700 { color: #f1f5f9 !important; }
+    html.dark-mode .text-slate-600, html.dark-mode .text-slate-500 { color: #94a3b8 !important; }
+    /* Latar berwarna terang (aksen) tetap terang → teks di dalamnya tetap gelap agar terbaca */
+    html.dark-mode :is(.bg-amber-50, .bg-amber-100, .bg-indigo-50, .bg-emerald-50, .bg-emerald-100, .bg-sky-50, .bg-yellow-300, .bg-yellow-400) :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500),
+    html.dark-mode :is(.bg-yellow-300, .bg-yellow-400, .bg-amber-50, .bg-amber-100).text-slate-900,
+    html.dark-mode :is(.bg-amber-50, .bg-amber-100).text-slate-800 { color: #1e293b !important; }
+    /* Input / textarea */
+    html.dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    html.dark-mode textarea, html.dark-mode select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    html.dark-mode input::placeholder, html.dark-mode textarea::placeholder { color: #64748b; }
+    /* Kertas PDF: tetap putih bersih, tanpa filter */
+    html.dark-mode #pdfPageStage, html.dark-mode .ed-stage, html.dark-mode #pdfCanvas { background-color: #ffffff !important; filter: none !important; }
+    html.dark-mode #pdfPageStage .bg-white, html.dark-mode .ed-stage .bg-white { background-color: #ffffff !important; }
   </style>
+  <script>
+    // Mode Gelap: pasang class sejak milidetik pertama agar tidak berkedip putih saat refresh
+    try { if (localStorage.getItem('alat_latihan_dark_mode') === '1') document.documentElement.classList.add('dark-mode'); } catch (e) {}
+  </script>
   <script>
     // Sinkron sebelum body digambar: deteksi sesi Editor PDF (kunci sama dgn SS_EDITOR_KEY)
     (function () {
@@ -1052,6 +1087,15 @@
         <!-- Preferensi Belajar -->
         <div class="space-y-3">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Preferensi Belajar</h4>
+
+          <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">🌙 Mode Gelap (Dark Mode)</p>
+              <p class="text-xs text-slate-500">Tampilan gelap nyaman di mata, kertas PDF tetap putih</p>
+            </div>
+            <input id="prefDarkMode" type="checkbox" onchange="toggleDarkMode(this.checked)" class="peer sr-only" />
+            <span class="relative w-11 h-6 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"></span>
+          </label>
 
           <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50">
             <div>
@@ -2874,7 +2918,19 @@ with check (bucket_id = 'kisi-pdf');`;
       showToast(`Kualitas PDF diubah ke ${q === 'fast' ? 'Cepat' : q === 'sharp' ? 'Tajam' : 'Standar'}`, 'success');
     }
 
+    // ----- Mode Gelap (hanya UI; disimpan di localStorage) -----
+    const LS_DARK_KEY = 'alat_latihan_dark_mode';
+    function toggleDarkMode(on) {
+      document.documentElement.classList.toggle('dark-mode', !!on);
+      try { localStorage.setItem(LS_DARK_KEY, on ? '1' : '0'); } catch (e) {}
+    }
+    function syncDarkModeToggle() {
+      const el = document.getElementById('prefDarkMode');
+      if (el) el.checked = document.documentElement.classList.contains('dark-mode');
+    }
+
     function openSettingsModal(expandAdvanced = false) {
+      syncDarkModeToggle();
       syncPrefControls();
       initSupabaseClient();
       document.getElementById('advancedSupabaseDetails').open = !!expandAdvanced;
