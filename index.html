@@ -1664,7 +1664,41 @@ with check (bucket_id = 'kisi-pdf');`;
       } catch (e) {}
     }
 
+    // ----- Pengaman refresh Editor PDF (sessionStorage + peringatan beforeunload) -----
+    const SS_EDITOR_KEY = 'activePdfEditorState';
+    let isEditorDirty = false;
+    function edPersistState(pageNumber) {
+      if (!activeCourse || !ed.on) return;
+      try {
+        sessionStorage.setItem(SS_EDITOR_KEY, JSON.stringify({ courseId: activeCourse.id, pageNumber: pageNumber || 1 }));
+      } catch (e) {}
+    }
+    function edClearPersistedState() {
+      try { sessionStorage.removeItem(SS_EDITOR_KEY); } catch (e) {}
+    }
+    window.addEventListener('beforeunload', (e) => {
+      if (ed.on && isEditorDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+    async function tryRestoreEditorFromSession() {
+      let st = null;
+      try { st = JSON.parse(sessionStorage.getItem(SS_EDITOR_KEY) || 'null'); } catch (e) { st = null; }
+      if (!st || !st.courseId) return false;
+      if (!coursesList.find(c => c.id === st.courseId)) { edClearPersistedState(); return false; }
+      // Refresh = buang draf yang belum disimpan manual: kembali ke versi simpanan terakhir
+      try {
+        localStorage.removeItem(getDraftStorageKey(st.courseId));
+        localStorage.removeItem(annDraftKey(st.courseId));
+      } catch (e) {}
+      await openCourseEdit(st.courseId);
+      if (ed.on && ed.pages[1] && st.pageNumber > 1) edGoToPage(Number(st.pageNumber) || 1);
+      return true;
+    }
+
     async function tryRestoreActiveSession() {
+      if (await tryRestoreEditorFromSession()) return;
       let session = null;
       try {
         session = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null');
@@ -2211,6 +2245,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
     function updateHighlightDraftControls() {
       const hasDraft = hasAnyDraft();
+      isEditorDirty = !!ed.on && !!activeCourse && hasDraft;
       const hasRedo = hasAnyRedo();
       const show = !!activeCourse && (hasDraft || hasRedo);
       const draftTotal = draftHighlights.length + annChangeCount();
@@ -2418,6 +2453,7 @@ with check (bucket_id = 'kisi-pdf');`;
         annPersistLocal();
         saveActiveSession();
 
+        isEditorDirty = false;
         updateHighlightDraftControls();
         if (ed.on) edRedrawAll(); else renderCurrentPage();
         showToast(savedAnnCount > 0
@@ -5995,6 +6031,8 @@ with check (bucket_id = 'kisi-pdf');`;
       const token = ++edTokenSeq;
       ed.on = true;
       ed.token = token;
+      isEditorDirty = false;
+      edPersistState(1);
       ed.zoom = 1;
       ed.curPage = 1;
       ed.focusPage = null;
@@ -6184,6 +6222,7 @@ with check (bucket_id = 'kisi-pdf');`;
     function edSetCurPage(n) {
       if (n === ed.curPage && $ed('edPageInput').dataset.init === '1') return;
       ed.curPage = n;
+      edPersistState(n);
       $ed('edPageInput').dataset.init = '1';
       edUpdateNav();
       if (ed.thumbsBuilt) edHighlightThumb();
@@ -6202,6 +6241,7 @@ with check (bucket_id = 'kisi-pdf');`;
       ed.focusPage = null;
       $ed('edScroll').scrollTop = Math.max(0, ed.tops[n] - 8);
       ed.curPage = n;
+      edPersistState(n);
       edUpdateNav();
       if (ed.thumbsBuilt) edHighlightThumb();
       edScheduleWindow();
@@ -6570,6 +6610,8 @@ with check (bucket_id = 'kisi-pdf');`;
     function edTeardown() {
       if (!ed.on) return;
       ed.on = false;
+      isEditorDirty = false;
+      edClearPersistedState();
       ed.token = ++edTokenSeq;
       if (ed.io) { ed.io.disconnect(); ed.io = null; }
       if (ed.thumbIO) { ed.thumbIO.disconnect(); ed.thumbIO = null; }
