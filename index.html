@@ -1976,7 +1976,7 @@ with check (bucket_id = 'kisi-pdf');`;
       }, { passive: true, capture: true });
       document.addEventListener('touchend', e => {
         const s = liveHlTapStart; liveHlTapStart = null;
-        if (!s || !liveHlSession || !ed.on) return;
+        if (!s || !liveHlSession) return;
         const t = e.changedTouches[0];
         if (!t || Date.now() - s.t > 300 || Math.abs(t.clientX - s.x) > 10 || Math.abs(t.clientY - s.y) > 10) return;
         // Ketukan singkat = kunci sesi live highlight, bersihkan seleksi
@@ -2000,7 +2000,32 @@ with check (bucket_id = 'kisi-pdf');`;
     let liveHlRaf = 0;
     const liveHlDirtyPages = new Set();
 
+    // Latihan Soal: kotak kuning sementara di #annotLayer (multiply, warna sama #ffff00) agar teks
+    // tidak dirender ulang selama seleksi (render ulang akan menghapus gagang tarik HP).
+    function liveHlDrawPracticeOverlay() {
+      const layer = document.getElementById('annotLayer');
+      if (!layer || !liveHlSession) return;
+      if (!liveHlSession.el || !liveHlSession.el.isConnected) {
+        const el = document.createElement('div');
+        el.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;';
+        layer.appendChild(el);
+        liveHlSession.el = el;
+      }
+      const el = liveHlSession.el;
+      el.innerHTML = '';
+      const cur = getCurrentOrigPage();
+      for (const d of draftHighlights) {
+        if (!liveHlSession.ids.includes(d.id) || d.page !== cur) continue;
+        for (const r of (d.rects || [])) {
+          const b = document.createElement('div');
+          b.style.cssText = `position:absolute;background:#ffff00;left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%;`;
+          el.appendChild(b);
+        }
+      }
+    }
+
     function liveHlQueueRedraw(pages) {
+      if (!ed.on) { liveHlDrawPracticeOverlay(); return; } // Latihan Soal: langsung, tanpa render ulang
       pages.forEach(p => liveHlDirtyPages.add(p));
       if (liveHlRaf) return;
       liveHlRaf = requestAnimationFrame(() => {
@@ -2011,18 +2036,20 @@ with check (bucket_id = 'kisi-pdf');`;
       });
     }
 
-    function liveHlLock(clearSelection) {
+    function liveHlLock(clearSelection, renderPractice = true) {
       if (!liveHlSession) return;
       liveHlSession = null;
       if (clearSelection) {
         try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (e) {}
       }
       saveDraftHighlightsLocally();
-      if (ed.on) updateHighlightDraftControls();
+      if (activeCourse) updateHighlightDraftControls();
+      // Latihan Soal: bakukan highlight ke kanvas (seleksi sudah bersih, aman merender ulang)
+      if (!ed.on && clearSelection && renderPractice && activeCourse) renderCurrentPage();
     }
 
     function liveHlOnSelectionChange() {
-      if (!ed.on || !highlightMode || !liveHlTouch || !activeCourse || !isAnswerMode) return;
+      if (!highlightMode || !liveHlTouch || !activeCourse || !isAnswerMode) return;
       const s = window.getSelection ? window.getSelection() : null;
       if (!s || s.rangeCount === 0) return;
       const data = extractSelectionNormalizedRects();
@@ -3648,6 +3675,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function exitStudyMode(fromPopstate = false) {
+      if (liveHlSession) liveHlLock(true, false); // kunci sesi live highlight (draf sudah tersimpan lokal)
       if (ed.on) edTeardown();
       if (syncProgressTimer) {
         clearTimeout(syncProgressTimer);
@@ -5350,21 +5378,19 @@ with check (bucket_id = 'kisi-pdf');`;
     async function onHighlightButton() {
       if (!activeCourse || !activeDeck.length) return;
       // Editor PDF + sentuh, mode kontinu menyala: tombol hanya mematikan mode (sesi live dikunci)
-      if (ed.on && highlightMode && liveHlTouch) { setHighlightMode(false); return; }
+      if (highlightMode && liveHlTouch) { setHighlightMode(false); return; }
       let sel = extractSelectionNormalizedRects();
       if (!sel && cachedTextSelection && (ed.on || cachedTextSelection.page === getCurrentOrigPage())) sel = cachedTextSelection;
       if (sel) {
         // Ada teks terblok: langsung jadikan stabilo (alur lama), lalu nyalakan mode Highlight
         applyHighlightToSelection();
-        // Editor PDF: sekali pakai (tombol tetap mati). Mode Latihan: alur lama.
-        if (!ed.on) setHighlightMode(true);
+        // Sekali pakai (Editor PDF & Latihan Soal): tombol tetap mati
         return;
       }
       if (highlightMode) { setHighlightMode(false); return; }
       await annEnsureAnswerMode();
       setHighlightMode(true);
-      // Editor PDF: tanpa toast/pop-up; hanya tombol yang menyala
-      if (!ed.on) showToast('Mode Highlight aktif — seret untuk stabilo, klik stabilo untuk hapus', 'info');
+      // Tanpa toast/pop-up; hanya tombol yang menyala
     }
 
     function annRefreshSelection() {
@@ -5381,8 +5407,8 @@ with check (bucket_id = 'kisi-pdf');`;
     function updateAnnToolbar() {
       const bar = document.getElementById('annToolbar');
       if (!bar) return;
-      // Editor PDF: Highlight tanpa bilah/pop-up mengambang (cukup tombol header menyala)
-      const visible = !!activeCourse && (annotMode || (highlightMode && !ed.on));
+      // Highlight (Editor PDF & Latihan Soal) tanpa bilah/pop-up mengambang (cukup tombol menyala)
+      const visible = !!activeCourse && annotMode;
       bar.classList.toggle('hidden', !visible);
       if (!visible) return;
 
