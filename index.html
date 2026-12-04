@@ -178,6 +178,19 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+    /* Khusus HP: kotak Kata Trigger / Pengingat */
+    @media (max-width: 767px) {
+      #triggerDisplayBox > div:first-child {
+        flex: 1;
+        min-width: 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      #triggerDisplayBox > div:first-child::-webkit-scrollbar {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
