@@ -289,9 +289,32 @@
     @media (max-width: 768px) {
       #editHeader .ed-label { display: none !important; }
     }
+    /* Anti-kedip: saat refresh di Editor PDF, sembunyikan Menu Utama & tampilkan layar tunggu */
+    #pdfEditorRestoreOverlay { display: none; }
+    html.is-restoring-pdf-editor #dashboardView { visibility: hidden; }
+    html.is-restoring-pdf-editor #pdfEditorRestoreOverlay { display: flex; position: fixed; inset: 0; z-index: 99999; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, #240944 0%, #140526 100%); color: #F5F3FF; font-size: 15px; font-weight: 600; }
+    #pdfEditorRestoreOverlay .per-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(245, 243, 255, 0.2); border-top-color: #F5F3FF; animation: perSpin 0.9s linear infinite; }
+    @keyframes perSpin { to { transform: rotate(360deg); } }
   </style>
+  <script>
+    // Sinkron sebelum body digambar: deteksi sesi Editor PDF (kunci sama dgn SS_EDITOR_KEY)
+    (function () {
+      try {
+        var st = JSON.parse(sessionStorage.getItem('activePdfEditorState') || 'null');
+        if (st && st.courseId) {
+          document.documentElement.classList.add('is-restoring-pdf-editor');
+          // Pengaman anti-macet: maksimal 6 detik
+          setTimeout(function () { window.releasePdfEditorRestoreOverlay(); }, 6000);
+        }
+      } catch (e) {}
+      window.releasePdfEditorRestoreOverlay = function () {
+        document.documentElement.classList.remove('is-restoring-pdf-editor');
+      };
+    })();
+  </script>
 </head>
 <body class="min-h-screen flex flex-col">
+  <div id="pdfEditorRestoreOverlay"><div class="per-spinner"></div><div>Memuat Editor PDF...</div></div>
 
   <!-- ==================== TAMPILAN 1: RAK MATA KULIAH ==================== -->
   <div id="dashboardView" class="flex-1 flex flex-col">
@@ -2859,9 +2882,11 @@ with check (bucket_id = 'kisi-pdf');`;
 
         if (!hasAttemptedSessionRestore) {
           hasAttemptedSessionRestore = true;
-          await tryRestoreActiveSession();
+          try { await tryRestoreActiveSession(); }
+          finally { window.releasePdfEditorRestoreOverlay(); }
         }
       } catch (err) {
+        window.releasePdfEditorRestoreOverlay();
         console.error(err);
         setCloudStatusBadge(false);
         document.getElementById('loadingCourses').classList.add('hidden');
