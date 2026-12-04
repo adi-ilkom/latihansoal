@@ -344,6 +344,39 @@
     /* ===== Pengunci scroll latar belakang saat modal terbuka ===== */
     html.modal-open, html.modal-open body { overflow: hidden !important; overscroll-behavior: none !important; }
     [id$="Modal"], [id$="Modal"] .overflow-y-auto, [id$="Modal"] textarea { overscroll-behavior: contain; }
+
+    /* ===== Header Editor PDF khusus HP: 3 baris simetris (desktop tidak terpengaruh) ===== */
+    @media (max-width: 768px) {
+      #editHeader .ed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 8px; }
+      /* Pemisah baris memakai pseudo-element (tanpa mengubah HTML) */
+      #editHeader .ed-row::before, #editHeader .ed-row::after { content: ''; flex: 0 0 100%; height: 0; }
+      #editHeader .ed-row::before { order: 2; }
+      #editHeader .ed-row::after { order: 4; }
+      /* Baris 1: Kembali + judul */
+      #editHeader .ed-row > button[onclick="edBack()"] { order: 1; flex: 0 0 auto; }
+      #editHeader #edTitle { order: 1; flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* Baris 2: 3 alat edit sama lebar */
+      #editHeader #edBtnText, #editHeader #edBtnPhoto, #editHeader #edBtnHl { order: 3; flex: 1 1 0; min-width: 0; justify-content: center; padding: 6px 2px; font-size: 11px; gap: 3px; white-space: nowrap; }
+      /* Baris 3: Zoom kiri | kapsul tengah | Preview kanan (tidak pernah turun ke baris 4) */
+      #editHeader .ed-row > div.ed-sec { order: 5; flex: 0 0 auto; }
+      #editHeader .ed-row > div.ed-sec > button { width: 24px; }
+      #editHeader .ed-row > div.ed-sec > button:last-child { width: auto; padding: 0 6px; }
+      #editHeader .ed-row > div.ed-sec > span { min-width: 34px; padding: 0 2px; }
+      #editHeader #edDraftBar { order: 6; flex: 1 1 0; min-width: 0; justify-content: center; gap: 3px; padding: 2px; white-space: nowrap; }
+      #editHeader #edDraftBar button { flex-shrink: 0; }
+      #editHeader #edDraftBar #edBtnUndo, #editHeader #edDraftBar #edBtnRedo { width: 24px; }
+      #editHeader #edBtnSave { padding: 0 6px; font-size: 11px; gap: 2px; }
+      #editHeader #edBtnPreview { order: 7; flex: 0 0 auto; margin-left: auto; padding: 6px 8px; font-size: 11px; gap: 3px; }
+    }
+
+    /* ===== Mode Gelap: ikon Undo/Redo & kapsul draf tetap kontras ===== */
+    html.dark-mode #edDraftBar, html.dark-mode #highlightDraftBar { background-color: #1e293b !important; border-color: #475569 !important; }
+    html.dark-mode #edBtnUndo, html.dark-mode #edBtnRedo, html.dark-mode #btnUndoHighlight, html.dark-mode #btnRedoHighlight {
+      background-color: #0f172a !important; border-color: #475569 !important; color: #f8fafc !important; fill: currentColor; stroke: currentColor; opacity: 1;
+    }
+    html.dark-mode #edBtnUndo:disabled, html.dark-mode #edBtnRedo:disabled, html.dark-mode #btnUndoHighlight:disabled, html.dark-mode #btnRedoHighlight:disabled {
+      color: #64748b !important; opacity: 0.65;
+    }
   </style>
   <script>
     // Background scroll lock: aktif otomatis bila minimal satu modal ([id$="Modal"]) terbuka
