@@ -1968,6 +1968,11 @@ with check (bucket_id = 'kisi-pdf');`;
         if (!highlightMode || !activeCourse || !isAnswerMode) return;
         if (extractSelectionNormalizedRects()) applyHighlightToSelection();
       }, 30));
+      // Editor PDF di layar sentuh: mode kontinu juga bekerja saat jari dilepas
+      document.addEventListener('touchend', () => setTimeout(() => {
+        if (!ed.on || !highlightMode || !activeCourse || !isAnswerMode) return;
+        if (extractSelectionNormalizedRects()) applyHighlightToSelection();
+      }, 150));
     }
 
     function rectsOverlapRatio(r1, r2) {
@@ -5265,13 +5270,15 @@ with check (bucket_id = 'kisi-pdf');`;
       if (sel) {
         // Ada teks terblok: langsung jadikan stabilo (alur lama), lalu nyalakan mode Highlight
         applyHighlightToSelection();
-        setHighlightMode(true);
+        // Editor PDF: sekali pakai (tombol tetap mati). Mode Latihan: alur lama.
+        if (!ed.on) setHighlightMode(true);
         return;
       }
       if (highlightMode) { setHighlightMode(false); return; }
       await annEnsureAnswerMode();
       setHighlightMode(true);
-      showToast('Mode Highlight aktif — seret untuk stabilo, klik stabilo untuk hapus', 'info');
+      // Editor PDF: tanpa toast/pop-up; hanya tombol yang menyala
+      if (!ed.on) showToast('Mode Highlight aktif — seret untuk stabilo, klik stabilo untuk hapus', 'info');
     }
 
     function annRefreshSelection() {
@@ -5288,7 +5295,8 @@ with check (bucket_id = 'kisi-pdf');`;
     function updateAnnToolbar() {
       const bar = document.getElementById('annToolbar');
       if (!bar) return;
-      const visible = !!activeCourse && (annotMode || highlightMode);
+      // Editor PDF: Highlight tanpa bilah/pop-up mengambang (cukup tombol header menyala)
+      const visible = !!activeCourse && (annotMode || (highlightMode && !ed.on));
       bar.classList.toggle('hidden', !visible);
       if (!visible) return;
 
@@ -6637,6 +6645,7 @@ with check (bucket_id = 'kisi-pdf');`;
     function edTeardown() {
       if (!ed.on) return;
       ed.on = false;
+      if (highlightMode) setHighlightMode(false); // reset tombol Highlight ke mati
       isEditorDirty = false;
       edClearPersistedState();
       ed.token = ++edTokenSeq;
