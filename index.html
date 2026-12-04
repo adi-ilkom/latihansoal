@@ -300,6 +300,16 @@
     #pdfEditorRestoreOverlay .per-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(245, 243, 255, 0.2); border-top-color: #F5F3FF; animation: perSpin 0.9s linear infinite; }
     @keyframes perSpin { to { transform: rotate(360deg); } }
 
+    /* Anti-kedip Latihan Soal / Mode Trigger saat refresh */
+    #latihanRestoreOverlay { display: none; }
+    html.is-restoring-latihan #dashboardView { visibility: hidden; }
+    html.is-restoring-latihan #latihanRestoreOverlay { display: flex; position: fixed; inset: 0; z-index: 99999; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%); color: #f8fafc; font-size: 15px; font-weight: 600; }
+    html.is-restoring-latihan.is-restoring-trigger #latihanRestoreOverlay { background: linear-gradient(180deg, #450a0a 0%, #991b1b 100%); color: #fef2f2; }
+    #latihanRestoreOverlay .per-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(248, 250, 252, 0.2); border-top-color: currentColor; animation: perSpin 0.9s linear infinite; }
+    #latihanRestoreOverlay .lr-trigger-text { display: none; }
+    html.is-restoring-trigger #latihanRestoreOverlay .lr-normal-text { display: none; }
+    html.is-restoring-trigger #latihanRestoreOverlay .lr-trigger-text { display: block; }
+
     /* ===== Mode Gelap (UI saja; kertas PDF tetap putih, header berwarna identitas tidak diubah) ===== */
     html.dark-mode { background: #0f172a; color-scheme: dark; }
     html.dark-mode body { background-color: #0f172a !important; color: #f1f5f9; }
@@ -349,11 +359,26 @@
       window.releasePdfEditorRestoreOverlay = function () {
         document.documentElement.classList.remove('is-restoring-pdf-editor');
       };
+      // Sesi Latihan Soal (kunci localStorage 'latihansoal_active_session'); Editor PDF diprioritaskan
+      window.releaseLatihanRestoreOverlay = function () {
+        document.documentElement.classList.remove('is-restoring-latihan', 'is-restoring-trigger');
+      };
+      try {
+        if (!document.documentElement.classList.contains('is-restoring-pdf-editor')) {
+          var ls = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null');
+          if (ls && ls.view === 'study' && ls.courseId) {
+            document.documentElement.classList.add('is-restoring-latihan');
+            if (ls.isSavedFilterOn) document.documentElement.classList.add('is-restoring-trigger');
+            setTimeout(window.releaseLatihanRestoreOverlay, 6000); // pengaman anti-macet
+          }
+        }
+      } catch (e) {}
     })();
   </script>
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="pdfEditorRestoreOverlay"><div class="per-spinner"></div><div>Memuat Editor PDF...</div></div>
+  <div id="latihanRestoreOverlay"><div class="per-spinner"></div><div class="lr-normal-text">Memuat Latihan Soal...</div><div class="lr-trigger-text">Memuat Mode Trigger...</div></div>
 
   <!-- ==================== TAMPILAN 1: RAK MATA KULIAH ==================== -->
   <div id="dashboardView" class="flex-1 flex flex-col">
@@ -3056,10 +3081,11 @@ with check (bucket_id = 'kisi-pdf');`;
         if (!hasAttemptedSessionRestore) {
           hasAttemptedSessionRestore = true;
           try { await tryRestoreActiveSession(); }
-          finally { window.releasePdfEditorRestoreOverlay(); }
+          finally { window.releasePdfEditorRestoreOverlay(); window.releaseLatihanRestoreOverlay(); }
         }
       } catch (err) {
         window.releasePdfEditorRestoreOverlay();
+        window.releaseLatihanRestoreOverlay();
         console.error(err);
         setCloudStatusBadge(false);
         document.getElementById('loadingCourses').classList.add('hidden');
