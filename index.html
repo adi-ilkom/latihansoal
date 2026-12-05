@@ -1478,12 +1478,12 @@
       io: null, thumbIO: null, thumbsBuilt: false, thumbQueue: [], thumbBusy: false, resizeTimer: null
     };
     let isSavedFilterOn = false;
-    let isSearchFilterOn = false; isSearchInTrigger = false;
+    let isSearchFilterOn = false;
     let isJumpDetourOn = false;
     let multiCmpPages = null;   // Filter sementara Perbandingan Nomor (# Cari Nomor multi) — daftar nomor asli PDF terurut
     let multiCmpPrevIdx = 0;
     let isSearchInTrigger = false; // Hasil Cari Kata/Nomor dibuka dari dalam Mode Trigger (isSavedFilterOn tetap true)
-    let searchPrevTriggerIdx = 0;  // Posisi di daftar Trigger sebelum masuk hasil pencarian    // Posisi deck sebelum masuk perbandingan, dipulihkan saat ✕ Keluar multiCmpPages = null;
+    let searchPrevTriggerIdx = 0;  // Posisi di daftar Trigger sebelum masuk hasil pencarian (multiCmpPrevIdx = posisi deck sebelum perbandingan, dipulihkan saat ✕ Keluar)
     let isJumpOrigMode = false; // True saat melompat ke Nomor Halaman Asli dari Mode Acak agar navigasi Berikutnya tetap berurutan
     let searchMatchedPages = [];
     let lastSearchMatches = [];
