@@ -359,6 +359,19 @@
     @keyframes trigMq { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
     @media (max-width: 767px) { #triggerDisplayBox .trig-lbl-m { display: inline-block; } }
     @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
+    /* ===== Kartu Pintasan Keyboard: grid 2 kolom, kontras Terang & Gelap ===== */
+    .ks-card { background: rgba(238, 242, 255, 0.7); border: 1px solid #e0e7ff; }
+    .ks-title { color: #312e81; }
+    .ks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .ks-item { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .ks-item kbd { white-space: nowrap; flex-shrink: 0; font-family: inherit; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: #ffffff; color: #1e1b4b; border: 1px solid #c7d2fe; border-bottom-width: 2px; }
+    .ks-sep { color: #6366f1; font-size: 11px; flex-shrink: 0; }
+    .ks-item > .ks-lbl { font-size: 12px; line-height: 1.25; color: #3730a3; min-width: 0; }
+    html.dark-mode .ks-card { background: rgba(30, 41, 59, 0.75) !important; border: 1px solid rgba(148, 163, 184, 0.2) !important; }
+    html.dark-mode .ks-title { color: #f8fafc !important; }
+    html.dark-mode .ks-item > .ks-lbl { color: #e2e8f0 !important; }
+    html.dark-mode .ks-item kbd { background: #334155 !important; color: #f8fafc !important; border: 1px solid #64748b !important; border-bottom-width: 2px !important; font-weight: 600; }
+    html.dark-mode .ks-sep { color: #cbd5e1; }
     /* ===== Khusus HP: kartu Status Sinkronisasi Cloud rapi di dalam batas kartu ===== */
     @media (max-width: 640px) {
       #settingsCloudCard { box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; }
@@ -1717,17 +1730,22 @@
         </div>
 
         <!-- Pintasan Keyboard -->
-        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5">
-          <p class="text-xs font-bold text-indigo-900 mb-1.5">⌨️ Pintasan Keyboard (Laptop/PC)</p>
-          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-indigo-800">
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">Spasi</kbd> Balik Soal/Jawaban</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">←</kbd> / <kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">→</kbd> Pindah Soal</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">Ctrl+S</kbd> Simpan Highlight</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">Ctrl+Z</kbd> Undo Highlight</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">S</kbd> Simpan Trigger</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">N</kbd> Buka Catatan</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">F</kbd> Cari Kata</div>
-            <div><kbd class="px-1.5 py-0.5 bg-white rounded border border-indigo-200 font-bold">R</kbd> Acak Urutan</div>
+        <div id="kbShortcutCard" class="ks-card rounded-2xl p-3.5">
+          <p class="ks-title text-xs font-bold mb-2">⌨️ Pintasan Keyboard (Laptop/PC)</p>
+          <div class="ks-grid">
+            <div class="ks-item"><kbd>Spasi</kbd><span class="ks-lbl">Balik Soal/Jawaban</span></div>
+            <div class="ks-item"><kbd>←</kbd> <span class="ks-sep">/</span> <kbd>→</kbd><span class="ks-lbl">Pindah Soal</span></div>
+            <div class="ks-item"><kbd>F</kbd><span class="ks-lbl">Cari Kata</span></div>
+            <div class="ks-item"><kbd>#</kbd> <span class="ks-sep">/</span> <kbd>G</kbd><span class="ks-lbl">Cari Nomor</span></div>
+            <div class="ks-item"><kbd>T</kbd><span class="ks-lbl">Buka Trigger</span></div>
+            <div class="ks-item"><kbd>S</kbd><span class="ks-lbl">Simpan Trigger</span></div>
+            <div class="ks-item"><kbd>N</kbd><span class="ks-lbl">Buka Catatan</span></div>
+            <div class="ks-item"><kbd>R</kbd><span class="ks-lbl">Acak / Urutkan Soal</span></div>
+            <div class="ks-item"><kbd>Ctrl+S</kbd><span class="ks-lbl">Simpan Highlight</span></div>
+            <div class="ks-item"><kbd>Ctrl+Z</kbd><span class="ks-lbl">Undo Highlight</span></div>
+            <div class="ks-item"><kbd>E</kbd><span class="ks-lbl">Alat Edit / Edit File</span></div>
+            <div class="ks-item"><kbd>+</kbd> <span class="ks-sep">/</span> <kbd>−</kbd> <span class="ks-sep">/</span> <kbd>0</kbd><span class="ks-lbl">Zoom &amp; Reset Pas</span></div>
+            <div class="ks-item"><kbd>Esc</kbd><span class="ks-lbl">Tutup Modal / Popup</span></div>
           </div>
         </div>
 
@@ -6253,6 +6271,8 @@
         if (e.key === 'Escape') {
           if (getTopOpenModal() !== null) {
             handleLogicalBack(false);
+          } else if (document.getElementById('toolMenuPopup') && !document.getElementById('toolMenuPopup').classList.contains('hidden')) {
+            closeToolMenu();
           } else if (annotMode || highlightMode) {
             annFinishEditing();
           }
@@ -6261,7 +6281,7 @@
 
         if (!activeCourse) return;
         const tag = (e.target?.tagName || '').toLowerCase();
-        const isTyping = tag === 'input' || tag === 'textarea' || !!e.target?.isContentEditable;
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || !!e.target?.isContentEditable;
 
         if ((e.ctrlKey || e.metaKey) && !e.altKey) {
           const k = e.key.toLowerCase();
@@ -6285,6 +6305,13 @@
           return;
         }
 
+        // S saat form Trigger terbuka (dan fokus tidak di kolom ketik) = Simpan Trigger
+        if (!e.altKey && !isTyping && getTopOpenModal() === 'triggerModal' && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveTriggerPage();
+          return;
+        }
+
         if (e.altKey || isTyping || getTopOpenModal() !== null) return;
 
         if ((e.key === 'Delete' || e.key === 'Backspace') && annotMode && annSel) {
@@ -6304,9 +6331,24 @@
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
           prevCard();
-        } else if (e.key.toLowerCase() === 's') {
+        } else if (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 't') {
           e.preventDefault();
           openTriggerModal();
+        } else if (e.key === '#' || e.key.toLowerCase() === 'g') {
+          e.preventDefault();
+          openJumpModal();
+        } else if (e.key.toLowerCase() === 'e') {
+          e.preventDefault();
+          toggleToolMenu();
+        } else if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          adjustZoom(0.15);
+        } else if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          adjustZoom(-0.15);
+        } else if (e.key === '0') {
+          e.preventDefault();
+          resetZoom();
         } else if (e.key.toLowerCase() === 'n') {
           e.preventDefault();
           openNotesModal(activeCourse.id);
