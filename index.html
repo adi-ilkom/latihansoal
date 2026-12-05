@@ -484,6 +484,9 @@
       // Sesi Latihan Soal (kunci localStorage 'latihansoal_active_session'); Editor PDF diprioritaskan
       window.releaseLatihanRestoreOverlay = function () {
         document.documentElement.classList.remove('is-restoring-latihan', 'is-restoring-trigger');
+        // Semua data cloud & pemulihan sesi selesai: lepas kunci header lalu sinkron akhir (hanya menyentuh DOM yang berbeda)
+        window.__lockStudyHeader = false;
+        try { if (typeof updateStudyUI === 'function' && typeof activeCourse !== 'undefined' && activeCourse) updateStudyUI(); } catch (e) {}
         // Lepas study-hydrating setelah state & sinkronisasi awal selesai (2 frame)
         requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { document.documentElement.classList.remove('study-hydrating'); }, 250); }); });
       };
@@ -672,6 +675,37 @@
         <div id="studyProgressBar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
       </div>
     </header>
+    <script>
+      // Pra-first-paint: pulihkan header Latihan Soal dari snapshot LS_SESSION_KEY & kunci mutasi DOM sampai cloud selesai
+      (function () {
+        try {
+          var root = document.documentElement;
+          if (!root.classList.contains('is-restoring-latihan')) return;
+          var ls = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null');
+          if (!ls || ls.view !== 'study') return;
+          window.__lockStudyHeader = true;
+          var $ = function (id) { return document.getElementById(id); };
+          var txt = function (id, v) { var e = $(id); if (e && v !== undefined && v !== null && v !== '') e.textContent = v; };
+          txt('studyCourseTitle', ls.courseTitle);
+          txt('studyCounterLabel', ls.counterLabel);
+          txt('studyCounterText', ls.counterText);
+          txt('studyOrigPageBadge', ls.origPageText);
+          if (typeof ls.triggerCount === 'number') txt('savedFilterCount', String(ls.triggerCount));
+          var base = 'shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 ';
+          var nt = $('btnTopNotes');
+          if (nt && ls.noteCount > 0) nt.className = base + 'bg-blue-400 border-blue-200 text-slate-950 font-extrabold ring-2 ring-blue-300 shadow-[0_0_12px_rgba(96,165,250,0.75)]';
+          var fs = $('btnFilterSaved');
+          if (fs && ls.isSavedFilterOn) fs.className = base + 'bg-amber-400 border-amber-200 text-slate-950 font-extrabold ring-2 ring-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.75)]';
+          var sb = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
+          var on = sb + 'bg-yellow-400 text-slate-900 font-extrabold shadow-[0_0_10px_rgba(250,204,21,0.6)]';
+          var off = sb + 'text-slate-400 hover:text-slate-200 font-medium';
+          var sq = $('btnSequential'), sh = $('btnShuffle');
+          if (sq && sh && typeof ls.hdShuffled === 'boolean') { sh.className = ls.hdShuffled ? on : off; sq.className = ls.hdShuffled ? off : on; }
+          var h = $('studyHeader');
+          if (h) h.classList.toggle('is-trigger-mode', !!ls.isSavedFilterOn);
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Banner Khusus Saat Melihat Daftar Trigger -->
     <div id="savedModeBanner" class="hidden bg-amber-100 border-b border-amber-300">
@@ -4080,10 +4114,12 @@ with check (bucket_id = 'kisi-pdf');`;
         blue: 'bg-blue-400 border-blue-200 text-slate-950 font-extrabold ring-2 ring-blue-300 shadow-[0_0_12px_rgba(96,165,250,0.75)]'
       };
       const hdCls = (t, on) => HD_BTN + (on ? HD_ONC[t] : HD_OFF[t]);
-      btnTopNotes.className = hdCls('blue', hasCourseNote);
+      const hdLock = !!window.__lockStudyHeader; // header dikunci selama loadCourses()/openCourseStudy() berjalan
+      const setCls = (el, c) => { if (el && el.className !== c) el.className = c; };
+      if (!hdLock) setCls(btnTopNotes, hdCls('blue', hasCourseNote));
       // Header merah marun saat Mode Trigger aktif
       const studyHeaderEl = document.getElementById('studyHeader');
-      if (studyHeaderEl) studyHeaderEl.classList.toggle('is-trigger-mode', !!isSavedFilterOn);
+      if (studyHeaderEl && !hdLock && studyHeaderEl.classList.contains('is-trigger-mode') !== !!isSavedFilterOn) studyHeaderEl.classList.toggle('is-trigger-mode', !!isSavedFilterOn);
       // 1. Banner Mode Trigger (★)
       const savedBanner = document.getElementById('savedModeBanner');
       if (isSavedFilterOn && !isSearchFilterOn) {
@@ -4135,12 +4171,12 @@ with check (bucket_id = 'kisi-pdf');`;
       }
 
       // Tombol filter trigger
-      const sfc = document.getElementById('savedFilterCount'); if (sfc.textContent !== String(savedCount)) sfc.textContent = savedCount;
+      const sfc = document.getElementById('savedFilterCount'); if (!hdLock && sfc.textContent !== String(savedCount)) sfc.textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
-      btnFilter.className = hdCls('amber', isSavedFilterOn);
+      if (!hdLock) setCls(btnFilter, hdCls('amber', isSavedFilterOn));
       const bSr = document.getElementById('btnTopSearch'), bJp = document.getElementById('btnTopJump');
-      if (bSr) bSr.className = hdCls('cyan', isSearchFilterOn);
-      if (bJp) bJp.className = hdCls('emerald', isJumpDetourOn);
+      if (!hdLock) setCls(bSr, hdCls('cyan', isSearchFilterOn));
+      if (!hdLock) setCls(bJp, hdCls('emerald', isJumpDetourOn));
       // Tombol kontras Berurutan vs Acak
       const btnSeq = document.getElementById('btnSequential');
       const btnShuf = document.getElementById('btnShuffle');
@@ -4148,8 +4184,8 @@ with check (bucket_id = 'kisi-pdf');`;
       const SEG_ON = SEG_BASE + 'bg-yellow-400 text-slate-900 font-extrabold shadow-[0_0_10px_rgba(250,204,21,0.6)]';
       const SEG_OFF = SEG_BASE + 'text-slate-400 hover:text-slate-200 font-medium';
       const segShuffled = isSavedFilterOn ? isTriggerShuffled : isShuffled;
-      btnShuf.className = segShuffled ? SEG_ON : SEG_OFF;
-      btnSeq.className = segShuffled ? SEG_OFF : SEG_ON;
+      if (!hdLock) setCls(btnShuf, segShuffled ? SEG_ON : SEG_OFF);
+      if (!hdLock) setCls(btnSeq, segShuffled ? SEG_OFF : SEG_ON);
 
       // Tombol Sebelumnya/Berikutnya: netral saat mentok di awal/akhir (tetap bisa diklik untuk toast)
       const NAV_BASE = 'flex items-center justify-center gap-1 px-4 py-3 rounded-xl border-2 active:scale-95 text-sm shadow-sm transition ';
