@@ -408,6 +408,27 @@
       #dashboardHeader > div > div > div:first-child { flex: 1 1 auto; }
       #dashboardHeader #btnProfile { margin-left: auto; }
     }
+    /* ===== Modal Konfirmasi Kustom ===== */
+    #customConfirmModal { z-index: 70; }
+    #customConfirmModal.cc-open > .cc-card { animation: ccPop .18s ease-out; }
+    @keyframes ccPop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+    #customConfirmModal .cc-head { background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%); }
+    #customConfirmModal[data-tone="warn"] .cc-head { background: linear-gradient(180deg, #d97706 0%, #b45309 100%); }
+    #customConfirmModal[data-tone="neutral"] .cc-head { background: linear-gradient(180deg, #334155 0%, #1e293b 100%); }
+    #customConfirmModal .cc-item { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+    #customConfirmModal[data-tone="warn"] .cc-item { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+    #customConfirmModal[data-tone="neutral"] .cc-item { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
+    #customConfirmModal #ccOk { background: #dc2626; }
+    #customConfirmModal #ccOk:hover { background: #b91c1c; }
+    #customConfirmModal[data-tone="warn"] #ccOk { background: #d97706; }
+    #customConfirmModal[data-tone="warn"] #ccOk:hover { background: #b45309; }
+    #customConfirmModal[data-tone="neutral"] #ccOk { background: #334155; }
+    #customConfirmModal[data-tone="neutral"] #ccOk:hover { background: #1e293b; }
+    #customConfirmModal button:disabled { opacity: .65; cursor: default; }
+    html.dark-mode #customConfirmModal .cc-item { background: rgba(127, 29, 29, 0.3); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+    html.dark-mode #customConfirmModal[data-tone="warn"] .cc-item { background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.4); color: #fde68a; }
+    html.dark-mode #customConfirmModal[data-tone="neutral"] .cc-item { background: #0f172a; border-color: #475569; color: #e2e8f0; }
+    html.dark-mode #customConfirmModal #ccCancel { background: #334155 !important; color: #f1f5f9 !important; border-color: #475569 !important; }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
     #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
       align-items: center; gap: 12px; padding: 14px 26px; border-radius: 9999px; color: #F8FAFC; font-size: 16px; font-weight: 600; white-space: nowrap;
@@ -1394,6 +1415,28 @@
   </div>
 
   <!-- ==================== MODAL TRIGGER ==================== -->
+  <!-- ==================== MODAL KONFIRMASI KUSTOM ==================== -->
+  <div id="customConfirmModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="ccTitle">
+    <div class="cc-card bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden">
+      <div class="cc-head px-5 py-4 text-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="ccIcon" class="text-xl shrink-0">🗑️</span>
+          <h3 id="ccTitle" class="font-bold text-base truncate">Konfirmasi Hapus</h3>
+        </div>
+        <button id="ccClose" type="button" aria-label="Tutup" class="p-1.5 rounded-lg hover:bg-white/20 text-white shrink-0">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p id="ccMessage" class="text-sm font-semibold text-slate-800 leading-relaxed"></p>
+        <div id="ccItem" class="cc-item hidden rounded-xl px-3.5 py-2.5 text-sm font-bold break-words"></div>
+        <p id="ccWarn" class="hidden text-xs text-slate-500 leading-relaxed"></p>
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="ccCancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-sm font-bold active:scale-95 transition">Batal</button>
+          <button id="ccOk" type="button" class="flex-1 py-2.5 rounded-xl text-white text-sm font-bold shadow active:scale-95 transition">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL PENGATURAN PROFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
@@ -2283,6 +2326,85 @@
       authBoot();
     });
 
+    // ==================== MODAL KONFIRMASI KUSTOM (pengganti confirm bawaan browser) ====================
+    let ccState = null;
+    function showConfirmDialog(opts = {}) {
+      const o = Object.assign({
+        title: 'Konfirmasi Hapus', icon: '🗑️', tone: 'danger',
+        message: 'Apakah Anda yakin?', itemName: '', warning: '',
+        confirmLabel: 'Ya, Hapus', cancelLabel: 'Batal', busyLabel: 'Menghapus...', onConfirm: null
+      }, opts);
+      if (ccState) ccFinish(false, true);
+      const el = document.getElementById('customConfirmModal');
+      return new Promise(resolve => {
+        ccState = { resolve, busy: false, opts: o };
+        el.dataset.tone = o.tone;
+        document.getElementById('ccIcon').textContent = o.icon;
+        document.getElementById('ccTitle').textContent = o.title;
+        document.getElementById('ccMessage').textContent = o.message;
+        const item = document.getElementById('ccItem');
+        item.textContent = o.itemName || '';
+        item.classList.toggle('hidden', !o.itemName);
+        const warn = document.getElementById('ccWarn');
+        warn.textContent = o.warning || '';
+        warn.classList.toggle('hidden', !o.warning);
+        const ok = document.getElementById('ccOk');
+        const cancel = document.getElementById('ccCancel');
+        ok.textContent = o.confirmLabel; ok.disabled = false;
+        cancel.textContent = o.cancelLabel; cancel.disabled = false;
+        document.getElementById('ccClose').disabled = false;
+        el.classList.remove('hidden');
+        el.classList.remove('cc-open'); void el.offsetWidth; el.classList.add('cc-open');
+        ensureHistoryTrap();
+        setTimeout(() => { try { cancel.focus(); } catch (e) {} }, 30);
+      });
+    }
+    function ccFinish(result, silent = false) {
+      if (!ccState) return;
+      const st = ccState; ccState = null;
+      document.getElementById('customConfirmModal').classList.add('hidden');
+      if (!silent) releaseHistoryTrapIfIdle();
+      st.resolve(result);
+    }
+    async function ccConfirm() {
+      if (!ccState || ccState.busy) return;
+      const o = ccState.opts;
+      if (typeof o.onConfirm === 'function') {
+        ccState.busy = true;
+        const ok = document.getElementById('ccOk');
+        ok.textContent = o.busyLabel; ok.disabled = true;
+        document.getElementById('ccCancel').disabled = true;
+        document.getElementById('ccClose').disabled = true;
+        try { await o.onConfirm(); } catch (e) { console.error(e); }
+      }
+      ccFinish(true);
+    }
+    function ccCancel() {
+      if (!ccState || ccState.busy) return;
+      ccFinish(false);
+    }
+    function ccCancelFromBack(fromPopstate) {
+      if (!ccState || ccState.busy) return;
+      const st = ccState; ccState = null;
+      document.getElementById('customConfirmModal').classList.add('hidden');
+      if (!fromPopstate) releaseHistoryTrapIfIdle();
+      st.resolve(false);
+    }
+    (function initCustomConfirm() {
+      const el = document.getElementById('customConfirmModal');
+      document.getElementById('ccOk').addEventListener('click', ccConfirm);
+      document.getElementById('ccCancel').addEventListener('click', ccCancel);
+      document.getElementById('ccClose').addEventListener('click', ccCancel);
+      el.addEventListener('click', (e) => { if (e.target === el) ccCancel(); });
+      document.addEventListener('keydown', (e) => {
+        if (!ccState) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ccCancel(); }
+        else if (e.key === ' ' || e.key === 'Enter') {
+          if (document.activeElement && el.contains(document.activeElement)) { e.stopPropagation(); } else { e.preventDefault(); e.stopPropagation(); }
+        }
+      }, true);
+    })();
+
     // ==================== LOGIN TERTUTUP, PROFIL & KUNCI PERANGKAT ====================
     const DEVICE_ID_KEY = 'latihansoal-device-id';
     const AUTH_MSG_KEY = 'latihansoal_auth_msg';
@@ -2539,15 +2661,23 @@
     }
 
     async function doLogout() {
-      if (!confirm('Keluar dari akun ini di perangkat ini?')) return;
-      authLoggingOut = true;
-      try {
-        if (authUserId) await sb.from(TABLE_ACCESS).update({ active_device_id: null }).eq('user_id', authUserId);
-      } catch (e) { console.error('Lepas perangkat gagal:', e); }
-      try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
-      try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
-      try { sessionStorage.clear(); } catch (e) {}
-      location.reload();
+      await showConfirmDialog({
+        title: 'Keluar dari Akun', icon: '🚪', tone: 'neutral',
+        message: 'Keluar dari akun ini di perangkat ini?',
+        warning: 'Perangkat ini akan dilepas dari akun Anda. Anda perlu login lagi untuk masuk.',
+        confirmLabel: 'Ya, Keluar', busyLabel: 'Keluar...',
+        onConfirm: async () => {
+          authLoggingOut = true;
+          try {
+            if (authUserId) await sb.from(TABLE_ACCESS).update({ active_device_id: null }).eq('user_id', authUserId);
+          } catch (e) { console.error('Lepas perangkat gagal:', e); }
+          try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
+          try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
+          try { sessionStorage.clear(); } catch (e) {}
+          location.reload();
+          await new Promise(() => {}); // tahan tombol "Keluar..." sampai halaman dimuat ulang
+        }
+      });
     }
 
     function getActiveSupabaseCreds() {
@@ -2579,7 +2709,7 @@
 
     // ==================== NAVIGASI TOMBOL BACK HP & PANAH KIRI ATAS ====================
     function getTopOpenModal() {
-      const modalIds = ['deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal', 'profileModal'];
+      const modalIds = ['customConfirmModal', 'deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal', 'profileModal'];
       for (const id of modalIds) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return id;
@@ -2635,7 +2765,7 @@
     }
 
     function goHomeToDashboard() {
-      ['deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal', 'profileModal'].forEach(id => {
+      ['customConfirmModal', 'deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal', 'profileModal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       notesTargetCourseId = null;
@@ -2651,7 +2781,8 @@
     function handleLogicalBack(fromPopstate = false) {
       const openModal = getTopOpenModal();
       if (openModal) {
-        if (openModal === 'deleteHighlightModal') closeDeleteHighlightModal(fromPopstate);
+        if (openModal === 'customConfirmModal') ccCancelFromBack(fromPopstate);
+        else if (openModal === 'deleteHighlightModal') closeDeleteHighlightModal(fromPopstate);
         else if (openModal === 'completionModal') closeCompletionModal(fromPopstate);
         else if (openModal === 'notesModal') closeNotesModal(fromPopstate);
         else if (openModal === 'triggerModal') closeTriggerModal(fromPopstate);
@@ -3969,22 +4100,29 @@
     async function deleteCourse(courseId) {
       const target = coursesList.find(c => c.id === courseId);
       if (!target) return;
-      if (!confirm(`Hapus mata kuliah "${target.title}" beserta file PDF, trigger, highlight, dan catatannya?`)) return;
-
-      try {
-        const paths = [target.soal_path, target.kunci_path].filter(Boolean);
-        if (paths.length > 0) {
-          await sb.storage.from(STORAGE_BUCKET).remove(paths);
+      await showConfirmDialog({
+        title: 'Konfirmasi Hapus', icon: '🗑️', tone: 'danger',
+        message: 'Apakah Anda yakin ingin menghapus mata kuliah ini?',
+        itemName: target.title,
+        warning: 'File PDF, Trigger, Highlight, dan Catatan pada mata kuliah ini akan dihapus permanen dan tidak bisa dikembalikan.',
+        confirmLabel: 'Ya, Hapus', busyLabel: 'Menghapus...',
+        onConfirm: async () => {
+          try {
+            const paths = [target.soal_path, target.kunci_path].filter(Boolean);
+            if (paths.length > 0) {
+              await sb.storage.from(STORAGE_BUCKET).remove(paths);
+            }
+            const { error } = await coursesTbl().delete().eq('id', courseId);
+            if (error) throw error;
+            try { localStorage.removeItem(getDraftStorageKey(courseId)); } catch (e) {}
+            try { localStorage.removeItem(annDraftKey(courseId)); } catch (e) {}
+            showToast('Mata kuliah berhasil dihapus', 'success');
+            loadCourses(false);
+          } catch (err) {
+            showToast('Gagal menghapus: ' + err.message, 'error');
+          }
         }
-        const { error } = await coursesTbl().delete().eq('id', courseId);
-        if (error) throw error;
-        try { localStorage.removeItem(getDraftStorageKey(courseId)); } catch (e) {}
-        try { localStorage.removeItem(annDraftKey(courseId)); } catch (e) {}
-        showToast('Mata kuliah berhasil dihapus', 'success');
-        loadCourses(false);
-      } catch (err) {
-        showToast('Gagal menghapus: ' + err.message, 'error');
-      }
+      });
     }
 
     // ==================== MODAL CATATAN POLOS PER MATA KULIAH ====================
@@ -7765,12 +7903,18 @@
     }
 
     // ----- Keluar, sinkron cloud, teardown -----
-    function edBack(fromPopstate = false) {
+    async function edBack(fromPopstate = false) {
       if (hasAnyDraft()) {
-        const ok = confirm('Masih ada perubahan yang belum disimpan (highlight / teks / foto).\n\nOK = keluar tanpa menyimpan ke cloud (draf tetap tersimpan di perangkat ini).\nBatal = tetap di sini, lalu tekan 💾 Simpan.');
+        const ok = await showConfirmDialog({
+          title: 'Perubahan Belum Disimpan', icon: '⚠️', tone: 'warn',
+          message: 'Masih ada perubahan yang belum disimpan (highlight / teks / foto). Keluar sekarang?',
+          warning: 'Draf tetap tersimpan di perangkat ini, tetapi belum dikirim ke cloud. Pilih "Tetap di Sini" lalu tekan 💾 Simpan bila ingin menyimpannya.',
+          confirmLabel: 'Keluar Tanpa Simpan', cancelLabel: 'Tetap di Sini'
+        });
         if (!ok) return false;
       }
-      exitStudyMode(!!fromPopstate);
+      // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
+      exitStudyMode(!!fromPopstate && !historyTrapActive);
       return true;
     }
 
