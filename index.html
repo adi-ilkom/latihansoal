@@ -328,6 +328,8 @@
     html.is-restoring-trigger #studyHeader #btnTopJump:not(.ring-2) { background: rgba(45, 6, 6, 0.50) !important; border-color: rgba(255, 255, 255, 0.24) !important; }
     html.is-restoring-trigger #savedModeBanner { display: block !important; }
     /* Anti-kedip: header & tombol kontrol Latihan Soal diam statis selama fase pemulihan refresh */
+    /* Kunci lebar: ketebalan huruf tombol header sama persis aktif/nonaktif (hanya warna yang berubah) */
+    #studyHeader button { font-weight: 600 !important; font-variant-numeric: tabular-nums; }
     html.study-hydrating #studyHeader, html.study-hydrating #studyHeader *, html.study-hydrating #studyView button { transition: none !important; animation: none !important; }
 
     /* ===== Mode Gelap (UI saja; kertas PDF tetap putih, header berwarna identitas tidak diubah) ===== */
@@ -483,7 +485,7 @@
       window.releaseLatihanRestoreOverlay = function () {
         document.documentElement.classList.remove('is-restoring-latihan', 'is-restoring-trigger');
         // Lepas study-hydrating setelah state & sinkronisasi awal selesai (2 frame)
-        requestAnimationFrame(function () { requestAnimationFrame(function () { document.documentElement.classList.remove('study-hydrating'); }); });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { document.documentElement.classList.remove('study-hydrating'); }, 250); }); });
       };
       try {
         if (!document.documentElement.classList.contains('is-restoring-pdf-editor')) {
@@ -1886,7 +1888,8 @@ with check (bucket_id = 'kisi-pdf');`;
           progressWidth: (document.getElementById('studyProgressBar') || { style: {} }).style.width || '',
           // Snapshot status visual header (Instant Shell pra-hidrasi)
           hdShuffled: activeCourse ? !!(isSavedFilterOn ? isTriggerShuffled : isShuffled) : false,
-          triggerCount: activeCourse ? Object.keys(getTriggerMap(activeCourse)).length : 0
+          triggerCount: activeCourse ? Object.keys(getTriggerMap(activeCourse)).length : 0,
+          noteCount: activeCourse ? getCourseNote(activeCourse).split(/\r?\n/).filter(s => s.trim()).length : 0
         };
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(payload));
       } catch (e) {}
@@ -1988,6 +1991,8 @@ with check (bucket_id = 'kisi-pdf');`;
           if (ls.progressWidth) document.getElementById('studyProgressBar').style.width = ls.progressWidth;
           // Header statis sejak frame pertama: jumlah Trigger, tombol ★ Trigger & Berurutan/Acak
           if (typeof ls.triggerCount === 'number') setTxt('savedFilterCount', String(ls.triggerCount));
+          const bNt = document.getElementById('btnTopNotes');
+          if (bNt && typeof ls.noteCount === 'number' && ls.noteCount > 0) bNt.className = 'shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 bg-blue-400 border-blue-200 text-slate-950 font-extrabold ring-2 ring-blue-300 shadow-[0_0_12px_rgba(96,165,250,0.75)]';
           const bFs = document.getElementById('btnFilterSaved');
           if (bFs && ls.isSavedFilterOn) bFs.className = 'shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 bg-amber-400 border-amber-200 text-slate-950 font-extrabold ring-2 ring-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.75)]';
           const SEGB = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
@@ -4130,7 +4135,7 @@ with check (bucket_id = 'kisi-pdf');`;
       }
 
       // Tombol filter trigger
-      document.getElementById('savedFilterCount').textContent = savedCount;
+      const sfc = document.getElementById('savedFilterCount'); if (sfc.textContent !== String(savedCount)) sfc.textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
       btnFilter.className = hdCls('amber', isSavedFilterOn);
       const bSr = document.getElementById('btnTopSearch'), bJp = document.getElementById('btnTopJump');
