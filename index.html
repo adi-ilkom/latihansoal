@@ -4,6 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Latihan Soal — Rak Kisi-Kisi PDF</title>
+  <script>
+    // Anti-kedip login: baca token sesi tersimpan secara sinkron sebelum <body> dirender.
+    // Class ls-auth-cached = ada sesi tersimpan (diverifikasi ulang di latar belakang oleh authBoot()).
+    (function () {
+      try {
+        var raw = localStorage.getItem('latihansoal-auth-token');
+        if (!raw) {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf('sb-') === 0 && k.slice(-11) === '-auth-token') { raw = localStorage.getItem(k); break; }
+          }
+        }
+        var o = raw ? JSON.parse(raw) : null;
+        if (o && o.access_token && o.user && o.user.id) document.documentElement.classList.add('ls-auth-cached');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- PWA & Mobile Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -377,6 +394,10 @@
     html.auth-locked, html.auth-locked body { overflow: hidden !important; }
     #authGate { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 55%, #0f766e 120%); color: #0f172a; }
     #authGate.auth-hidden { display: none; }
+    /* Sesi tersimpan: layar login tidak pernah tampil sekilas saat refresh */
+    html.ls-auth-cached #authGate { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+    /* Belum login / setelah logout: Menu Utama & Latihan Soal tetap tersembunyi di balik layar login */
+    html:not(.ls-auth-cached) #dashboardView, html:not(.ls-auth-cached) #studyView { visibility: hidden !important; }
     #authGate .auth-card { width: 100%; max-width: 380px; margin: auto; background: #ffffff; border-radius: 24px; padding: 26px 22px 22px; box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45); }
     #authGate .auth-logo { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0D9488, #1e3a8a); color: #fff; font-size: 26px; }
     #authGate h1 { text-align: center; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: #0f172a; }
@@ -2476,8 +2497,10 @@
 
     function authShow(panel, msg) {
       const gate = document.getElementById('authGate');
+      // Loading: biarkan tampilan cache apa adanya (tanpa kedip). Form/Retry: sesi tidak valid -> tampilkan login
+      if (panel !== 'loading') document.documentElement.classList.remove('ls-auth-cached');
       gate.classList.remove('auth-hidden');
-      document.documentElement.classList.add('auth-locked');
+      document.documentElement.classList.toggle('auth-locked', !document.documentElement.classList.contains('ls-auth-cached'));
       document.getElementById('authLoading').style.display = panel === 'loading' ? '' : 'none';
       document.getElementById('authRetry').style.display = panel === 'retry' ? '' : 'none';
       document.getElementById('authForm').style.display = panel === 'form' ? '' : 'none';
@@ -2487,6 +2510,7 @@
     function authHide() {
       document.getElementById('authGate').classList.add('auth-hidden');
       document.documentElement.classList.remove('auth-locked');
+      document.documentElement.classList.add('ls-auth-cached');
     }
     function authSetError(msg) {
       const el = document.getElementById('authError');
@@ -2703,6 +2727,7 @@
         confirmLabel: 'Ya, Keluar', busyLabel: 'Keluar...',
         onConfirm: async () => {
           authLoggingOut = true;
+          document.documentElement.classList.remove('ls-auth-cached');
           try {
             if (authUserId) await sb.from(TABLE_ACCESS).update({ active_device_id: null }).eq('user_id', authUserId);
           } catch (e) { console.error('Lepas perangkat gagal:', e); }
