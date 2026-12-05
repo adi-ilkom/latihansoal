@@ -361,6 +361,11 @@
 
     /* ===== Pengunci scroll latar belakang saat modal terbuka ===== */
     /* Tanpa modal: guliran sentuh vertikal selalu bebas (pan-x tetap ada agar geser horizontal PDF zoom tidak rusak) */
+    /* Banner Perbandingan Nomor (multi # Cari Nomor) */
+    #multiCmpBanner { background: #ede9fe; border-color: #c4b5fd; color: #3b0764; }
+    #multiCmpBanner button { background: #ffffff; border-color: #a78bfa; color: #4c1d95; }
+    html.dark-mode #multiCmpBanner { background: #2e1065; border-color: #6d28d9; color: #ede9fe; }
+    html.dark-mode #multiCmpBanner button { background: #4c1d95; border-color: #8b5cf6; color: #f5f3ff; }
     html:not(.modal-open) { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
     html.modal-open, html.modal-open body { overflow: hidden !important; overscroll-behavior: none !important; }
     [id$="Modal"], [id$="Modal"] .overflow-y-auto, [id$="Modal"] textarea { overscroll-behavior: contain; }
@@ -773,6 +778,11 @@
 
     <!-- Area Canvas PDF + Lapisan Teks Copy-Paste -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-3 py-3 pb-28 flex flex-col items-center">
+      <!-- Banner Perbandingan Nomor (multi # Cari Nomor) -->
+      <div id="multiCmpBanner" class="hidden w-full mb-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-bold">
+        <span id="multiCmpText" class="min-w-0 break-words"></span>
+        <button type="button" onclick="exitMultiCompare()" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border active:scale-95 transition">✕ Keluar</button>
+      </div>
       <!-- Loader PDF -->
       <div id="pdfLoader" class="hidden my-16 flex flex-col items-center justify-center text-slate-500">
         <div class="spinner mb-3"></div>
@@ -1178,7 +1188,8 @@
       </button>
       <div>
         <label id="jumpModalLabel" class="block text-xs text-slate-500 mb-1.5">Masukkan nomor urutan (1 - 100)</label>
-        <input id="inputJumpNumber" type="number" min="1" onkeydown="if(event.key==='Enter') executeJump()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-center" />
+        <input id="inputJumpNumber" type="text" inputmode="text" autocomplete="off" min="1" onkeydown="if(event.key==='Enter') executeJump()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-center" />
+        <p id="jumpMultiHint" class="mt-1.5 text-[11px] leading-snug text-slate-500">💡 Bisa cari banyak nomor sekaligus (tanpa batas) memakai koma, spasi, atau rentang — contoh: 40, 100 atau 10-15 (otomatis diurutkan dari terkecil).</p>
       </div>
 
       <!-- Dua Pilihan Checklist (Hanya muncul saat Mode Acak aktif; selalu terkunci di Nomor Halaman Asli) -->
@@ -1469,6 +1480,8 @@
     let isSavedFilterOn = false;
     let isSearchFilterOn = false;
     let isJumpDetourOn = false;
+    let multiCmpPages = null;   // Filter sementara Perbandingan Nomor (# Cari Nomor multi) — daftar nomor asli PDF terurut
+    let multiCmpPrevIdx = 0;    // Posisi deck sebelum masuk perbandingan, dipulihkan saat ✕ Keluar multiCmpPages = null;
     let isJumpOrigMode = false; // True saat melompat ke Nomor Halaman Asli dari Mode Acak agar navigasi Berikutnya tetap berurutan
     let searchMatchedPages = [];
     let lastSearchMatches = [];
@@ -1626,7 +1639,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function isInDetourMode() {
-      return isSavedFilterOn || isSearchFilterOn || isJumpDetourOn;
+      return isSavedFilterOn || isSearchFilterOn || isJumpDetourOn || !!multiCmpPages;
     }
 
     // ==================== ACAK MURNI ANTI-KEMBAR (UNBIASED) ====================
@@ -1847,7 +1860,7 @@ with check (bucket_id = 'kisi-pdf');`;
           hlSnapshot: activeCourse ? JSON.stringify(getSavedHighlightsMap(activeCourse)) : '{}',
           trigSnapshot: activeCourse ? JSON.stringify(getTriggerMap(activeCourse)) : '{}',
           noteSnapshot: activeCourse ? getCourseNote(activeCourse) : '',
-          currentDeckIdx: currentDeckIdx,
+          currentDeckIdx: multiCmpPages ? multiCmpPrevIdx : currentDeckIdx,
           savedMainDeckIdx: savedMainDeckIdx,
           isSavedFilterOn: isSavedFilterOn,
           isSearchFilterOn: isSearchFilterOn,
@@ -3773,7 +3786,7 @@ with check (bucket_id = 'kisi-pdf');`;
       savedMainDeckIdx = null;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       lastSearchMatches = [];
@@ -3927,7 +3940,7 @@ with check (bucket_id = 'kisi-pdf');`;
       savedMainDeckIdx = null;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       lastSearchMatches = [];
@@ -3957,6 +3970,11 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function rebuildActiveDeck() {
+      rebuildBaseDeck();
+      if (multiCmpPages && multiCmpPages.length) activeDeck = [...multiCmpPages];
+    }
+
+    function rebuildBaseDeck() {
       if (isSavedFilterOn) {
         const triggerMap = getTriggerMap(activeCourse);
         const trigPages = Object.keys(triggerMap).map(Number).filter(n => cardOrder.includes(n));
@@ -3995,7 +4013,10 @@ with check (bucket_id = 'kisi-pdf');`;
 
       const counterLabelEl = document.getElementById('studyCounterLabel');
       const counterValueEl = document.getElementById('studyCounterText');
-      if (isSavedFilterOn) {
+      if (multiCmpPages) {
+        counterLabelEl.textContent = 'Banding';
+        counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
+      } else if (isSavedFilterOn) {
         counterLabelEl.textContent = 'Trigger';
         counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
       } else if (isSearchFilterOn) {
@@ -4072,6 +4093,17 @@ with check (bucket_id = 'kisi-pdf');`;
         document.getElementById('jumpBannerReturnLabel').textContent = mainReturnLabel;
       } else {
         jumpBanner.classList.add('hidden');
+      }
+
+      // 4. Banner Perbandingan Nomor (multi # Cari Nomor)
+      const cmpBanner = document.getElementById('multiCmpBanner');
+      if (cmpBanner) {
+        if (multiCmpPages) {
+          cmpBanner.classList.remove('hidden');
+          document.getElementById('multiCmpText').textContent = multiCmpSummary(multiCmpPages);
+        } else {
+          cmpBanner.classList.add('hidden');
+        }
       }
 
       // Tombol filter trigger
@@ -4380,7 +4412,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isAnswerMode = false;
       isSavedFilterOn = true; // kunci: Mode Trigger tetap aktif, hanya ditutup lewat tombol ★ Trigger
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       rebuildActiveDeck();   // cabang Trigger: hanya daftar trigger, cardOrder/savedMainDeckIdx tidak disentuh
       currentDeckIdx = 0;    // Trigger 1/[total]
@@ -4402,7 +4434,7 @@ with check (bucket_id = 'kisi-pdf');`;
       savedMainDeckIdx = null;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
@@ -4434,7 +4466,7 @@ with check (bucket_id = 'kisi-pdf');`;
       savedMainDeckIdx = null;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
@@ -4472,7 +4504,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const resumeIdx = getMainTrainingIndex();
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
@@ -4493,7 +4525,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
@@ -4606,7 +4638,7 @@ with check (bucket_id = 'kisi-pdf');`;
       }
 
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
@@ -4683,6 +4715,7 @@ with check (bucket_id = 'kisi-pdf');`;
         returnToMainTraining();
         return;
       }
+      clearMultiCmp();
 
       const savedCount = getTriggerCount(activeCourse);
       if (savedCount === 0) {
@@ -4694,7 +4727,7 @@ with check (bucket_id = 'kisi-pdf');`;
         savedMainDeckIdx = currentDeckIdx;
       }
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       currentPageSearchHitCount = 0;
@@ -4896,13 +4929,14 @@ with check (bucket_id = 'kisi-pdf');`;
 
     function openSearchResultDeck(selectedOrigPage) {
       if (!activeCourse) return;
+      clearMultiCmp();
 
       if (savedMainDeckIdx === null) {
         savedMainDeckIdx = currentDeckIdx;
       }
 
       isSavedFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       isSearchFilterOn = true;
 
@@ -5143,8 +5177,77 @@ with check (bucket_id = 'kisi-pdf');`;
       }
     }
 
+    // ---- Perbandingan Nomor (multi # Cari Nomor) ----
+    function parseMultiNumberQuery(raw, totalPages) {
+      const set = new Set();
+      const text = String(raw || '').replace(/[‒-―−]/g, '-');
+      text.split(/[\s,;]+/).forEach(tok => {
+        if (!tok) return;
+        const m = tok.match(/^(\d+)-(\d+)$/);
+        if (m) {
+          let a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+          if (a > b) [a, b] = [b, a];
+          a = Math.max(a, 1); b = Math.min(b, totalPages);
+          for (let n = a; n <= b; n++) set.add(n);
+        } else if (/^\d+$/.test(tok)) {
+          const n = parseInt(tok, 10);
+          if (n >= 1 && n <= totalPages) set.add(n);
+        }
+      });
+      return [...set].sort((a, b) => a - b);
+    }
+
+    function multiCmpSummary(pages) {
+      const n = pages.length;
+      const shown = n > 6 ? `${pages.slice(0, 6).join(', ')} +${n - 6} lainnya` : pages.join(', ');
+      return `🔍 Perbandingan Nomor: ${shown} (${n} soal)`;
+    }
+
+    function startMultiCompare(pages) {
+      if (!multiCmpPages) multiCmpPrevIdx = currentDeckIdx;
+      multiCmpPages = [...pages];
+      rebuildActiveDeck();
+      currentDeckIdx = 0;
+      hasCountedCompletionThisPass = false;
+      isAnswerMode = false;
+      closeJumpModal(false);
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+    }
+
+    // Lepas filter perbandingan & pulihkan deck/posisi sebelumnya
+    function clearMultiCmp() {
+      if (!multiCmpPages) return false;
+      multiCmpPages = null;
+      rebuildActiveDeck();
+      currentDeckIdx = Math.max(0, Math.min(multiCmpPrevIdx, Math.max(0, activeDeck.length - 1)));
+      return true;
+    }
+
+    function exitMultiCompare() {
+      if (!clearMultiCmp()) return;
+      hasCountedCompletionThisPass = false;
+      isAnswerMode = false;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+    }
+
     function executeJump() {
-      const val = parseInt(document.getElementById('inputJumpNumber').value, 10);
+      const rawJump = document.getElementById('inputJumpNumber').value;
+      const totalPagesJump = (activeCourse && activeCourse.total_pages) || cardOrder.length || 1;
+      const multiList = parseMultiNumberQuery(rawJump, totalPagesJump);
+      if (multiList.length >= 2) {
+        startMultiCompare(multiList);
+        return;
+      }
+      if (multiList.length === 0 && /[,;\s-]/.test(rawJump.trim())) {
+        showToast(`Tidak ada nomor valid. Gunakan angka 1 - ${totalPagesJump}, contoh: 40, 100 atau 10-15`, 'warning');
+        return;
+      }
+      clearMultiCmp(); // pencarian 1 nomor: lepas perbandingan lebih dulu, lalu perilaku lama
+      const val = multiList.length === 1 ? multiList[0] : parseInt(rawJump, 10);
       const searchByOrig = isShuffleJumpOptionsVisible() && jumpSearchTarget === 'orig';
 
       if (searchByOrig) {
@@ -5183,7 +5286,7 @@ with check (bucket_id = 'kisi-pdf');`;
             savedMainDeckIdx = currentDeckIdx;
             isJumpDetourOn = true;
           } else if (isJumpDetourOn && savedMainDeckIdx !== null && targetIdx === savedMainDeckIdx) {
-            isJumpDetourOn = false;
+            isJumpDetourOn = false; multiCmpPages = null;
             savedMainDeckIdx = null;
           }
         }
@@ -6401,7 +6504,7 @@ with check (bucket_id = 'kisi-pdf');`;
       savedMainDeckIdx = null;
       isSavedFilterOn = false;
       isSearchFilterOn = false;
-      isJumpDetourOn = false;
+      isJumpDetourOn = false; multiCmpPages = null;
       isJumpOrigMode = false;
       searchMatchedPages = [];
       lastSearchQuery = '';
