@@ -373,6 +373,41 @@
         margin-bottom: auto;
       }
     }
+    /* ===== Login Tertutup (invite-only) ===== */
+    html.auth-locked, html.auth-locked body { overflow: hidden !important; }
+    #authGate { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 55%, #0f766e 120%); color: #0f172a; }
+    #authGate.auth-hidden { display: none; }
+    #authGate .auth-card { width: 100%; max-width: 380px; margin: auto; background: #ffffff; border-radius: 24px; padding: 26px 22px 22px; box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45); }
+    #authGate .auth-logo { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0D9488, #1e3a8a); color: #fff; font-size: 26px; }
+    #authGate h1 { text-align: center; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: #0f172a; }
+    #authGate .auth-sub { text-align: center; font-size: 12px; color: #64748b; margin: 2px 0 16px; }
+    #authGate label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin: 12px 0 5px; }
+    #authGate .auth-input { width: 100%; box-sizing: border-box; padding: 11px 13px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 14px; outline: none; }
+    #authGate .auth-input:focus { border-color: #0D9488; box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2); }
+    #authGate .auth-pw { position: relative; }
+    #authGate .auth-pw .auth-input { padding-right: 44px; }
+    #authGate .auth-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; background: transparent; font-size: 17px; cursor: pointer; color: #475569; }
+    #authGate .auth-err { display: none; margin-top: 12px; padding: 9px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; line-height: 1.4; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    #authGate .auth-err.show { display: block; }
+    #authGate .auth-btn { width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 14px; font-size: 14px; font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(135deg, #0D9488, #1d4ed8); }
+    #authGate .auth-btn:disabled { opacity: 0.6; cursor: default; }
+    #authGate .auth-note { margin-top: 12px; text-align: center; font-size: 11px; color: #94a3b8; }
+    #authGate .auth-center { text-align: center; padding: 8px 0; }
+    #authGate .auth-spin { width: 30px; height: 30px; margin: 6px auto 12px; border-radius: 50%; border: 3px solid rgba(100, 116, 139, 0.25); border-top-color: #0D9488; animation: spin 0.8s linear infinite; }
+    html.dark-mode #authGate .auth-card { background: #1e293b; }
+    html.dark-mode #authGate h1 { color: #f1f5f9; }
+    html.dark-mode #authGate .auth-sub, html.dark-mode #authGate label { color: #cbd5e1; }
+    html.dark-mode #authGate .auth-input { background: #0f172a; border-color: #475569; color: #f1f5f9; }
+    html.dark-mode #authGate .auth-eye { color: #cbd5e1; }
+    html.dark-mode #authGate .auth-err { background: rgba(127, 29, 29, 0.35); color: #fecaca; border-color: rgba(248, 113, 113, 0.4); }
+    html.dark-mode #authGate .auth-center { color: #e2e8f0; }
+    /* Tombol profil di header Menu Utama (tidak melebarkan baris tombol) */
+    #dashboardHeader #btnProfile { margin-left: 6px; }
+    #dashboardHeader #btnProfile .profile-label { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 640px) {
+      #dashboardHeader > div > div > div:first-child { flex: 1 1 auto; }
+      #dashboardHeader #btnProfile { margin-left: auto; }
+    }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
     #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
       align-items: center; gap: 12px; padding: 14px 26px; border-radius: 9999px; color: #F8FAFC; font-size: 16px; font-weight: 600; white-space: nowrap;
@@ -646,6 +681,34 @@
   </script>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- ==================== LOGIN TERTUTUP (INVITE-ONLY) ==================== -->
+  <div id="authGate" role="dialog" aria-modal="true" aria-label="Login">
+    <div class="auth-card">
+      <div class="auth-logo">📚</div>
+      <h1>Latihan Soal</h1>
+      <div id="authLoading" class="auth-center">
+        <div class="auth-spin"></div>
+        <div style="font-size:13px;font-weight:600;">Memeriksa sesi login...</div>
+      </div>
+      <div id="authRetry" class="auth-center" style="display:none;">
+        <div id="authRetryText" style="font-size:13px;font-weight:600;line-height:1.5;"></div>
+        <button type="button" class="auth-btn" onclick="authBoot()">Coba Lagi</button>
+      </div>
+      <form id="authForm" style="display:none;" onsubmit="return authSubmit(event)" novalidate>
+        <p class="auth-sub">Masuk dengan email atau username Anda</p>
+        <label for="authIdentity">Email atau Username</label>
+        <input id="authIdentity" class="auth-input" type="text" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
+        <label for="authPassword">Kata Sandi</label>
+        <div class="auth-pw">
+          <input id="authPassword" class="auth-input" type="password" name="password" autocomplete="current-password" />
+          <button type="button" class="auth-eye" id="authEye" onclick="authTogglePw()" aria-label="Tampilkan atau sembunyikan kata sandi">👁️</button>
+        </div>
+        <div id="authError" class="auth-err" role="alert"></div>
+        <button id="authSubmitBtn" type="submit" class="auth-btn">Masuk</button>
+        <p class="auth-note">Akses hanya untuk akun yang diundang admin.</p>
+      </form>
+    </div>
+  </div>
   <div id="pdfEditorRestoreOverlay"><div class="per-spinner"></div><div>Memuat Editor PDF...</div></div>
   <div id="latihanRestoreOverlay"><div class="per-spinner"></div><div class="lr-normal-text">Memuat Latihan Soal...</div><div class="lr-trigger-text">Memuat Mode Trigger...</div></div>
 
@@ -665,6 +728,9 @@
               <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Latihan Soal</h1>
               <p class="text-xs text-slate-400">Rak Kisi-Kisi PDF &bull; Sinkron Laptop &amp; HP</p>
             </div>
+            <button id="btnProfile" onclick="openProfileModal()" title="Profil &amp; Akun" class="hd-home-sec shrink-0 inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-white text-sm font-semibold border transition active:scale-95">
+              <span>👤</span><span id="profileLabel" class="profile-label hidden sm:inline text-xs"></span>
+            </button>
           </div>
 
           <div class="flex items-center gap-2">
@@ -1328,6 +1394,44 @@
   </div>
 
   <!-- ==================== MODAL TRIGGER ==================== -->
+  <!-- ==================== MODAL PENGATURAN PROFIL ==================== -->
+  <div id="profileModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-800 text-white flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="font-bold text-base">👤 Pengaturan Profil</h3>
+          <p id="profileEmailText" class="text-xs text-slate-300 mt-0.5 break-all"></p>
+        </div>
+        <button onclick="closeProfileModal(false)" class="p-1.5 rounded-lg hover:bg-slate-700 text-white shrink-0">✕</button>
+      </div>
+      <div class="p-5 space-y-5 overflow-y-auto" style="max-height: calc(var(--vv-h, 100dvh) - 110px);">
+        <div>
+          <div id="profileBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200"></div>
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Username &amp; Nama Tampilan</h4>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1" for="profileUsername">Username</label>
+            <input id="profileUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9._]/g,'')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-500 outline-none text-sm" />
+            <p class="text-[11px] text-slate-500 mt-1">Huruf kecil, angka, titik, dan garis bawah (3–30 karakter). Username ini bisa dipakai untuk login menggantikan email.</p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1" for="profileDisplayName">Nama Tampilan (opsional)</label>
+            <input id="profileDisplayName" type="text" maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-500 outline-none text-sm" />
+          </div>
+          <button id="btnSaveProfile" onclick="saveProfile()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold active:scale-95 transition">Simpan Profil</button>
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ganti Kata Sandi</h4>
+          <input id="profileNewPw" type="password" autocomplete="new-password" placeholder="Kata sandi baru (min. 6 karakter)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-500 outline-none text-sm" />
+          <input id="profileNewPw2" type="password" autocomplete="new-password" placeholder="Konfirmasi kata sandi baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-500 outline-none text-sm" />
+          <button id="btnChangePw" onclick="changePassword()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-sm font-bold active:scale-95 transition">Perbarui Kata Sandi</button>
+        </div>
+        <button id="btnLogout" onclick="doLogout()" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold active:scale-95 transition">Keluar dari Akun</button>
+      </div>
+    </div>
+  </div>
+
   <div id="triggerModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
       <div class="px-5 py-4 bg-amber-500 text-white flex items-start justify-between gap-2">
@@ -1698,35 +1802,9 @@
     let isIndexingPdf = false;
 
     // Skrip SQL Sinkronisasi
-    const SQL_SETUP_SCRIPT = `-- Skrip SQL Sinkronisasi Tabel & Storage Latihan Soal
-drop table if exists public.courses;
-
-create table public.courses (
-  id uuid default gen_random_uuid() primary key,
-  title text not null,
-  total_pages integer not null default 0,
-  soal_path text not null,
-  soal_url text not null,
-  kunci_path text not null,
-  kunci_url text not null,
-  current_index integer not null default 0,
-  shuffled_order jsonb default '[]'::jsonb,
-  saved_pages jsonb default '{}'::jsonb,
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-
-alter table public.courses disable row level security;
-
-insert into storage.buckets (id, name, public)
-values ('kisi-pdf', 'kisi-pdf', true)
-on conflict (id) do update set public = true;
-
-drop policy if exists "Public Access kisi-pdf" on storage.objects;
-create policy "Public Access kisi-pdf"
-on storage.objects for all
-using (bucket_id = 'kisi-pdf')
-with check (bucket_id = 'kisi-pdf');`;
+    const SQL_SETUP_SCRIPT = `-- Jalankan isi file supabase_auth_rls.sql (di folder aplikasi) pada Supabase > SQL Editor.
+-- File itu membuat tabel akses pengguna, kolom user_id, RLS, dan kebijakan Storage.
+-- Tidak ada perintah yang menghapus tabel atau data yang sudah ada.`;
 
     // ==================== HELPER TRIGGER, CATATAN, HIGHLIGHT, TAMAT & PIN ====================
     function getTriggerMap(course) {
@@ -1907,7 +1985,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
     function setupSmartCloudSync() {
       const onDeviceReturn = () => {
-        if (document.visibilityState === 'hidden') return;
+        if (!authReady || document.visibilityState === 'hidden') return;
         const now = Date.now();
         if (now - lastCloudCheckAt < 2500) return;
         lastCloudCheckAt = now;
@@ -1936,8 +2014,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const targetCourseId = activeCourse.id;
 
       try {
-        const { data: cloudRow, error } = await sb
-          .from(TABLE_COURSES)
+        const { data: cloudRow, error } = await coursesTbl()
           .select('*')
           .eq('id', targetCourseId)
           .single();
@@ -2203,8 +2280,275 @@ with check (bucket_id = 'kisi-pdf');`;
       setupEditMode();
       setupBackNavigation();
       setupSmartCloudSync();
-      loadCourses(false);
+      authBoot();
     });
+
+    // ==================== LOGIN TERTUTUP, PROFIL & KUNCI PERANGKAT ====================
+    const DEVICE_ID_KEY = 'latihansoal-device-id';
+    const AUTH_MSG_KEY = 'latihansoal_auth_msg';
+    const TABLE_ACCESS = 'user_access';
+    let authReady = false;
+    let authLoggingOut = false;
+    let authUserId = null;
+    let authUserEmail = '';
+    let authProfile = null;
+
+    function getDeviceId() {
+      let id = null;
+      try { id = localStorage.getItem(DEVICE_ID_KEY); } catch (e) {}
+      if (!id) {
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+          : 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        try { localStorage.setItem(DEVICE_ID_KEY, id); } catch (e) {}
+      }
+      return id;
+    }
+
+    // Semua query tabel mata kuliah selalu dibatasi user_id pengguna yang login (RLS sebagai lapis kedua)
+    function coursesTbl() {
+      if (!authUserId) throw new Error('Belum login');
+      const uid = authUserId;
+      const t = sb.from(TABLE_COURSES);
+      return {
+        select: (...a) => t.select(...a).eq('user_id', uid),
+        update: (v) => t.update(v).eq('user_id', uid),
+        delete: () => t.delete().eq('user_id', uid),
+        insert: (rows) => t.insert((Array.isArray(rows) ? rows : [rows]).map(r => ({ ...r, user_id: uid })))
+      };
+    }
+
+    function authShow(panel, msg) {
+      const gate = document.getElementById('authGate');
+      gate.classList.remove('auth-hidden');
+      document.documentElement.classList.add('auth-locked');
+      document.getElementById('authLoading').style.display = panel === 'loading' ? '' : 'none';
+      document.getElementById('authRetry').style.display = panel === 'retry' ? '' : 'none';
+      document.getElementById('authForm').style.display = panel === 'form' ? '' : 'none';
+      if (panel === 'retry') document.getElementById('authRetryText').textContent = msg || '';
+      if (panel === 'form') authSetError(msg || '');
+    }
+    function authHide() {
+      document.getElementById('authGate').classList.add('auth-hidden');
+      document.documentElement.classList.remove('auth-locked');
+    }
+    function authSetError(msg) {
+      const el = document.getElementById('authError');
+      el.textContent = msg || '';
+      el.classList.toggle('show', !!msg);
+    }
+    function authTogglePw() {
+      const i = document.getElementById('authPassword');
+      const show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      document.getElementById('authEye').textContent = show ? '🙈' : '👁️';
+    }
+    function authIsNetworkError(err) {
+      const m = String((err && (err.message || err.name)) || '').toLowerCase();
+      return m.includes('fetch') || m.includes('network') || m.includes('failed') || m.includes('timeout') || (err && err.status === 0);
+    }
+
+    // Periksa kuota perangkat. Hasil: ok | blocked | noprofile | error
+    async function authEnforceDevice(user) {
+      const { data, error } = await sb.from(TABLE_ACCESS).select('*').eq('user_id', user.id).maybeSingle();
+      if (error) return { status: 'error', error };
+      if (!data) return { status: 'noprofile' };
+      authProfile = data;
+      if (data.is_admin === true || (data.max_devices || 1) > 1) return { status: 'ok' };
+      const dev = getDeviceId();
+      if (data.active_device_id === dev) return { status: 'ok' };
+      if (data.active_device_id) return { status: 'blocked' };
+      const { data: upd, error: upErr } = await sb.from(TABLE_ACCESS)
+        .update({ active_device_id: dev })
+        .eq('user_id', user.id)
+        .is('active_device_id', null)
+        .select('user_id');
+      if (upErr) return { status: 'error', error: upErr };
+      if (!upd || !upd.length) return { status: 'blocked' };
+      authProfile.active_device_id = dev;
+      return { status: 'ok' };
+    }
+
+    const AUTH_BLOCKED_MSG = 'Akun ini dibatasi hanya untuk 1 perangkat dan sedang aktif di perangkat lain. Silakan Logout terlebih dahulu di perangkat tersebut.';
+
+    async function authFinish(user) {
+      const res = await authEnforceDevice(user);
+      if (res.status === 'ok') {
+        authUserId = user.id;
+        authUserEmail = user.email || '';
+        authReady = true;
+        updateProfileLabel();
+        authHide();
+        loadCourses(false);
+        return true;
+      }
+      if (res.status === 'error') {
+        authShow('retry', 'Tidak dapat menghubungi server. Periksa koneksi internet Anda, lalu coba lagi.');
+        return false;
+      }
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+      authProfile = null;
+      authShow('form', res.status === 'blocked' ? AUTH_BLOCKED_MSG : 'Akun Anda belum terdaftar di sistem akses. Hubungi admin.');
+      return false;
+    }
+
+    async function authBoot() {
+      authShow('loading');
+      let session = null;
+      try {
+        const { data, error } = await sb.auth.getSession();
+        if (error && authIsNetworkError(error)) {
+          authShow('retry', 'Tidak dapat menghubungi server. Periksa koneksi internet Anda, lalu coba lagi.');
+          return;
+        }
+        session = data && data.session;
+      } catch (e) {
+        authShow('retry', 'Tidak dapat menghubungi server. Periksa koneksi internet Anda, lalu coba lagi.');
+        return;
+      }
+      if (!session) {
+        let hasStored = false;
+        try { hasStored = !!localStorage.getItem('latihansoal-auth-token'); } catch (e) {}
+        if (hasStored && !navigator.onLine) {
+          authShow('retry', 'Anda sedang offline. Sambungkan internet lalu coba lagi.');
+          return;
+        }
+        let msg = '';
+        try { msg = sessionStorage.getItem(AUTH_MSG_KEY) || ''; sessionStorage.removeItem(AUTH_MSG_KEY); } catch (e) {}
+        authShow('form', msg);
+        return;
+      }
+      await authFinish(session.user);
+    }
+
+    async function authSubmit(ev) {
+      if (ev) ev.preventDefault();
+      const idRaw = document.getElementById('authIdentity').value.trim();
+      const pw = document.getElementById('authPassword').value;
+      const btn = document.getElementById('authSubmitBtn');
+      authSetError('');
+      if (!idRaw || !pw) { authSetError('Isi email/username dan kata sandi.'); return false; }
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      try {
+        let email = idRaw;
+        const isEmail = idRaw.includes('@');
+        if (!isEmail) {
+          const { data, error } = await sb.rpc('get_email_by_username', { p_username: idRaw.toLowerCase() });
+          if (error) {
+            authSetError(authIsNetworkError(error) ? 'Tidak dapat menghubungi server. Periksa koneksi internet Anda.' : 'Username atau kata sandi salah.');
+            return false;
+          }
+          if (!data) { authSetError('Username atau kata sandi salah.'); return false; }
+          email = data;
+        }
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+        if (error || !data || !data.user) {
+          if (error && authIsNetworkError(error)) authSetError('Tidak dapat menghubungi server. Periksa koneksi internet Anda.');
+          else authSetError(isEmail ? 'Email atau kata sandi salah.' : 'Username atau kata sandi salah.');
+          return false;
+        }
+        document.getElementById('authPassword').value = '';
+        await authFinish(data.user);
+      } catch (e) {
+        authSetError('Terjadi kesalahan: ' + (e.message || e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+      return false;
+    }
+
+    function updateProfileLabel() {
+      const el = document.getElementById('profileLabel');
+      if (!el) return;
+      const name = authProfile && (authProfile.username || authProfile.display_name);
+      el.textContent = name || '';
+      document.getElementById('btnProfile').title = 'Profil & Akun' + (name ? ' (' + name + ')' : '');
+    }
+
+    function openProfileModal() {
+      if (!authProfile) return;
+      document.getElementById('profileEmailText').textContent = authProfile.email || authUserEmail;
+      const admin = authProfile.is_admin === true;
+      const badge = document.getElementById('profileBadge');
+      badge.textContent = admin ? '👑 Admin • Multi-Perangkat' : '🔒 Akun Standar • Maks. 1 Perangkat';
+      document.getElementById('profileUsername').value = authProfile.username || '';
+      document.getElementById('profileDisplayName').value = authProfile.display_name || '';
+      document.getElementById('profileNewPw').value = '';
+      document.getElementById('profileNewPw2').value = '';
+      document.getElementById('profileModal').classList.remove('hidden');
+      ensureHistoryTrap();
+    }
+    function closeProfileModal(fromPopstate = false) {
+      document.getElementById('profileModal').classList.add('hidden');
+      if (!fromPopstate) releaseHistoryTrapIfIdle();
+    }
+
+    async function saveProfile() {
+      if (!authUserId) return;
+      const uname = document.getElementById('profileUsername').value.trim().toLowerCase();
+      const dname = document.getElementById('profileDisplayName').value.trim();
+      if (uname && !/^[a-z0-9._]{3,30}$/.test(uname)) {
+        showToast('Username 3–30 karakter: huruf kecil, angka, titik, atau garis bawah.', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btnSaveProfile');
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.from(TABLE_ACCESS)
+          .update({ username: uname || null, display_name: dname || null, updated_at: new Date().toISOString() })
+          .eq('user_id', authUserId)
+          .select('*')
+          .single();
+        if (error) {
+          if (error.code === '23505' || /duplicate|unique/i.test(error.message || '')) {
+            showToast('Username sudah digunakan akun lain, silakan pilih username berbeda.', 'error');
+          } else {
+            showToast('Gagal menyimpan profil: ' + error.message, 'error');
+          }
+          return;
+        }
+        authProfile = data;
+        updateProfileLabel();
+        showToast('Profil berhasil disimpan', 'success');
+      } catch (e) {
+        showToast('Gagal menyimpan profil: ' + (e.message || e), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function changePassword() {
+      const a = document.getElementById('profileNewPw').value;
+      const b = document.getElementById('profileNewPw2').value;
+      if (a.length < 6) { showToast('Kata sandi baru minimal 6 karakter.', 'warning'); return; }
+      if (a !== b) { showToast('Konfirmasi kata sandi tidak sama.', 'warning'); return; }
+      const btn = document.getElementById('btnChangePw');
+      btn.disabled = true;
+      try {
+        const { error } = await sb.auth.updateUser({ password: a });
+        if (error) { showToast('Gagal memperbarui kata sandi: ' + error.message, 'error'); return; }
+        document.getElementById('profileNewPw').value = '';
+        document.getElementById('profileNewPw2').value = '';
+        showToast('Kata sandi berhasil diperbarui', 'success');
+      } catch (e) {
+        showToast('Gagal memperbarui kata sandi: ' + (e.message || e), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function doLogout() {
+      if (!confirm('Keluar dari akun ini di perangkat ini?')) return;
+      authLoggingOut = true;
+      try {
+        if (authUserId) await sb.from(TABLE_ACCESS).update({ active_device_id: null }).eq('user_id', authUserId);
+      } catch (e) { console.error('Lepas perangkat gagal:', e); }
+      try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
+      try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
+      try { sessionStorage.clear(); } catch (e) {}
+      location.reload();
+    }
 
     function getActiveSupabaseCreds() {
       const url = (localStorage.getItem(LS_URL_KEY) || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
@@ -2212,9 +2556,22 @@ with check (bucket_id = 'kisi-pdf');`;
       return { url, key };
     }
 
+    let sbSig = '';
+    let authSub = null;
     function initSupabaseClient() {
       const { url, key } = getActiveSupabaseCreds();
-      sb = window.supabase.createClient(url, key);
+      const sig = url + '|' + key;
+      if (!sb || sig !== sbSig) {
+        if (authSub) { try { authSub.unsubscribe(); } catch (e) {} authSub = null; }
+        sb = window.supabase.createClient(url, key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'latihansoal-auth-token' }
+        });
+        sbSig = sig;
+        const { data } = sb.auth.onAuthStateChange((event) => {
+          if (event === 'SIGNED_OUT' && authReady && !authLoggingOut) location.reload();
+        });
+        authSub = data && data.subscription;
+      }
       document.getElementById('settingsCloudUrlPreview').textContent = url;
       document.getElementById('inputSupabaseUrl').value = url;
       document.getElementById('inputSupabaseKey').value = key;
@@ -2222,7 +2579,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
     // ==================== NAVIGASI TOMBOL BACK HP & PANAH KIRI ATAS ====================
     function getTopOpenModal() {
-      const modalIds = ['deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal'];
+      const modalIds = ['deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal', 'profileModal'];
       for (const id of modalIds) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return id;
@@ -2278,7 +2635,7 @@ with check (bucket_id = 'kisi-pdf');`;
     }
 
     function goHomeToDashboard() {
-      ['deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal'].forEach(id => {
+      ['deleteHighlightModal', 'completionModal', 'notesModal', 'triggerModal', 'jumpModal', 'searchModal', 'filesModal', 'settingsModal', 'uploadModal', 'profileModal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       notesTargetCourseId = null;
@@ -2303,6 +2660,7 @@ with check (bucket_id = 'kisi-pdf');`;
         else if (openModal === 'filesModal') closeFilesModal(fromPopstate);
         else if (openModal === 'settingsModal') closeSettingsModal(fromPopstate);
         else if (openModal === 'uploadModal') closeUploadModal(fromPopstate);
+        else if (openModal === 'profileModal') closeProfileModal(fromPopstate);
         return;
       }
 
@@ -3010,7 +3368,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const nowIso = new Date().toISOString();
 
       try {
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           saved_pages: updatedSavedPages,
           updated_at: nowIso
         }).eq('id', activeCourse.id);
@@ -3094,7 +3452,7 @@ with check (bucket_id = 'kisi-pdf');`;
         };
         const nowIso = new Date().toISOString();
 
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           saved_pages: updatedSavedPages,
           updated_at: nowIso
         }).eq('id', activeCourse.id);
@@ -3408,7 +3766,7 @@ with check (bucket_id = 'kisi-pdf');`;
         for (const item of data.courses) {
           const match = coursesList.find(c => c.id === item.id || c.title === item.title);
           if (match) {
-            await sb.from(TABLE_COURSES).update({
+            await coursesTbl().update({
               current_index: item.current_index || 0,
               shuffled_order: item.shuffled_order || [],
               saved_pages: item.saved_pages || {},
@@ -3437,8 +3795,7 @@ with check (bucket_id = 'kisi-pdf');`;
       document.getElementById('schemaWarningBox').classList.add('hidden');
 
       try {
-        const { data, error } = await sb
-          .from(TABLE_COURSES)
+        const { data, error } = await coursesTbl()
           .select('*')
           .order('created_at', { ascending: false });
 
@@ -3463,7 +3820,7 @@ with check (bucket_id = 'kisi-pdf');`;
         document.getElementById('courseCountText').textContent = 'Gagal memuat data cloud';
         document.getElementById('schemaWarningBox').classList.remove('hidden');
         document.getElementById('schemaWarningText').textContent =
-          `Pesan server: "${err.message}". Jika ini pertama kali memakai versi baru, salin Skrip SQL lalu jalankan di SQL Editor Supabase (pilih Run without RLS).`;
+          `Pesan server: "${err.message}". Jika ini pertama kali memakai versi baru, jalankan file supabase_auth_rls.sql di SQL Editor Supabase.`;
       }
     }
 
@@ -3574,7 +3931,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const nowIso = new Date().toISOString();
 
       try {
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           saved_pages: updatedMap,
           updated_at: nowIso
         }).eq('id', target.id);
@@ -3619,7 +3976,7 @@ with check (bucket_id = 'kisi-pdf');`;
         if (paths.length > 0) {
           await sb.storage.from(STORAGE_BUCKET).remove(paths);
         }
-        const { error } = await sb.from(TABLE_COURSES).delete().eq('id', courseId);
+        const { error } = await coursesTbl().delete().eq('id', courseId);
         if (error) throw error;
         try { localStorage.removeItem(getDraftStorageKey(courseId)); } catch (e) {}
         try { localStorage.removeItem(annDraftKey(courseId)); } catch (e) {}
@@ -3729,7 +4086,7 @@ with check (bucket_id = 'kisi-pdf');`;
       btn.disabled = true;
 
       try {
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           saved_pages: updatedMap,
           updated_at: nowIso
         }).eq('id', target.id);
@@ -3916,7 +4273,7 @@ with check (bucket_id = 'kisi-pdf');`;
       try {
         const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 35) || 'matkul';
         const stamp = Date.now();
-        const soalPath = `${stamp}_${slug}_soal.pdf`;
+        const soalPath = `${authUserId}/${stamp}_${slug}_soal.pdf`;
 
         setProgress(25, 'Mengunggah PDF Soal...');
         const upSoal = await sb.storage.from(STORAGE_BUCKET).upload(soalPath, selectedSoalFile, {
@@ -3931,7 +4288,7 @@ with check (bucket_id = 'kisi-pdf');`;
         let totalPages = soalPageCount;
 
         if (selectedKunciFile) {
-          kunciPath = `${stamp}_${slug}_kunci.pdf`;
+          kunciPath = `${authUserId}/${stamp}_${slug}_kunci.pdf`;
           setProgress(60, 'Mengunggah PDF Kunci...');
           const upKunci = await sb.storage.from(STORAGE_BUCKET).upload(kunciPath, selectedKunciFile, {
             contentType: 'application/pdf',
@@ -3944,7 +4301,7 @@ with check (bucket_id = 'kisi-pdf');`;
 
         setProgress(88, 'Menyimpan data mata kuliah...');
 
-        const { error: dbErr } = await sb.from(TABLE_COURSES).insert([{
+        const { error: dbErr } = await coursesTbl().insert([{
           title,
           total_pages: totalPages,
           soal_path: soalPath,
@@ -4728,7 +5085,7 @@ with check (bucket_id = 'kisi-pdf');`;
       renderCurrentPage();
       showToast('Urutan dikembalikan berurutan (1, 2, 3...)', 'info');
 
-      await sb.from(TABLE_COURSES).update({
+      await coursesTbl().update({
         shuffled_order: [],
         current_index: 0,
         updated_at: nowIso
@@ -4760,7 +5117,7 @@ with check (bucket_id = 'kisi-pdf');`;
       renderCurrentPage();
       showToast('Urutan soal diacak baru & disimpan ke cloud', 'success');
 
-      await sb.from(TABLE_COURSES).update({
+      await coursesTbl().update({
         shuffled_order: cardOrder,
         current_index: 0,
         updated_at: nowIso
@@ -4839,7 +5196,7 @@ with check (bucket_id = 'kisi-pdf');`;
       saveActiveSession();
 
       try {
-        await sb.from(TABLE_COURSES).update({
+        await coursesTbl().update({
           saved_pages: updatedMap,
           updated_at: nowIso
         }).eq('id', activeCourse.id);
@@ -4943,7 +5300,7 @@ with check (bucket_id = 'kisi-pdf');`;
       );
 
       try {
-        await sb.from(TABLE_COURSES).update({
+        await coursesTbl().update({
           shuffled_order: isShuffled ? cardOrder : [],
           current_index: 0,
           updated_at: nowIso
@@ -4976,7 +5333,7 @@ with check (bucket_id = 'kisi-pdf');`;
       if (activeCourse) {
         const nowIso = new Date().toISOString();
         try {
-          await sb.from(TABLE_COURSES).update({
+          await coursesTbl().update({
             current_index: 0,
             updated_at: nowIso
           }).eq('id', activeCourse.id);
@@ -5276,7 +5633,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const syncedCourseId = activeCourse.id;
 
       try {
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           current_index: syncedIdx,
           updated_at: nowIso
         }).eq('id', syncedCourseId);
@@ -5325,7 +5682,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const nowIso = new Date().toISOString();
 
       try {
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           saved_pages: updatedMap,
           updated_at: nowIso
         }).eq('id', activeCourse.id);
@@ -5356,7 +5713,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const nowIso = new Date().toISOString();
 
       try {
-        const { error } = await sb.from(TABLE_COURSES).update({
+        const { error } = await coursesTbl().update({
           saved_pages: updatedMap,
           updated_at: nowIso
         }).eq('id', activeCourse.id);
@@ -6557,7 +6914,7 @@ with check (bucket_id = 'kisi-pdf');`;
       showToast('Mengunggah foto...', 'info');
       try {
         const prep = await annPrepareImage(file);
-        const path = `annotations/${activeCourse.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${prep.ext}`;
+        const path = `${authUserId}/annotations/${activeCourse.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${prep.ext}`;
         const up = await sb.storage.from(STORAGE_BUCKET).upload(path, prep.blob, { contentType: prep.type, upsert: false });
         if (up.error) throw up.error;
         const url = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -7454,7 +7811,7 @@ with check (bucket_id = 'kisi-pdf');`;
       isSyncingFromCloud = true;
       const id = activeCourse.id;
       try {
-        const { data, error } = await sb.from(TABLE_COURSES).select('*').eq('id', id).single();
+        const { data, error } = await coursesTbl().select('*').eq('id', id).single();
         if (error || !data || !ed.on || !activeCourse || activeCourse.id !== id) return;
         const lu = activeCourse.updated_at ? new Date(activeCourse.updated_at).getTime() : 0;
         const cu = data.updated_at ? new Date(data.updated_at).getTime() : 0;
