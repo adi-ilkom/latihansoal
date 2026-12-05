@@ -242,12 +242,26 @@
       #triggerDisplayBox > div:first-child > div:first-child {
         display: none;
       }
+      #triggerLockedBox {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      #btnAddTriggerInline {
+        flex: 0 0 auto;
+        height: 18px;
+        padding: 0 8px;
+        font-size: 11px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
       #triggerDisplayText {
         font-size: 12.5px;
         line-height: 1.2;
       }
       #triggerDisplayText::before {
-        content: "💡 ";
+        content: "💡 Trigger: ";
+        font-weight: 800;
+        color: #b45309;
       }
       #triggerDisplayBox > button {
         padding: 0 8px;
@@ -265,8 +279,9 @@
         min-height: 100dvh;
       }
       div.contents + main {
-        padding-top: 0;
-        padding-bottom: 54px;
+        padding-top: 9px;
+        padding-bottom: 53px;
+        justify-content: center;
       }
       #canvasContainer {
         padding-top: 0;
@@ -289,6 +304,7 @@
         padding-bottom: 5px;
       }
     }
+    @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
     #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
       align-items: center; gap: 12px; padding: 14px 26px; border-radius: 9999px; color: #F8FAFC; font-size: 16px; font-weight: 600; white-space: nowrap;
@@ -868,7 +884,8 @@
         </button>
       </div>
       <div id="triggerLockedBox" class="bg-slate-200/70 border border-slate-300/80 rounded-xl px-3.5 h-[62px] flex items-center justify-between text-slate-500 text-xs font-medium md:h-[46px] md:bg-slate-200/80 md:border-slate-300/90">
-        <span id="triggerLockedText">🔒 Pengingat Trigger Tersembunyi</span>
+        <span id="triggerLockedText" class="min-w-0 truncate">🔒 Pengingat Trigger Tersembunyi</span>
+        <button id="btnAddTriggerInline" type="button" onclick="openTriggerModal()" class="hidden shrink-0 text-xs font-semibold text-amber-800 bg-amber-200/70 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition">+ Tambah Trigger</button>
       </div>
     </div>
 
@@ -4288,6 +4305,8 @@ with check (bucket_id = 'kisi-pdf');`;
       if (lockedBox) {
         lockedBox.classList.toggle('hidden', !!(isAnswerMode && isSaved));
         document.getElementById('triggerLockedText').textContent = isAnswerMode ? 'Tidak ada pengingat trigger di halaman ini' : '🔒 Pengingat Trigger Tersembunyi';
+        const addTrigBtn = document.getElementById('btnAddTriggerInline');
+        if (addTrigBtn) addTrigBtn.classList.toggle('hidden', !isAnswerMode);
       }
 
       if (highlightMode && !isAnswerMode) setHighlightMode(false);
