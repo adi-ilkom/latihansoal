@@ -429,6 +429,25 @@
     html.dark-mode #customConfirmModal[data-tone="warn"] .cc-item { background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.4); color: #fde68a; }
     html.dark-mode #customConfirmModal[data-tone="neutral"] .cc-item { background: #0f172a; border-color: #475569; color: #e2e8f0; }
     html.dark-mode #customConfirmModal #ccCancel { background: #334155 !important; color: #f1f5f9 !important; border-color: #475569 !important; }
+    /* ===== Desktop/laptop saja: tombol aksi + akun sejajar di pojok kanan atas (HP tidak terpengaruh) ===== */
+    @media (min-width: 768px) {
+      #dashboardHeader > div > div { gap: 10px; flex-wrap: nowrap; }
+      #dashboardHeader > div > div > div { display: contents; }
+      #dashboardHeader div.hd-home-accent { order: 0; margin-right: 2px; }
+      #dashboardHeader > div > div > div:first-child > div:nth-child(2) { order: 1; }
+      #dashboardHeader button[onclick="openFilesModal()"] { order: 2; margin-left: auto; }
+      #dashboardHeader button[onclick="openUploadModal()"] { order: 3; }
+      #dashboardHeader #btnProfile { order: 4; margin-left: 0; position: relative; }
+      #dashboardHeader #btnProfile::before { content: ""; position: absolute; left: -6px; top: 50%; width: 0; height: 22px; transform: translateY(-50%); border-left: 1px solid rgba(255, 255, 255, 0.25); pointer-events: none; }
+      #dashboardHeader button[onclick="openSettingsModal()"] { order: 5; }
+      #dashboardHeader button[onclick="openFilesModal()"],
+      #dashboardHeader button[onclick="openUploadModal()"],
+      #dashboardHeader #btnProfile,
+      #dashboardHeader button[onclick="openSettingsModal()"] { box-sizing: border-box; height: 40px; align-items: center; justify-content: center; }
+      #dashboardHeader button[onclick] { flex-shrink: 0; white-space: nowrap; }
+      #dashboardHeader #btnProfile .profile-label { font-size: 13px; }
+      #dashboardHeader #btnProfile:hover { background: rgba(6, 44, 48, 0.55) !important; }
+    }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
     #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
       align-items: center; gap: 12px; padding: 14px 26px; border-radius: 9999px; color: #F8FAFC; font-size: 16px; font-weight: 600; white-space: nowrap;
