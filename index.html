@@ -197,8 +197,22 @@
       }
       /* 2. Pil Zoom lebih ringkas */
       div:has(> #modeBadge) > div:last-child > div:last-child {
-        padding: 2px;
+        box-sizing: border-box;
+        height: 26px;
+        min-height: 26px;
+        max-height: 26px;
+        padding: 0 2px;
         gap: 2px;
+        align-items: center;
+      }
+      #modeBadge {
+        box-sizing: border-box;
+        height: 26px;
+        min-height: 26px;
+        max-height: 26px;
+        padding-top: 0;
+        padding-bottom: 0;
+        line-height: 1;
       }
       div:has(> #modeBadge) > div:last-child > div:last-child > button {
         width: 24px;
@@ -218,7 +232,7 @@
       }
       /* 3. Kotak Trigger: bilah tipis 1 baris, tinggi tetap 27px (identik Mode Soal & Jawaban) */
       #triggerDisplayWrap {
-        padding-top: 3px;
+        padding-top: 8px;
       }
       #triggerDisplayBox,
       #triggerLockedBox {
@@ -279,9 +293,9 @@
         min-height: 100dvh;
       }
       div.contents + main {
-        padding-top: 9px;
+        padding-top: 8px;
         padding-bottom: 53px;
-        justify-content: center;
+        justify-content: flex-start;
       }
       #canvasContainer {
         padding-top: 0;
