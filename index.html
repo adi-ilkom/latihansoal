@@ -281,7 +281,7 @@
         line-height: 1.2;
         white-space: nowrap;
       }
-      #triggerDisplayText {
+      #triggerDisplayBox .trig-track .trig-text {
         font-size: 12.5px;
         line-height: 1.2;
       }
@@ -331,7 +331,12 @@
     #triggerDisplayBox .trig-track { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; cursor: default; }
     #triggerDisplayBox .trig-track.is-marquee { cursor: pointer; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
     #triggerDisplayBox .trig-mq { display: inline-flex; white-space: nowrap; will-change: transform; }
-    #triggerDisplayBox .trig-text { display: inline-block; white-space: nowrap; padding-right: 36px; }
+    #triggerDisplayBox .trig-mq, #triggerDisplayBox .trig-text { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    #triggerDisplayBox .trig-text { display: inline-block; flex-shrink: 0; white-space: nowrap; padding-right: 2.5rem; font-family: inherit; font-weight: 500; font-style: normal; font-size: 14px; line-height: 1.25; letter-spacing: normal; transform-origin: left center; }
+    #triggerDisplayBox .trig-track.is-short .trig-text { animation: triggerShortPulse 2.8s ease-in-out infinite; }
+    #triggerDisplayBox .trig-track.is-short.is-paused .trig-text { animation-play-state: paused; }
+    #triggerDisplayBox .trig-track.is-short { cursor: pointer; }
+    @keyframes triggerShortPulse { 0%, 100% { transform: scale(1); color: #78350f; } 50% { transform: scale(1.045); color: #b45309; } }
     #triggerDisplayBox .trig-track.is-marquee .trig-mq { animation: trigMq var(--mq-dur, 10s) linear infinite; }
     #triggerDisplayBox .trig-track.is-marquee.is-paused .trig-mq { animation-play-state: paused; }
     @keyframes trigMq { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
@@ -4370,7 +4375,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const txt = document.getElementById('triggerDisplayText');
       if (!track || !mq || !txt) return;
       requestAnimationFrame(() => {
-        track.classList.remove('is-marquee', 'is-paused');
+        track.classList.remove('is-marquee', 'is-short', 'is-paused');
         mq.querySelectorAll('.trig-clone').forEach(n => n.remove());
         if (!track.clientWidth) return; // kotak tersembunyi: diukur ulang saat tampil (ResizeObserver)
         const dist = txt.offsetWidth; // sudah termasuk jeda 36px
@@ -4384,6 +4389,8 @@ with check (bucket_id = 'kisi-pdf');`;
           track.style.setProperty('--mq-dist', dist + 'px');
           track.style.setProperty('--mq-dur', (dist / 40).toFixed(2) + 's');
           track.classList.add('is-marquee');
+        } else if (textW > 0) {
+          track.classList.add('is-short');
         }
       });
     }
@@ -4394,7 +4401,7 @@ with check (bucket_id = 'kisi-pdf');`;
       box.addEventListener('click', (e) => {
         if (e.target.closest('button')) return; // tombol Ubah tetap normal
         e.stopPropagation();
-        if (track.classList.contains('is-marquee')) track.classList.toggle('is-paused');
+        if (track.classList.contains('is-marquee') || track.classList.contains('is-short')) track.classList.toggle('is-paused');
       });
       if (window.ResizeObserver) {
         let lastW = 0;
