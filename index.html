@@ -166,10 +166,7 @@
     #pdfPageStage.hl-on .textLayer, #editView.hl-on .textLayer { cursor: text; }
 
     /* ===== Mode ✏️ Edit Dokumen (scroll kontinu) ===== */
-    /* Tampilan 1 halaman aktif: hanya .ed-active yang tampil; halaman lain disembunyikan (DOM & koordinat anotasi tetap sama) */
-    #edPages { position: relative; width: max-content; min-width: 100%; min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 8px 12px; box-sizing: border-box; }
-    .ed-stage { display: none; }
-    .ed-stage.ed-active { display: block; margin-top: auto; margin-bottom: auto; }
+    #edPages { position: relative; width: max-content; min-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 12px 24px; box-sizing: border-box; }
     .ed-stage { position: relative; flex: none; background: #ffffff; box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.28); isolation: isolate; overflow: hidden; }
     .ed-stage > canvas { display: block; width: 100%; height: 100%; }
     .ed-annot { position: absolute; inset: 0; pointer-events: none; }
@@ -1866,7 +1863,7 @@
     // Status Mode ✏️ Edit Dokumen (scroll kontinu)
     const ed = {
       on: false, token: 0, total: 0, zoom: 1, fitW: 0, curPage: 1, focusPage: null,
-      fitH: 0, shown: 0, pages: {}, base: {}, tops: [], queue: [], active: 0, winRaf: 0, scrollRaf: 0,
+      pages: {}, base: {}, tops: [], queue: [], active: 0, winRaf: 0, scrollRaf: 0,
       io: null, thumbIO: null, thumbsBuilt: false, thumbQueue: [], thumbBusy: false, resizeTimer: null
     };
     let isSavedFilterOn = false;
@@ -7497,38 +7494,21 @@
       }
     }
 
-    // Ruang kerja bersih untuk 1 halaman penuh (antara header editor & bilah navigasi bawah)
-    function edFitDims() {
-      const sc = $ed('edScroll');
-      return {
-        w: Math.max(240, sc.clientWidth - 24),
-        h: Math.max(200, sc.clientHeight - 18)
-      };
-    }
-    // Skala "Pas" = muat 1 halaman penuh (lebar & tinggi), lalu dikalikan zoom
-    function edScaleFor(n) {
-      const base = ed.base[n] || ed.base[1] || { w: 595, h: 842 };
-      const fit = Math.min(Math.min(ed.fitW, 900) / base.w, ed.fitH / base.h);
-      return fit * ed.zoom;
-    }
-    function edSetActive(n) {
-      if (ed.shown && ed.shown !== n && ed.pages[ed.shown]) ed.pages[ed.shown].el.classList.remove('ed-active');
-      const st = ed.pages[n];
-      if (st) st.el.classList.add('ed-active');
-      ed.shown = n;
+    function edFitWidth() {
+      return Math.max(240, Math.min($ed('edScroll').clientWidth - 24, 900));
     }
 
     function edBuildPages() {
       const host = $ed('edPages');
       if (ed.io) ed.io.disconnect();
+      ed.io = new IntersectionObserver(() => edScheduleWindow(), { root: $ed('edScroll'), rootMargin: '0px', threshold: 0 });
       host.innerHTML = '';
       ed.pages = {};
-      { const d = edFitDims(); ed.fitW = d.w; ed.fitH = d.h; }
-      ed.shown = 0;
+      ed.fitW = edFitWidth();
       const frag = document.createDocumentFragment();
       for (let n = 1; n <= ed.total; n++) {
         const base = ed.base[n] || ed.base[1] || { w: 595, h: 842 };
-        const scale = edScaleFor(n);
+        const scale = ed.fitW / base.w * ed.zoom;
         const w = Math.floor(base.w * scale), h = Math.floor(base.h * scale);
         const stage = document.createElement('div');
         stage.className = 'ed-stage';
@@ -7546,14 +7526,18 @@
         ed.pages[n] = { el: stage, canvas, text, annot, state: 'idle', ver: 0, scale, w, h, task: null };
       }
       host.appendChild(frag);
-      edSetActive(Math.max(1, Math.min(ed.total, ed.curPage || 1)));
+      for (let n = 1; n <= ed.total; n++) ed.io.observe(ed.pages[n].el);
       edMeasure();
     }
 
     function edMeasure() {
-      // Hanya 1 halaman tampil: posisi gulir selalu relatif terhadap halaman aktif
       ed.tops = [0];
-      for (let n = 1; n <= ed.total; n++) ed.tops[n] = 0;
+      for (let n = 1; n <= ed.total; n++) ed.tops[n] = ed.pages[n].el.offsetTop;
+      const last = ed.pages[ed.total];
+      if (last) {
+        const pad = Math.max(24, $ed('edScroll').clientHeight - last.h - 8);
+        $ed('edPages').style.paddingBottom = pad + 'px';
+      }
     }
 
     function edInvalidate(st) {
@@ -7572,15 +7556,14 @@
     function edApplyLayout() {
       if (!ed.on || !ed.total || !ed.pages[1]) return;
       const sc = $ed('edScroll');
-      // Simpan titik tengah pandangan (proporsi) agar zoom tidak melompat
-      const cx = (sc.scrollLeft + sc.clientWidth / 2) / Math.max(1, sc.scrollWidth);
-      const cy = (sc.scrollTop + sc.clientHeight / 2) / Math.max(1, sc.scrollHeight);
-      const d = edFitDims();
-      ed.fitW = d.w; ed.fitH = d.h;
+      const ap = ed.curPage;
+      const apSt = ed.pages[ap];
+      const frac = apSt ? (sc.scrollTop - (ed.tops[ap] || 0)) / Math.max(1, apSt.h) : 0;
+      ed.fitW = edFitWidth();
       for (let n = 1; n <= ed.total; n++) {
         const st = ed.pages[n];
         const base = ed.base[n] || ed.base[1];
-        st.scale = edScaleFor(n);
+        st.scale = ed.fitW / base.w * ed.zoom;
         st.w = Math.floor(base.w * st.scale);
         st.h = Math.floor(base.h * st.scale);
         st.el.style.width = st.w + 'px';
@@ -7589,18 +7572,15 @@
       }
       ed.queue = [];
       edMeasure();
-      edSetActive(ed.curPage);
-      sc.scrollLeft = cx * sc.scrollWidth - sc.clientWidth / 2;
-      sc.scrollTop = cy * sc.scrollHeight - sc.clientHeight / 2;
+      if (apSt) sc.scrollTop = ed.tops[ap] + frac * ed.pages[ap].h;
       $ed('edZoomLabel').textContent = `${Math.round(ed.zoom * 100)}%`;
+      edUpdateCurrent();
       edScheduleWindow();
     }
 
     function edRelayoutIfNeeded() {
       if (!ed.on || !ed.total) return;
-      const d = edFitDims();
-      // Tinggi yang menyusut (mis. keyboard HP muncul) diabaikan agar halaman tidak diskalakan ulang
-      if (d.w !== ed.fitW || d.h > ed.fitH + 1) edApplyLayout();
+      if (edFitWidth() !== ed.fitW) edApplyLayout();
     }
 
     function edAdjustZoom(d) {
@@ -7616,9 +7596,17 @@
 
     // ----- Halaman aktif & navigasi -----
     function edUpdateCurrent() {
-      // Halaman aktif hanya berubah lewat navigasi (Sebelumnya/Berikutnya/ketik nomor), bukan lewat gulir
       if (!ed.on || !ed.total || !ed.pages[1]) return;
-      edSetActive(ed.curPage);
+      const sc = $ed('edScroll');
+      const t = sc.scrollTop, b = t + sc.clientHeight;
+      let best = ed.curPage, bestOv = 0;
+      for (let n = 1; n <= ed.total; n++) {
+        const top = ed.tops[n], bot = top + ed.pages[n].h;
+        if (top > b) break;
+        const ov = Math.min(bot, b) - Math.max(top, t);
+        if (ov > bestOv) { bestOv = ov; best = n; }
+      }
+      edSetCurPage(best);
     }
 
     function edSetCurPage(n) {
@@ -7641,11 +7629,8 @@
       if (!ed.on || !ed.total || !ed.pages[1]) return;
       n = Math.max(1, Math.min(ed.total, Math.round(n)));
       ed.focusPage = null;
+      $ed('edScroll').scrollTop = Math.max(0, ed.tops[n] - 8);
       ed.curPage = n;
-      edSetActive(n);
-      const sc = $ed('edScroll');
-      sc.scrollTop = 0;
-      sc.scrollLeft = Math.max(0, (sc.scrollWidth - sc.clientWidth) / 2);
       edPersistState(n);
       edUpdateNav();
       if (ed.thumbsBuilt) edHighlightThumb();
@@ -7656,7 +7641,9 @@
 
     function edEnsureVisible(n) {
       if (!ed.on || !ed.pages[n]) return;
-      if (n !== ed.curPage) edGoToPage(n);
+      const sc = $ed('edScroll');
+      const top = ed.tops[n], bot = top + ed.pages[n].h;
+      if (bot < sc.scrollTop || top > sc.scrollTop + sc.clientHeight) edGoToPage(n);
     }
 
     function edPageKey(e) {
@@ -7681,7 +7668,15 @@
 
     // ----- Lazy render: halaman terlihat + 2 penyangga atas/bawah -----
     function edVisibleRange() {
-      return { lo: ed.curPage, hi: ed.curPage };
+      const sc = $ed('edScroll');
+      const t = sc.scrollTop, b = t + sc.clientHeight;
+      let lo = 0, hi = 0;
+      for (let n = 1; n <= ed.total; n++) {
+        const top = ed.tops[n], bot = top + ed.pages[n].h;
+        if (bot >= t && top <= b) { if (!lo) lo = n; hi = n; }
+        else if (top > b) break;
+      }
+      return { lo: lo || ed.curPage, hi: hi || ed.curPage };
     }
 
     function edScheduleWindow() {
@@ -7691,13 +7686,14 @@
 
     function edRunWindow() {
       if (!ed.on || !ed.total || !ed.pages[1]) return;
-      // Hanya halaman aktif yang dirender; halaman lain dilepas agar hemat memori
+      const { lo, hi } = edVisibleRange();
+      const from = Math.max(1, lo - 2), to = Math.min(ed.total, hi + 2);
       const keepF = annSel ? annFindItem(annSel.kind, annSel.id) : null;
       const keep = keepF ? keepF.page : -1;
-      edEnqueue(ed.curPage);
+      for (let n = from; n <= to; n++) edEnqueue(n);
       for (const k of Object.keys(ed.pages)) {
         const n = Number(k);
-        if (n !== ed.curPage && n !== keep && ed.pages[n].state !== 'idle') edInvalidate(ed.pages[n]);
+        if ((n < from - 3 || n > to + 3) && n !== keep && ed.pages[n].state !== 'idle') edInvalidate(ed.pages[n]);
       }
       edPump();
     }
