@@ -1189,7 +1189,7 @@
       <div>
         <label id="jumpModalLabel" class="block text-xs text-slate-500 mb-1.5">Masukkan nomor urutan (1 - 100)</label>
         <input id="inputJumpNumber" type="text" inputmode="text" autocomplete="off" min="1" onkeydown="if(event.key==='Enter') executeJump()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-center" />
-        <p id="jumpMultiHint" class="mt-1.5 text-[11px] leading-snug text-slate-500">💡 Bisa cari banyak nomor sekaligus (tanpa batas) memakai koma, spasi, atau rentang — contoh: 40, 100 atau 10-15 (otomatis diurutkan dari terkecil).</p>
+        <p id="jumpMultiHint" class="mt-1.5 text-[11px] leading-snug text-slate-500">💡 Bisa cari banyak nomor sekaligus memakai spasi atau koma — contoh: 40 100 120 atau 40, 100, 120 (otomatis diurutkan dari terkecil).</p>
       </div>
 
       <!-- Dua Pilihan Checklist (Hanya muncul saat Mode Acak aktif; selalu terkunci di Nomor Halaman Asli) -->
@@ -4014,7 +4014,7 @@ with check (bucket_id = 'kisi-pdf');`;
       const counterLabelEl = document.getElementById('studyCounterLabel');
       const counterValueEl = document.getElementById('studyCounterText');
       if (multiCmpPages) {
-        counterLabelEl.textContent = 'Banding';
+        counterLabelEl.textContent = 'Hasil';
         counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
       } else if (isSavedFilterOn) {
         counterLabelEl.textContent = 'Trigger';
@@ -5180,19 +5180,10 @@ with check (bucket_id = 'kisi-pdf');`;
     // ---- Perbandingan Nomor (multi # Cari Nomor) ----
     function parseMultiNumberQuery(raw, totalPages) {
       const set = new Set();
-      const text = String(raw || '').replace(/[‒-―−]/g, '-');
-      text.split(/[\s,;]+/).forEach(tok => {
-        if (!tok) return;
-        const m = tok.match(/^(\d+)-(\d+)$/);
-        if (m) {
-          let a = parseInt(m[1], 10), b = parseInt(m[2], 10);
-          if (a > b) [a, b] = [b, a];
-          a = Math.max(a, 1); b = Math.min(b, totalPages);
-          for (let n = a; n <= b; n++) set.add(n);
-        } else if (/^\d+$/.test(tok)) {
-          const n = parseInt(tok, 10);
-          if (n >= 1 && n <= totalPages) set.add(n);
-        }
+      String(raw || '').split(/[\s,]+/).filter(Boolean).forEach(tok => {
+        if (!/^\d+$/.test(tok)) return;
+        const n = parseInt(tok, 10);
+        if (n >= 1 && n <= totalPages) set.add(n);
       });
       return [...set].sort((a, b) => a - b);
     }
@@ -5200,7 +5191,7 @@ with check (bucket_id = 'kisi-pdf');`;
     function multiCmpSummary(pages) {
       const n = pages.length;
       const shown = n > 6 ? `${pages.slice(0, 6).join(', ')} +${n - 6} lainnya` : pages.join(', ');
-      return `🔍 Perbandingan Nomor: ${shown} (${n} soal)`;
+      return `🔍 Hasil Pencarian Nomor: ${shown} (${n} soal)`;
     }
 
     function startMultiCompare(pages) {
@@ -5242,8 +5233,8 @@ with check (bucket_id = 'kisi-pdf');`;
         startMultiCompare(multiList);
         return;
       }
-      if (multiList.length === 0 && /[,;\s-]/.test(rawJump.trim())) {
-        showToast(`Tidak ada nomor valid. Gunakan angka 1 - ${totalPagesJump}, contoh: 40, 100 atau 10-15`, 'warning');
+      if (multiList.length === 0 && /[\s,]/.test(rawJump.trim())) {
+        showToast(`Tidak ada nomor valid. Gunakan angka 1 - ${totalPagesJump}, contoh: 40 100 120 atau 40, 100, 120`, 'warning');
         return;
       }
       clearMultiCmp(); // pencarian 1 nomor: lepas perbandingan lebih dulu, lalu perilaku lama
