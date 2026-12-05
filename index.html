@@ -216,19 +216,22 @@
         padding-left: 2px;
         padding-right: 2px;
       }
-      /* 3. Kotak Trigger tinggi tetap 40px (identik Mode Soal & Jawaban) + rapat ke baris di atasnya */
+      /* 3. Kotak Trigger: bilah tipis 1 baris, tinggi tetap 27px (identik Mode Soal & Jawaban) */
       #triggerDisplayWrap {
-        padding-top: 4px;
+        padding-top: 3px;
       }
       #triggerDisplayBox,
       #triggerLockedBox {
         box-sizing: border-box;
-        height: 40px !important;
-        min-height: 40px !important;
-        max-height: 40px !important;
-        padding-top: 2px;
-        padding-bottom: 2px;
+        height: 27px !important;
+        min-height: 27px !important;
+        max-height: 27px !important;
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
         overflow: hidden;
+        font-size: 12px;
+        line-height: 1.2;
+        border-radius: 10px;
       }
       #triggerDisplayBox > div:first-child {
         padding-top: 0;
@@ -237,20 +240,53 @@
         overflow-y: auto;
       }
       #triggerDisplayBox > div:first-child > div:first-child {
-        margin-bottom: 0;
-        line-height: 1.2;
+        display: none;
       }
       #triggerDisplayText {
+        font-size: 12.5px;
         line-height: 1.2;
       }
-      /* 4. Kartu soal / PDF rapat ke kotak Trigger; petunjuk bawah naik, sela tipis ke kartu */
+      #triggerDisplayText::before {
+        content: "💡 ";
+      }
+      #triggerDisplayBox > button {
+        padding: 0 8px;
+        line-height: 1.2;
+        font-size: 11px;
+        height: 18px;
+      }
+      #triggerLockedText {
+        font-size: 12px;
+        line-height: 1.2;
+      }
+      /* 4. Kartu PDF rapat; petunjuk bawah naik; tinggi halaman pas 100dvh */
+      #studyView {
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
       div.contents + main {
-        padding-top: 2px;
-        padding-bottom: 72px;
+        padding-top: 0;
+        padding-bottom: 54px;
+      }
+      #canvasContainer {
+        padding-top: 0;
+        padding-bottom: 0;
       }
       #tapHintText {
-        margin-top: 3px;
+        margin-top: 5px;
         line-height: 1.2;
+      }
+      /* 5. Bilah navigasi bawah lebih tipis */
+      #btnPrevCard, #btnFlipMode, #btnTriggerSave, #btnNextCard {
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+      #btnPrevCard, #btnFlipMode, #btnTriggerSave, #btnNextCard {
+        line-height: 1.25rem;
+      }
+      div.fixed.bottom-0 > div.max-w-4xl {
+        padding-top: 5px;
+        padding-bottom: 5px;
       }
     }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
