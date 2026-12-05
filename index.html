@@ -359,6 +359,14 @@
     @keyframes trigMq { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
     @media (max-width: 767px) { #triggerDisplayBox .trig-lbl-m { display: inline-block; } }
     @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
+    /* ===== Khusus HP: kartu Status Sinkronisasi Cloud rapi di dalam batas kartu ===== */
+    @media (max-width: 640px) {
+      #settingsCloudCard { box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; }
+      #settingsCloudInfo { min-width: 0; flex: 1; }
+      #settingsCloudInfo > p { margin: 0; }
+      #settingsCloudUrlPreview { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #settingsCloudBadge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; padding: 5px 10px; font-size: 12px; line-height: 1.2; border-radius: 9999px; }
+    }
     /* ===== Desktop/laptop saja (>=768px): baris Mode | Trigger | Zoom seragam 36px, rapat ke header, area PDF lebih tinggi. HP tidak terpengaruh. ===== */
     @media (min-width: 768px) {
       div.contents + main { padding-top: 8px; }
@@ -1646,8 +1654,8 @@
 
       <div class="p-6 space-y-5 overflow-y-auto">
         <!-- Status Koneksi -->
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
-          <div>
+        <div id="settingsCloudCard" class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+          <div id="settingsCloudInfo">
             <p class="text-xs font-bold text-slate-700">Status Sinkronisasi Cloud</p>
             <p id="settingsCloudUrlPreview" class="text-[11px] text-slate-500 truncate max-w-[230px]"></p>
           </div>
