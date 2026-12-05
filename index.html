@@ -278,6 +278,17 @@
     #dashboardHeader p { color: rgba(240, 253, 250, 0.90) !important; }
     #dashboardHeader .hd-home-sec { background: rgba(6, 44, 48, 0.35) !important; border: 1px solid rgba(255, 255, 255, 0.24) !important; }
     #dashboardHeader .hd-home-accent { border: 1px solid rgba(255, 255, 255, 0.28); }
+    /* HP saja: padatkan tinggi header Menu Utama (PC tidak berubah) */
+    @media (max-width: 640px) {
+      #dashboardHeader > div { padding-top: 8px !important; padding-bottom: 8px !important; }
+      #dashboardHeader > div > div { row-gap: 6px !important; }
+      #dashboardHeader div.hd-home-accent { width: 2.25rem !important; height: 2.25rem !important; border-radius: 0.75rem !important; }
+      #dashboardHeader div.hd-home-accent svg { width: 1.25rem !important; height: 1.25rem !important; }
+      #dashboardHeader h1 { line-height: 1.15 !important; }
+      #dashboardHeader p { line-height: 1.2 !important; }
+      #dashboardHeader button { padding-top: 6px !important; padding-bottom: 6px !important; }
+      #dashboardHeader button svg { width: 1.125rem !important; height: 1.125rem !important; }
+    }
     /* Header Editor PDF: ungu royal pekat */
     #editHeader { background: linear-gradient(180deg, #5B21B6 0%, #3B0764 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important; }
     #editHeader .ed-sec { background: rgba(24, 4, 52, 0.45) !important; border-color: rgba(255, 255, 255, 0.22) !important; }
