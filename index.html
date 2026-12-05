@@ -319,6 +319,19 @@
       }
     }
     @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
+    /* ===== Warna kontrol Zoom (hanya warna; dimensi tidak diubah) ===== */
+    #zoomPill { background-color: #f1f5f9 !important; border-color: rgba(100, 116, 139, 0.28) !important; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06) !important; }
+    #zoomPill > button { color: #334155 !important; background-color: rgba(15, 23, 42, 0.05) !important; border-radius: 8px; transition: background-color .15s, color .15s; }
+    #zoomPill > button:hover, #zoomPill > button:active { background-color: rgba(14, 165, 233, 0.18) !important; color: #075985 !important; }
+    #zoomPill > #zoomLabel { color: #1e293b !important; font-variant-numeric: tabular-nums; }
+    #zoomPill > button[title="Reset Zoom"] { background-color: rgba(14, 165, 233, 0.12) !important; color: #0369a1 !important; border: 1px solid rgba(14, 165, 233, 0.34) !important; }
+    #zoomPill > button[title="Reset Zoom"]:hover, #zoomPill > button[title="Reset Zoom"]:active { background-color: rgba(14, 165, 233, 0.24) !important; }
+    html.dark-mode #zoomPill { background-color: #172136 !important; border: 1px solid rgba(148, 163, 184, 0.24) !important; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45) !important; }
+    html.dark-mode #zoomPill > button { color: #e2e8f0 !important; background-color: rgba(255, 255, 255, 0.08) !important; }
+    html.dark-mode #zoomPill > button:hover, html.dark-mode #zoomPill > button:active { background-color: rgba(56, 189, 248, 0.22) !important; color: #e0f2fe !important; }
+    html.dark-mode #zoomPill > #zoomLabel { color: #f1f5f9 !important; }
+    html.dark-mode #zoomPill > button[title="Reset Zoom"] { background-color: rgba(56, 189, 248, 0.16) !important; color: #7dd3fc !important; border: 1px solid rgba(56, 189, 248, 0.32) !important; }
+    html.dark-mode #zoomPill > button[title="Reset Zoom"]:hover, html.dark-mode #zoomPill > button[title="Reset Zoom"]:active { background-color: rgba(56, 189, 248, 0.30) !important; }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
     #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
       align-items: center; gap: 12px; padding: 14px 26px; border-radius: 9999px; color: #F8FAFC; font-size: 16px; font-weight: 600; white-space: nowrap;
@@ -877,7 +890,7 @@
         </div>
 
         <!-- Zoom Controls -->
-        <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+        <div id="zoomPill" class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
           <button onclick="adjustZoom(-0.15)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm" title="Perkecil">−</button>
           <span id="zoomLabel" class="text-xs font-semibold text-slate-600 px-1.5 min-w-[44px] text-center">100%</span>
           <button onclick="adjustZoom(0.15)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm" title="Perbesar">+</button>
