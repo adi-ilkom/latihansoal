@@ -359,6 +359,36 @@
     @keyframes trigMq { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
     @media (max-width: 767px) { #triggerDisplayBox .trig-lbl-m { display: inline-block; } }
     @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
+    /* ===== Desktop/laptop saja (>=768px): baris Mode | Trigger | Zoom seragam 36px, rapat ke header, area PDF lebih tinggi. HP tidak terpengaruh. ===== */
+    @media (min-width: 768px) {
+      div.contents + main { padding-top: 8px; }
+      /* Baris kontrol: celah atas ~8px dari header */
+      #studyView > div.md\:flex.md\:items-center { padding-top: 8px; align-items: center; }
+      #modeBadge {
+        box-sizing: border-box; height: 36px; min-height: 36px; max-height: 36px;
+        padding: 0 16px; font-size: 13px; line-height: 1; border-radius: 9999px;
+      }
+      #zoomPill {
+        box-sizing: border-box; height: 36px; min-height: 36px; max-height: 36px;
+        padding: 3px; gap: 4px; align-items: center; border-radius: 12px;
+      }
+      #zoomPill > button { height: 28px; }
+      #zoomPill > button:not([title="Reset Zoom"]) { width: 30px; font-size: 14px; }
+      #zoomPill > button[title="Reset Zoom"] { padding: 0 10px; font-size: 12px; }
+      #zoomPill > #zoomLabel { font-size: 13px; }
+      #triggerDisplayBox, #triggerLockedBox {
+        box-sizing: border-box; height: 36px !important; min-height: 36px !important; max-height: 36px !important;
+        padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; border-radius: 12px;
+      }
+      #triggerDisplayBox > div:first-child { padding-top: 0; padding-bottom: 0; max-height: 100%; overflow: hidden; }
+      #triggerDisplayBox > div:first-child > div:first-child { font-size: 10px; line-height: 1.1; margin-bottom: 1px; }
+      #triggerDisplayBox .trig-text { line-height: 1.25; }
+      #triggerDisplayBox > button { height: 24px; padding: 0 10px; line-height: 1; }
+      #triggerLockedText { font-size: 12.5px; }
+      /* Area kartu PDF lebih tinggi & lega */
+      #canvasContainer { min-height: calc(100vh - 230px); min-height: calc(100dvh - 230px); padding-top: 0; padding-bottom: 0; }
+      #tapHintText { margin-top: 6px; }
+    }
     /* ===== Warna kontrol Zoom (hanya warna; dimensi tidak diubah) ===== */
     #zoomPill { background-color: #f1f5f9 !important; border-color: rgba(100, 116, 139, 0.28) !important; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06) !important; }
     #zoomPill > button { color: #334155 !important; background-color: rgba(15, 23, 42, 0.05) !important; border-radius: 8px; transition: background-color .15s, color .15s; }
