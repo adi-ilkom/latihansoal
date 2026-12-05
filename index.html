@@ -355,6 +355,24 @@
     html.dark-mode #zoomPill > #zoomLabel { color: #f1f5f9 !important; }
     html.dark-mode #zoomPill > button[title="Reset Zoom"] { background-color: rgba(56, 189, 248, 0.16) !important; color: #7dd3fc !important; border: 1px solid rgba(56, 189, 248, 0.32) !important; }
     html.dark-mode #zoomPill > button[title="Reset Zoom"]:hover, html.dark-mode #zoomPill > button[title="Reset Zoom"]:active { background-color: rgba(56, 189, 248, 0.30) !important; }
+    /* ===== HP: modal input tidak mentok ke tepi atas saat keyboard terbuka ===== */
+    @media (max-width: 767px) {
+      div.fixed.inset-0[id$="Modal"] {
+        top: var(--vv-top, 0px);
+        bottom: auto;
+        height: var(--vv-h, 100%);
+        box-sizing: border-box;
+        padding-top: max(18px, calc(env(safe-area-inset-top, 0px) + 14px));
+        padding-bottom: 14px;
+        align-items: flex-start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      div.fixed.inset-0[id$="Modal"] > :first-child {
+        margin-top: auto;
+        margin-bottom: auto;
+      }
+    }
     /* ===== Tambahan: konfirmasi urutan + lencana umpan balik (tidak memengaruhi tata letak) ===== */
     #orderBadge { position: fixed; z-index: 9999; pointer-events: none; display: none; transform: translate(-50%, -50%);
       align-items: center; gap: 12px; padding: 14px 26px; border-radius: 9999px; color: #F8FAFC; font-size: 16px; font-weight: 600; white-space: nowrap;
@@ -4410,6 +4428,26 @@ with check (bucket_id = 'kisi-pdf');`;
           if (w !== lastW) { lastW = w; if (w) updateTriggerMarquee(); }
         }).observe(track);
       }
+    })();
+
+    // Modal HP: ikuti tinggi area terlihat di atas keyboard (visualViewport)
+    (function initModalVisualViewport() {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const root = document.documentElement;
+      function sync() {
+        const kbOpen = window.innerHeight - vv.height > 80;
+        if (kbOpen) {
+          root.style.setProperty('--vv-h', vv.height + 'px');
+          root.style.setProperty('--vv-top', vv.offsetTop + 'px');
+        } else {
+          root.style.removeProperty('--vv-h');
+          root.style.removeProperty('--vv-top');
+        }
+      }
+      vv.addEventListener('resize', sync);
+      vv.addEventListener('scroll', sync);
+      window.addEventListener('orientationchange', sync);
     })();
 
     async function renderCurrentPage() {
