@@ -354,9 +354,9 @@
     #triggerDisplayBox .trig-track.is-short.is-paused .trig-text { animation-play-state: paused; }
     #triggerDisplayBox .trig-track.is-short { cursor: pointer; }
     @keyframes triggerShortPulse { 0%, 100% { transform: scale(1); color: #78350f; } 50% { transform: scale(1.045); color: #b45309; } }
-    #triggerDisplayBox .trig-track.is-marquee .trig-mq { animation: trigMq var(--mq-dur, 10s) linear infinite; }
+    #triggerDisplayBox .trig-track.is-marquee .trig-mq { animation: trigMq var(--mq-dur, 10s) linear 1.3s infinite backwards; }
     #triggerDisplayBox .trig-track.is-marquee.is-paused .trig-mq { animation-play-state: paused; }
-    @keyframes trigMq { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
+    @keyframes trigMq { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
     @media (max-width: 767px) { #triggerDisplayBox .trig-lbl-m { display: inline-block; } }
     @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
     /* ===== Kartu Pintasan Keyboard: grid 2 kolom, kontras Terang & Gelap ===== */
