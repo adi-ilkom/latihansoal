@@ -409,6 +409,11 @@
       #canvasContainer { min-height: calc(100vh - 230px); min-height: calc(100dvh - 230px); padding-top: 0; padding-bottom: 0; }
       #tapHintText { margin-top: 6px; }
     }
+    /* Desktop saja: label Kata Trigger rata tengah + jarak vertikal seimbang (tinggi kotak tetap 36px) */
+    @media (min-width: 768px) {
+      #triggerDisplayBox > div:first-child { padding-top: 3px; padding-bottom: 1px; }
+      #triggerDisplayBox > div:first-child > div:first-child { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; line-height: 1; margin-bottom: 2px; }
+    }
     /* ===== Warna kontrol Zoom (hanya warna; dimensi tidak diubah) ===== */
     #zoomPill { background-color: #f1f5f9 !important; border-color: rgba(100, 116, 139, 0.28) !important; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06) !important; }
     #zoomPill > button { color: #334155 !important; background-color: rgba(15, 23, 42, 0.05) !important; border-radius: 8px; transition: background-color .15s, color .15s; }
