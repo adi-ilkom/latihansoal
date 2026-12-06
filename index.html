@@ -5010,6 +5010,7 @@
         updateTriggerMarquee();
       } else {
         triggerBox.classList.add('hidden');
+        delete triggerBox.dataset.marqueeSignature; // buka Mode Jawaban berikutnya = mulai dari 0px
       }
       const lockedBox = document.getElementById('triggerLockedBox');
       if (lockedBox) {
@@ -5025,40 +5026,57 @@
     }
 
     // ==================== TEKS TRIGGER BERJALAN (MARQUEE ADAPTIF) ====================
+    let triggerMqToken = 0;
     function updateTriggerMarquee() {
+      const box = document.getElementById('triggerDisplayBox');
       const track = document.getElementById('triggerTrack');
       const mq = document.getElementById('triggerMq');
       const txt = document.getElementById('triggerDisplayText');
-      if (!track || !mq || !txt) return;
-      requestAnimationFrame(() => {
+      if (!box || !track || !mq || !txt) return;
+      const token = ++triggerMqToken;
+      const run = () => {
+        if (token !== triggerMqToken) return; // panggilan lebih baru menggantikan
+        const rawText = txt.textContent;
+        const containerWidth = track.clientWidth;
+        if (!containerWidth) { delete box.dataset.marqueeSignature; return; } // kotak tersembunyi: diukur ulang saat tampil (ResizeObserver)
+        const sig = rawText + '|' + Math.round(containerWidth) + '|' + currentDeckIdx;
+        // Anti double-render: kondisi sama & animasi sudah berjalan -> jangan bangun ulang / reset
+        if (box.dataset.marqueeSignature === sig && (track.classList.contains('is-marquee') || track.classList.contains('is-short'))) return;
         track.classList.remove('is-marquee', 'is-short', 'is-paused');
         mq.style.animation = 'none';
         mq.querySelectorAll('.trig-clone').forEach(n => n.remove());
-        if (!track.clientWidth) return; // kotak tersembunyi: diukur ulang saat tampil (ResizeObserver)
-        const dist = txt.offsetWidth; // sudah termasuk jeda 36px
-        const textW = dist - 36;
-        if (textW > track.clientWidth) {
+        txt.style.paddingRight = '';
+        mq.style.width = '';
+        const textW = txt.getBoundingClientRect().width - 40; // padding-right bawaan 2.5rem
+        if (textW > containerWidth) {
+          // copy1 = txt, copy2 = clone; pemisah identik 44px pada keduanya
           const clone = txt.cloneNode(true);
           clone.removeAttribute('id');
           clone.classList.add('trig-clone');
           clone.setAttribute('aria-hidden', 'true');
+          txt.style.paddingRight = '44px';
+          clone.style.paddingRight = '44px';
+          mq.style.width = 'max-content';
           mq.appendChild(clone);
-          // Jeda 1,3 dtk di awal SETIAP putaran: W = lebar 1 salinan + pemisah
-          const W = dist;
+          const W = txt.getBoundingClientRect().width; // lebar presisi 1 salinan + pemisah
           const scrollDuration = Math.max(3, W / 50);
           const totalDuration = 1.3 + scrollDuration;
           const holdPercent = ((1.3 / totalDuration) * 100).toFixed(2);
           let dyn = document.getElementById('triggerMarqueeDynamicStyle');
           if (!dyn) { dyn = document.createElement('style'); dyn.id = 'triggerMarqueeDynamicStyle'; document.head.appendChild(dyn); }
-          dyn.textContent = '@keyframes triggerLoopPause { 0% { transform: translate3d(0, 0, 0); } ' + holdPercent + '% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-' + W + 'px, 0, 0); } }';
+          dyn.textContent = '@keyframes triggerLoopPause { 0% { transform: translate3d(0, 0, 0); } ' + holdPercent + '% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-' + W.toFixed(2) + 'px, 0, 0); } }';
           track.classList.add('is-marquee');
-          mq.style.animation = 'none';
           void mq.offsetWidth; // reset ke 0px lalu pasang ulang
           mq.style.animation = 'triggerLoopPause ' + totalDuration.toFixed(2) + 's linear infinite';
+          box.dataset.marqueeSignature = sig;
         } else if (textW > 0) {
           track.classList.add('is-short');
+          box.dataset.marqueeSignature = sig;
         }
-      });
+      };
+      // tunggu layout & font selesai sebelum mengukur
+      const afterFonts = () => requestAnimationFrame(() => requestAnimationFrame(run));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(afterFonts, afterFonts); else afterFonts();
     }
     (function initTriggerMarquee() {
       const box = document.getElementById('triggerDisplayBox');
