@@ -354,9 +354,8 @@
     #triggerDisplayBox .trig-track.is-short.is-paused .trig-text { animation-play-state: paused; }
     #triggerDisplayBox .trig-track.is-short { cursor: pointer; }
     @keyframes triggerShortPulse { 0%, 100% { transform: scale(1); color: #78350f; } 50% { transform: scale(1.045); color: #b45309; } }
-    #triggerDisplayBox .trig-track.is-marquee .trig-mq { animation: trigMq var(--mq-dur, 10s) linear 1.3s infinite backwards; }
-    #triggerDisplayBox .trig-track.is-marquee.is-paused .trig-mq { animation-play-state: paused; }
-    @keyframes trigMq { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(calc(-1 * var(--mq-dist, 0px))); } }
+    /* animasi marquee dipasang dari JS (keyframes dinamis #triggerMarqueeDynamicStyle); pause harus menang atas inline style */
+    #triggerDisplayBox .trig-track.is-marquee.is-paused .trig-mq { animation-play-state: paused !important; }
     @media (max-width: 767px) { #triggerDisplayBox .trig-lbl-m { display: inline-block; } }
     @media (min-width: 768px) { #btnAddTriggerInline { display: none !important; } }
     /* ===== Kartu Pintasan Keyboard: grid 2 kolom, kontras Terang & Gelap ===== */
@@ -5033,6 +5032,7 @@
       if (!track || !mq || !txt) return;
       requestAnimationFrame(() => {
         track.classList.remove('is-marquee', 'is-short', 'is-paused');
+        mq.style.animation = 'none';
         mq.querySelectorAll('.trig-clone').forEach(n => n.remove());
         if (!track.clientWidth) return; // kotak tersembunyi: diukur ulang saat tampil (ResizeObserver)
         const dist = txt.offsetWidth; // sudah termasuk jeda 36px
@@ -5043,9 +5043,18 @@
           clone.classList.add('trig-clone');
           clone.setAttribute('aria-hidden', 'true');
           mq.appendChild(clone);
-          track.style.setProperty('--mq-dist', dist + 'px');
-          track.style.setProperty('--mq-dur', (dist / 40).toFixed(2) + 's');
+          // Jeda 1,3 dtk di awal SETIAP putaran: W = lebar 1 salinan + pemisah
+          const W = dist;
+          const scrollDuration = Math.max(3, W / 50);
+          const totalDuration = 1.3 + scrollDuration;
+          const holdPercent = ((1.3 / totalDuration) * 100).toFixed(2);
+          let dyn = document.getElementById('triggerMarqueeDynamicStyle');
+          if (!dyn) { dyn = document.createElement('style'); dyn.id = 'triggerMarqueeDynamicStyle'; document.head.appendChild(dyn); }
+          dyn.textContent = '@keyframes triggerLoopPause { 0% { transform: translate3d(0, 0, 0); } ' + holdPercent + '% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-' + W + 'px, 0, 0); } }';
           track.classList.add('is-marquee');
+          mq.style.animation = 'none';
+          void mq.offsetWidth; // reset ke 0px lalu pasang ulang
+          mq.style.animation = 'triggerLoopPause ' + totalDuration.toFixed(2) + 's linear infinite';
         } else if (textW > 0) {
           track.classList.add('is-short');
         }
