@@ -412,11 +412,11 @@
       html.is-restoring-trigger #studyModeRow { padding-top: 8px !important; }
       #studyView:has(#savedModeBanner:not(.hidden)) #triggerDisplayWrap,
       html.is-restoring-trigger #triggerDisplayWrap { padding-top: 6px !important; }
-      /* Kunci layar 100dvh: halaman tidak bergeser/memantul; kartu PDF menyerap sisa tinggi */
-      #studyView { height: 100dvh; max-height: 100dvh; overflow: hidden; overscroll-behavior: none; display: flex; flex-direction: column; }
+      /* Tinggi pas 100dvh; kartu PDF menyerap sisa tinggi. overscroll auto agar pull-to-refresh bawaan browser tetap jalan */
+      #studyView { height: 100dvh; max-height: 100dvh; overflow: visible; overscroll-behavior-y: auto; display: flex; flex-direction: column; }
       #studyView.hidden { display: none; }
       #studyView > header, #studyView > div { flex-shrink: 0; }
-      #studyView > main { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
+      #studyView > main { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; }
       /* Aktif kuning (seperti Acak) */
       #studyView #studyHeader[data-mact="study"] #btnTopStudy, #studyView #studyHeader[data-mact="search"] #btnTopSearch, #studyView #studyHeader[data-mact="jump"] #btnTopJump,
       #studyView #studyHeader[data-mact="trigger"] #btnFilterSaved, #studyView #studyHeader[data-mact="notes"] #btnTopNotesM {
