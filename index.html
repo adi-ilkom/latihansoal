@@ -29,6 +29,9 @@
         // Nomor soal tujuan tombol "Kembali ke Latihan Soal #N" (1-based) agar tidak sempat tampil #1 saat refresh
         var rn = parseInt(localStorage.getItem('ls_return_study_num'), 10);
         if (isFinite(rn) && rn >= 1) { window.__initialReturnStudyNum = rn; root.dataset.returnStudyNum = String(rn); }
+        // Subjudul header Latihan Soal (mis. "Trigger 1/48 • Hal 6") agar tidak sempat tampil "Soal ..." saat refresh
+        var sub = localStorage.getItem('ls_study_subtitle');
+        if (sub) window.__initialStudySubtitle = sub;
       } catch (e) {}
     })();
   </script>
@@ -1037,7 +1040,7 @@
             <button onclick="goHomeToDashboard()" class="hd-sec p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
               🏠
             </button>
-            <div class="min-w-0 flex-1 pl-1 flex flex-col justify-center"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight">Nama Mata Kuliah</h2><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate"><span id="studyCounterLabel">Soal</span> <span id="studyCounterText">1/100</span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div></div>
+            <div class="min-w-0 flex-1 pl-1 flex flex-col justify-center"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight">Nama Mata Kuliah</h2><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate"><span id="studyCounterLabel">Soal</span> <span id="studyCounterText">1/100</span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div><script>(function () { var t = window.__initialStudySubtitle; if (!t || !document.documentElement.classList.contains('is-restoring-latihan')) return; var m = /^(.*) (\d+\/\d+)(?: • Hal (\S+))?$/.exec(t); if (!m) return; document.getElementById('studyCounterLabel').textContent = m[1]; document.getElementById('studyCounterText').textContent = m[2]; if (m[3]) document.getElementById('studyOrigPageBadge').textContent = m[3]; })();</script></div>
           </div>
           <button onclick="openFilesModal()" class="hd-sec shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
             <span>File 📁</span>
@@ -4861,6 +4864,7 @@
     }
 
     function exitStudyMode(fromPopstate = false) {
+      try { localStorage.removeItem('ls_study_subtitle'); } catch (e) {}
       if (liveHlSession) liveHlLock(true, false); // kunci sesi live highlight (draf sudah tersimpan lokal)
       if (ed.on) edTeardown();
       if (syncProgressTimer) {
@@ -4950,6 +4954,9 @@
 
       const counterLabelEl = document.getElementById('studyCounterLabel');
       const counterValueEl = document.getElementById('studyCounterText');
+      // Selama pemulihan sesi (header dikunci) pertahankan subjudul awal dari localStorage; jangan timpa dengan "Soal ..."
+      const holdSub = !!window.__lockStudyHeader && !!window.__initialStudySubtitle;
+      const prevSub = holdSub ? [counterLabelEl.textContent, counterValueEl.textContent, document.getElementById('studyOrigPageBadge').textContent] : null;
       if (multiCmpPages) {
         counterLabelEl.textContent = 'Hasil';
         counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
@@ -4970,6 +4977,15 @@
 
       document.getElementById('studyOrigPageBadge').textContent = origPage;
       document.getElementById('studyOrigPageCard').classList.toggle('hidden', !userPrefs.showOrigPage);
+      if (holdSub) {
+        counterLabelEl.textContent = prevSub[0]; counterValueEl.textContent = prevSub[1];
+        document.getElementById('studyOrigPageBadge').textContent = prevSub[2];
+      } else if (activeCourse) {
+        try {
+          const subTxt = `${counterLabelEl.textContent} ${counterValueEl.textContent}` + (userPrefs.showOrigPage ? ` • Hal ${origPage}` : '');
+          if (localStorage.getItem('ls_study_subtitle') !== subTxt) localStorage.setItem('ls_study_subtitle', subTxt);
+        } catch (e) {}
+      }
       const HD_ON = 'ring-2 ring-yellow-300 shadow-[0_0_12px_rgba(250,204,21,0.65)] bg-yellow-400 text-slate-900 font-bold border-yellow-300';
 
       document.getElementById('studyProgressBar').style.width = total > 0
