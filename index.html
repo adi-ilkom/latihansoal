@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style id="ls-critical-title-lock">
+    /* CSS kritis (paling atas <head>): judul file selalu 1 baris sejak frame pertama, sebelum Tailwind/stylesheet lain dimuat */
+    #studyHeader > div:first-child > div:first-child,
+    #studyHeader > div:first-child > div:first-child > div:first-child,
+    #studyTitleWrap { min-width: 0 !important; overflow: hidden !important; }
+    #studyCourseTitle { display: block !important; width: 100% !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; word-break: normal !important; overflow-wrap: normal !important; font-size: 0.875rem !important; font-weight: 700 !important; margin: 0 !important; padding: 0 !important; }
+    @media (max-width: 640px) { #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
+    @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
+  </style>
   <title>Latihan Soal — Rak Kisi-Kisi PDF</title>
   <script>
     // Anti-kedip login: baca token sesi tersimpan secara sinkron sebelum <body> dirender.
