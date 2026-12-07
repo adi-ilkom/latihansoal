@@ -453,6 +453,13 @@
         background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important;
         box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important;
       }
+      /* Kunci geometri BARIS 1 header (Back, Home, judul+subjudul, File 📁) agar tidak goyang saat refresh/font dimuat */
+      #studyView #studyHeader > div:first-child > div:first-child { height: 44px; min-height: 44px; max-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; overflow: hidden; contain: layout style; }
+      #studyView #studyHeader #studyTitleWrap { flex: 1 1 0%; min-width: 0; height: 36px; min-height: 36px; max-height: 36px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+      #studyView #studyHeader #studyCourseTitle { display: block; height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; padding: 0; }
+      #studyView #studyHeader #studyTitleWrap > div { display: block; height: 15px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 0 0; padding: 0; }
+      #studyView #studyHeader #btnStudyFile { flex: 0 0 auto; height: 32px; min-height: 32px; max-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; box-sizing: border-box; transform: none !important; transition: none !important; }
+      #studyView #studyHeader #btnStudyFile > span { display: inline-flex; align-items: center; line-height: 1; }
     }
     /* ===== Desktop/laptop saja (>=768px): baris Mode | Trigger | Zoom seragam 36px, rapat ke header, area PDF lebih tinggi. HP tidak terpengaruh. ===== */
     @media (max-width: 400px) {
