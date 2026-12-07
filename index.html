@@ -379,6 +379,29 @@
       #settingsCloudUrlPreview { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #settingsCloudBadge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; padding: 5px 10px; font-size: 12px; line-height: 1.2; border-radius: 9999px; }
     }
+    /* ===== Khusus HP (<=640px): header Latihan Soal 2 baris padat + penanda menu aktif kuning. Desktop tidak terpengaruh. ===== */
+    .mob-only { display: none !important; }
+    @media (max-width: 640px) {
+      .mob-only { display: inline-flex !important; }
+      #btnTopNotes { display: none !important; }
+      #studyTopRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+      #studyTopRow > button { padding: 5px 7px !important; font-size: 11px !important; gap: 4px !important; white-space: nowrap; flex-shrink: 1; min-width: 0; overflow: hidden; }
+      #studyTopRow > button > span { overflow: hidden; text-overflow: ellipsis; }
+      #studyHeader #studyBottomRow { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+      #studyBottomRow > * { min-width: 0; flex-shrink: 1; }
+      #studyBottomRow #btnSequential, #studyBottomRow #btnShuffle { padding: 5px 8px !important; font-size: 11px !important; gap: 5px !important; }
+      #studyBottomRow #btnTopNotesM, #studyBottomRow #btnToolMenu { padding: 5px 8px !important; font-size: 11px !important; gap: 5px !important; white-space: nowrap; }
+      /* Warna dasar seragam = skema # Cari Nomor */
+      #studyHeader #btnTopStudy, #studyHeader #btnTopSearch, #studyHeader #btnTopJump, #studyHeader #btnFilterSaved {
+        background: rgba(2, 44, 34, 0.9) !important; border-color: rgba(16, 185, 129, 0.6) !important; color: #a7f3d0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important;
+      }
+      /* Aktif kuning (seperti Acak) */
+      #studyHeader[data-mact="study"] #btnTopStudy, #studyHeader[data-mact="search"] #btnTopSearch, #studyHeader[data-mact="jump"] #btnTopJump,
+      #studyHeader[data-mact="trigger"] #btnFilterSaved, #studyHeader[data-mact="notes"] #btnTopNotesM {
+        background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important;
+        box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important;
+      }
+    }
     /* ===== Desktop/laptop saja (>=768px): baris Mode | Trigger | Zoom seragam 36px, rapat ke header, area PDF lebih tinggi. HP tidak terpengaruh. ===== */
     @media (min-width: 768px) {
       div.contents + main { padding-top: 8px; }
@@ -981,7 +1004,10 @@
         </div>
 
         <!-- BARIS 2: 4 tombol aksi utama -->
-        <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+        <div id="studyTopRow" class="grid grid-cols-4 gap-1.5 sm:gap-2">
+          <button id="btnTopStudy" type="button" onclick="mobileStudyMenuHome()" class="mob-only shrink-0 whitespace-nowrap justify-center px-1.5 py-1.5 rounded-lg text-[11px] border transition items-center gap-1 font-semibold" title="Kembali ke Latihan Soal">
+            <span>📖 Latihan Soal</span>
+          </button>
           <button id="btnTopSearch" onclick="openSearchModal(false)" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-cyan-950/90 border-cyan-500/60 text-cyan-200 hover:bg-cyan-900" title="Cari kata di dalam PDF & trigger (F)">
             <span>🔍 Cari Kata</span>
           </button>
@@ -997,7 +1023,7 @@
         </div>
 
         <!-- BARIS 3: Info posisi, Berurutan|Acak, Alat Edit -->
-        <div class="flex items-center justify-between gap-2">
+        <div id="studyBottomRow" class="flex items-center justify-between gap-2">
           
 
           <div class="hd-sec inline-flex items-center rounded-full bg-slate-950 border border-slate-700 p-0.5 shrink-0">
@@ -1009,6 +1035,10 @@
               <span>🔀 Acak</span>
             </button>
           </div>
+
+          <button id="btnTopNotesM" type="button" onclick="openNotesModal(activeCourse?.id)" class="mob-only shrink-0 whitespace-nowrap justify-center px-2 py-1.5 rounded-lg text-[11px] border transition items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200" title="Catatan Mata Kuliah (N)">
+            <span>📝 Catatan</span>
+          </button>
 
           <div class="relative shrink-0">
             <button id="btnToolMenu" type="button" onclick="toggleToolMenu(event)" class="whitespace-nowrap px-3 py-2 rounded-lg text-xs border transition inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200 border-slate-700">
@@ -4979,6 +5009,7 @@
       const sfc = document.getElementById('savedFilterCount'); if (!hdLock && sfc.textContent !== String(savedCount)) sfc.textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
       if (!hdLock) setCls(btnFilter, hdCls('amber', isSavedFilterOn));
+      if (typeof syncStudyMenuActiveState === 'function') syncStudyMenuActiveState();
       const bSr = document.getElementById('btnTopSearch'), bJp = document.getElementById('btnTopJump');
       if (!hdLock) setCls(bSr, hdCls('cyan', isSearchFilterOn));
       if (!hdLock) setCls(bJp, hdCls('emerald', isJumpDetourOn));
@@ -8234,5 +8265,29 @@
       });
     })();
   </script>
+
+<script>
+// Khusus HP: penanda menu aktif kuning pada header Latihan Soal (tidak berefek di desktop karena CSS-nya hanya di media query HP)
+function syncStudyMenuActiveState() {
+  var hd = document.getElementById('studyHeader'); if (!hd) return;
+  var open = function (id) { var e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : 'study';
+  if (hd.getAttribute('data-mact') !== a) hd.setAttribute('data-mact', a);
+}
+function mobileStudyMenuHome() {
+  try { if (!document.getElementById('notesModal').classList.contains('hidden')) closeNotesModal(); } catch (e) {}
+  try { if (!document.getElementById('searchModal').classList.contains('hidden')) closeSearchModal(); } catch (e) {}
+  try { if (!document.getElementById('jumpModal').classList.contains('hidden')) closeJumpModal(); } catch (e) {}
+  try { if (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn && typeof returnToMainTraining === 'function') returnToMainTraining(); } catch (e) {}
+  syncStudyMenuActiveState();
+}
+(function () {
+  var obs = new MutationObserver(syncStudyMenuActiveState);
+  ['notesModal', 'searchModal', 'jumpModal', 'triggerModal'].forEach(function (id) {
+    var e = document.getElementById(id); if (e) obs.observe(e, { attributes: true, attributeFilter: ['class'] });
+  });
+  syncStudyMenuActiveState();
+})();
+</script>
 </body>
 </html>
