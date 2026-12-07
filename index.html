@@ -19,6 +19,14 @@
         var o = raw ? JSON.parse(raw) : null;
         if (o && o.access_token && o.user && o.user.id) document.documentElement.classList.add('ls-auth-cached');
       } catch (e) {}
+      // Pra-paint: tab menu studi aktif (trigger / latihan) + matikan transisi saat boot agar sorotan kuning tidak melompat
+      try {
+        var root = document.documentElement;
+        root.classList.add('ls-booting', 'ls-tab-' + (localStorage.getItem('ls_active_study_tab') === 'trigger' ? 'trigger' : 'latihan'));
+        var done = function () { setTimeout(function () { root.classList.remove('ls-booting'); }, 200); };
+        if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(done); }); else done();
+        setTimeout(function () { root.classList.remove('ls-booting'); }, 3000); // pengaman
+      } catch (e) {}
     })();
   </script>
 
@@ -417,6 +425,10 @@
       #studyView.hidden { display: none; }
       #studyView > header, #studyView > div { flex-shrink: 0; }
       #studyView > main { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; }
+      /* Pra-paint (sebelum JS utama): sorotan kuning dari kelas <html> hasil skrip <head> */
+      html.ls-tab-latihan #studyView #studyHeader #btnTopStudy,
+      html.ls-tab-trigger #studyView #studyHeader #btnFilterSaved { background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important; }
+      html.ls-booting #studyHeader button, html.ls-booting #studyHeader button * { transition: none !important; animation: none !important; }
       /* Aktif kuning (seperti Acak) */
       #studyView #studyHeader[data-mact="study"] #btnTopStudy, #studyView #studyHeader[data-mact="search"] #btnTopSearch, #studyView #studyHeader[data-mact="jump"] #btnTopJump,
       #studyView #studyHeader[data-mact="trigger"] #btnFilterSaved, #studyView #studyHeader[data-mact="notes"] #btnTopNotesM {
@@ -8297,8 +8309,18 @@
 function syncStudyMenuActiveState() {
   var hd = document.getElementById('studyHeader'); if (!hd) return;
   var open = function (id) { var e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+  if (window.__lockStudyHeader) return; // header dikunci saat pemulihan sesi: pertahankan kelas pra-paint dari <head>
   var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : 'study';
   if (hd.getAttribute('data-mact') !== a) hd.setAttribute('data-mact', a);
+  var root = document.documentElement, wantT = a === 'trigger', wantL = a === 'study';
+  if (root.classList.contains('ls-tab-trigger') !== wantT) root.classList.toggle('ls-tab-trigger', wantT);
+  if (root.classList.contains('ls-tab-latihan') !== wantL) root.classList.toggle('ls-tab-latihan', wantL);
+  var sv = document.getElementById('studyView');
+  if (sv && !sv.classList.contains('hidden') && (a === 'trigger' || a === 'study')) {
+    try { var v = wantT ? 'trigger' : 'latihan'; if (localStorage.getItem('ls_active_study_tab') !== v) localStorage.setItem('ls_active_study_tab', v); } catch (e) {}
+  } else if (sv && sv.classList.contains('hidden')) {
+    try { if (localStorage.getItem('ls_active_study_tab') !== 'latihan') localStorage.setItem('ls_active_study_tab', 'latihan'); } catch (e) {}
+  }
 }
 function mobileStudyMenuHome() {
   try { if (!document.getElementById('notesModal').classList.contains('hidden')) closeNotesModal(); } catch (e) {}
@@ -8309,7 +8331,7 @@ function mobileStudyMenuHome() {
 }
 (function () {
   var obs = new MutationObserver(syncStudyMenuActiveState);
-  ['notesModal', 'searchModal', 'jumpModal', 'triggerModal'].forEach(function (id) {
+  ['notesModal', 'searchModal', 'jumpModal', 'triggerModal', 'studyView'].forEach(function (id) {
     var e = document.getElementById(id); if (e) obs.observe(e, { attributes: true, attributeFilter: ['class'] });
   });
   syncStudyMenuActiveState();
