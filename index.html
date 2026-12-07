@@ -393,12 +393,23 @@
       #studyBottomRow #btnSequential, #studyBottomRow #btnShuffle { padding: 5px 8px !important; font-size: 11px !important; gap: 5px !important; }
       #studyBottomRow #btnTopNotesM, #studyBottomRow #btnToolMenu { padding: 5px 8px !important; font-size: 11px !important; gap: 5px !important; white-space: nowrap; }
       /* Warna dasar seragam = skema # Cari Nomor */
-      #studyHeader #btnTopStudy, #studyHeader #btnTopSearch, #studyHeader #btnTopJump, #studyHeader #btnFilterSaved {
+      #studyView #studyHeader #btnTopStudy, #studyView #studyHeader #btnTopSearch, #studyView #studyHeader #btnTopJump, #studyView #studyHeader #btnFilterSaved {
         background: rgba(2, 44, 34, 0.9) !important; border-color: rgba(16, 185, 129, 0.6) !important; color: #a7f3d0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important;
       }
+      /* Banner Mode Trigger: 1 baris ultra-slim (hanya badge + tombol kembali) */
+      #savedModeBanner > div { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; padding: 3px 10px !important; min-height: 26px; box-sizing: border-box; }
+      #savedModeBanner > div > div { flex: 0 0 auto; min-width: 0; }
+      #savedModeBanner > div > div > div { flex-wrap: nowrap !important; }
+      #savedModeBanner span.text-amber-900, #savedBannerCourseTitle { display: none !important; }
+      #savedModeBanner > div > div > div > span:first-child { padding: 1px 6px !important; font-size: 10.5px; line-height: 1.3; white-space: nowrap; }
+      #savedModeBanner > div > button { padding: 2px 8px !important; font-size: 11px !important; gap: 4px !important; border-radius: 8px !important; line-height: 1.3; }
+      #savedModeBanner { height: 26px; box-sizing: border-box; overflow: hidden; margin-bottom: -6px; }
+      /* Kompensasi tinggi header saat banner tampil agar kartu PDF tidak bergeser (26px - 6px margin = 20px dihemat) */
+      #studyView:has(#savedModeBanner:not(.hidden)) #studyHeader > div:first-child,
+      html.is-restoring-trigger #studyHeader > div:first-child { padding-top: 3px !important; padding-bottom: 3px !important; gap: 3px !important; }
       /* Aktif kuning (seperti Acak) */
-      #studyHeader[data-mact="study"] #btnTopStudy, #studyHeader[data-mact="search"] #btnTopSearch, #studyHeader[data-mact="jump"] #btnTopJump,
-      #studyHeader[data-mact="trigger"] #btnFilterSaved, #studyHeader[data-mact="notes"] #btnTopNotesM {
+      #studyView #studyHeader[data-mact="study"] #btnTopStudy, #studyView #studyHeader[data-mact="search"] #btnTopSearch, #studyView #studyHeader[data-mact="jump"] #btnTopJump,
+      #studyView #studyHeader[data-mact="trigger"] #btnFilterSaved, #studyView #studyHeader[data-mact="notes"] #btnTopNotesM {
         background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important;
         box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important;
       }
