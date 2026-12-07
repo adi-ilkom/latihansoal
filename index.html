@@ -26,6 +26,9 @@
         var done = function () { setTimeout(function () { root.classList.remove('ls-booting'); }, 200); };
         if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(done); }); else done();
         setTimeout(function () { root.classList.remove('ls-booting'); }, 3000); // pengaman
+        // Nomor soal tujuan tombol "Kembali ke Latihan Soal #N" (1-based) agar tidak sempat tampil #1 saat refresh
+        var rn = parseInt(localStorage.getItem('ls_return_study_num'), 10);
+        if (isFinite(rn) && rn >= 1) { window.__initialReturnStudyNum = rn; root.dataset.returnStudyNum = String(rn); }
       } catch (e) {}
     })();
   </script>
@@ -1147,6 +1150,7 @@
         <button onclick="returnToMainTraining()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold shadow-sm transition shrink-0 whitespace-nowrap" style="white-space:nowrap">
           <span>📖</span>
           <span id="savedBannerReturnLabel" style="white-space:nowrap">Kembali ke Latihan Soal #1</span>
+          <script>(function () { var n = window.__initialReturnStudyNum; if (n >= 1) document.getElementById('savedBannerReturnLabel').textContent = 'Kembali ke Latihan Soal #' + n; })();</script>
         </button>
       </div>
     </div>
@@ -4993,12 +4997,22 @@
       // Header merah marun saat Mode Trigger aktif
       const studyHeaderEl = document.getElementById('studyHeader');
       if (studyHeaderEl && !hdLock && studyHeaderEl.classList.contains('is-trigger-mode') !== !!isSavedFilterOn) studyHeaderEl.classList.toggle('is-trigger-mode', !!isSavedFilterOn);
+      // Simpan nomor soal tujuan kembali (global + per file) untuk render pertama tanpa kedip saat refresh
+      if (!hdLock && activeCourse) {
+        try {
+          const rn = String(getMainTrainingIndex() + 1);
+          if (localStorage.getItem('ls_return_study_num') !== rn) localStorage.setItem('ls_return_study_num', rn);
+          if (activeCourse.id) localStorage.setItem('ls_return_study_num_' + activeCourse.id, rn);
+        } catch (e) {}
+      }
       // 1. Banner Mode Trigger (★)
       const savedBanner = document.getElementById('savedModeBanner');
       if (isSavedFilterOn && !isSearchFilterOn) {
         savedBanner.classList.remove('hidden');
         document.getElementById('savedBannerCourseTitle').textContent = activeCourse.title;
-        document.getElementById('savedBannerReturnLabel').textContent = `Kembali ke Latihan Soal #${getMainTrainingIndex() + 1}`;
+        // Selama header dikunci (boot/pemulihan sesi), jangan timpa nomor awal dari localStorage menjadi #1
+        const retNum = (hdLock && window.__initialReturnStudyNum >= 1) ? window.__initialReturnStudyNum : getMainTrainingIndex() + 1;
+        document.getElementById('savedBannerReturnLabel').textContent = `Kembali ke Latihan Soal #${retNum}`;
       } else {
         savedBanner.classList.add('hidden');
       }
