@@ -439,6 +439,9 @@
       /* Pra-paint (sebelum JS utama): sorotan kuning dari kelas <html> hasil skrip <head> */
       html.ls-tab-latihan #studyView #studyHeader #btnTopStudy,
       html.ls-tab-trigger #studyView #studyHeader #btnFilterSaved { background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important; }
+      /* Tombol File 📁 & judul tetap tampil & tanpa animasi selama boot/restore sesi (hanya jika login tersimpan) */
+      html.ls-auth-cached.ls-booting #btnStudyFile, html.ls-auth-cached.is-restoring-latihan #btnStudyFile { opacity: 1 !important; transition: none !important; animation: none !important; }
+      html.is-restoring-latihan #studyHeader, html.is-restoring-latihan #studyHeader * { transition: none !important; animation: none !important; }
       html.ls-booting #studyHeader, html.ls-booting #studyHeader * { transition: none !important; animation: none !important; }
       /* Aktif kuning (seperti Acak) */
       #studyView #studyHeader[data-mact="study"] #btnTopStudy, #studyView #studyHeader[data-mact="search"] #btnTopSearch, #studyView #studyHeader[data-mact="jump"] #btnTopJump,
@@ -1048,7 +1051,7 @@
             </button>
             <div class="min-w-0 flex-1 pl-1 flex flex-col justify-center"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight"></h2><script>(function () { var t = window.__initialStudyTitle; if (t) document.getElementById('studyCourseTitle').textContent = t; })();</script><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate"><span id="studyCounterLabel"></span> <span id="studyCounterText"></span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div><script>(function () { var t = window.__initialStudySubtitle; if (!t || !document.documentElement.classList.contains('is-restoring-latihan')) return; var m = /^(.*) (\d+\/\d+)(?: • Hal (\S+))?$/.exec(t); if (!m) return; document.getElementById('studyCounterLabel').textContent = m[1]; document.getElementById('studyCounterText').textContent = m[2]; if (m[3]) document.getElementById('studyOrigPageBadge').textContent = m[3]; })();</script></div>
           </div>
-          <button onclick="openFilesModal()" class="hd-sec shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
+          <button id="btnStudyFile" onclick="openFilesModal()" class="hd-sec shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
             <span>File 📁</span>
           </button>
         </div>
