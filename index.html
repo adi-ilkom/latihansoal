@@ -384,9 +384,10 @@
     @media (max-width: 640px) {
       .mob-only { display: inline-flex !important; }
       #btnTopNotes { display: none !important; }
-      #studyTopRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-      #studyTopRow > button { padding: 5px 7px !important; font-size: 11px !important; gap: 4px !important; white-space: nowrap; flex-shrink: 1; min-width: 0; overflow: hidden; }
-      #studyTopRow > button > span { overflow: hidden; text-overflow: ellipsis; }
+      .trigger-count-desktop { display: none !important; }
+      #studyTopRow { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+      #studyTopRow > button { flex: 0 1 auto; width: auto; padding: 5px 6px !important; font-size: 11px !important; gap: 4px !important; white-space: nowrap; min-width: 0; overflow: visible; text-overflow: clip; }
+      #studyTopRow > button > span { overflow: visible; text-overflow: clip; white-space: nowrap; }
       #studyHeader #studyBottomRow { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
       #studyBottomRow > * { min-width: 0; flex-shrink: 1; }
       #studyBottomRow #btnSequential, #studyBottomRow #btnShuffle { padding: 5px 8px !important; font-size: 11px !important; gap: 5px !important; }
@@ -403,6 +404,10 @@
       }
     }
     /* ===== Desktop/laptop saja (>=768px): baris Mode | Trigger | Zoom seragam 36px, rapat ke header, area PDF lebih tinggi. HP tidak terpengaruh. ===== */
+    @media (max-width: 400px) {
+      #studyTopRow { gap: 3px; }
+      #studyTopRow > button { padding: 5px 6px !important; font-size: 10.5px !important; gap: 3px !important; }
+    }
     @media (min-width: 768px) {
       div.contents + main { padding-top: 8px; }
       /* Baris kontrol: celah atas ~8px dari header */
@@ -1015,7 +1020,7 @@
             <span># Cari Nomor</span>
           </button>
           <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-amber-950/90 border-amber-500/60 text-amber-200 hover:bg-amber-900" title="Lihat soal trigger tersimpan">
-            <span>★ Trigger (<span id="savedFilterCount">0</span>)</span>
+            <span>★ Trigger<span class="trigger-count-desktop"> (<span id="savedFilterCount">0</span>)</span></span>
           </button>
           <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200 hover:bg-blue-900" title="Catatan Mata Kuliah (N)">
             <span>📝 Catatan</span>
