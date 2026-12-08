@@ -489,6 +489,34 @@
       #studyView #studyHeader #btnStudyFile { flex: 0 0 auto; height: 32px; min-height: 32px; max-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; box-sizing: border-box; transform: none !important; transition: none !important; }
       #studyView #studyHeader #btnStudyFile > span { display: inline-flex; align-items: center; line-height: 1; }
     }
+    /* ===== Desktop/laptop (>=641px): susunan menu header = HP. Baris 1: Latihan Soal | Cari Kata | Cari Nomor | Trigger; Baris 2: Berurutan|Acak, Catatan, Alat Edit. ===== */
+    @media (min-width: 641px) {
+      #studyView #studyHeader #btnTopStudy.mob-only, #studyView #studyHeader #btnTopNotesM.mob-only { display: inline-flex !important; align-items: center; justify-content: center; }
+      #btnTopNotes { display: none !important; }
+      .trigger-count-desktop { display: none !important; }
+      #studyView #studyHeader #studyTopRow > button { height: 32px; min-height: 32px; max-height: 32px; padding: 0 12px !important; font-size: 12px !important; gap: 4px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+      #studyView #studyHeader #btnTopNotesM { height: 36px; min-height: 36px; padding: 0 14px !important; font-size: 12px !important; gap: 4px; box-sizing: border-box; white-space: nowrap; }
+      #studyView #studyHeader #studyBottomRow { min-height: 36px; }
+      /* Warna dasar seragam (sama seperti HP) */
+      #studyView #studyHeader #btnTopStudy, #studyView #studyHeader #btnTopSearch, #studyView #studyHeader #btnTopJump, #studyView #studyHeader #btnFilterSaved {
+        background: rgba(2, 44, 34, 0.9) !important; border-color: rgba(16, 185, 129, 0.6) !important; color: #a7f3d0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important;
+      }
+      /* Aktif kuning: pra-paint dari kelas <html> + data-mact */
+      html.ls-tab-latihan #studyView #studyHeader #btnTopStudy,
+      html.ls-tab-trigger #studyView #studyHeader #btnFilterSaved,
+      #studyView #studyHeader[data-mact="study"] #btnTopStudy, #studyView #studyHeader[data-mact="search"] #btnTopSearch, #studyView #studyHeader[data-mact="jump"] #btnTopJump,
+      #studyView #studyHeader[data-mact="trigger"] #btnFilterSaved, #studyView #studyHeader[data-mact="notes"] #btnTopNotesM {
+        background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important;
+      }
+      /* Catatan (Baris 2) ikut menyala biru bila mata kuliah punya catatan (disalin dari #btnTopNotes lewat JS) */
+      #studyView #studyHeader #btnTopNotesM.notes-has { background: #60a5fa !important; border-color: #bfdbfe !important; color: #020617 !important; font-weight: 800 !important; box-shadow: 0 0 12px rgba(96, 165, 250, 0.75) !important; }
+      /* Anti kedip/geser saat boot & restore */
+      html.ls-booting #studyHeader, html.ls-booting #studyHeader *, html.is-restoring-latihan #studyHeader, html.is-restoring-latihan #studyHeader * { transition: none !important; animation: none !important; }
+      html.ls-auth-cached.ls-booting #btnStudyFile, html.ls-auth-cached.is-restoring-latihan #btnStudyFile { visibility: visible !important; opacity: 1 !important; }
+      #studyView #studyHeader > div:first-child > div:first-child { height: 44px; min-height: 44px; max-height: 44px; box-sizing: border-box; align-items: center; }
+      #studyView #studyHeader #studyCourseTitle { height: 20px; line-height: 20px; margin: 0; padding: 0; }
+      #studyView #studyHeader #btnStudyFile { height: 32px; min-height: 32px; max-height: 32px; padding-top: 0; padding-bottom: 0; }
+    }
     /* ===== Desktop/laptop saja (>=768px): baris Mode | Trigger | Zoom seragam 36px, rapat ke header, area PDF lebih tinggi. HP tidak terpengaruh. ===== */
     @media (max-width: 400px) {
       #studyTopRow { gap: 3px; }
@@ -8440,6 +8468,14 @@ function syncStudyMenuActiveState() {
     try { if (localStorage.getItem('ls_active_study_tab') !== 'latihan') localStorage.setItem('ls_active_study_tab', 'latihan'); } catch (e) {}
   }
 }
+// Desktop: tombol Catatan Baris 2 mewarisi status "ada catatan" dari #btnTopNotes (dipakai CSS desktop saja)
+(function () {
+  var src = document.getElementById('btnTopNotes'), dst = document.getElementById('btnTopNotesM');
+  if (!src || !dst) return;
+  function sync() { var on = /\bbg-blue-400\b/.test(src.className); if (dst.classList.contains('notes-has') !== on) dst.classList.toggle('notes-has', on); }
+  new MutationObserver(sync).observe(src, { attributes: true, attributeFilter: ['class'] });
+  sync();
+})();
 function mobileStudyMenuHome() {
   window.__restoringTriggerMode = false;
   try { if (!document.getElementById('notesModal').classList.contains('hidden')) closeNotesModal(); } catch (e) {}
