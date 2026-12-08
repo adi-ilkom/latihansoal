@@ -445,10 +445,14 @@
       #studyView:has(#savedModeBanner:not(.hidden)) #triggerDisplayWrap,
       html.is-restoring-trigger #triggerDisplayWrap { padding-top: 6px !important; }
       /* Tinggi pas 100dvh; kartu PDF menyerap sisa tinggi. overscroll auto agar pull-to-refresh bawaan browser tetap jalan */
-      #studyView { height: 100dvh; max-height: 100dvh; overflow: visible; overscroll-behavior-y: auto; display: flex; flex-direction: column; }
+      html, body { overscroll-behavior-y: auto; overflow-x: clip; overflow-y: visible; }
+      #studyView { height: 100dvh; max-height: 100dvh; overflow: hidden; overscroll-behavior-y: auto; display: flex; flex-direction: column; }
       #studyView.hidden { display: none; }
-      #studyView > header, #studyView > div { flex-shrink: 0; }
-      #studyView > main { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; }
+      #studyView > header, #studyView > div, #studyView > p, #studyView > section { flex-shrink: 0; }
+      #studyView > main { flex: 1 1 0%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; overscroll-behavior-y: auto; padding-bottom: 4.5rem; }
+      #studyView > main #tapHintText { flex-shrink: 0; margin-top: 4px; }
+      #studyView > main #canvasContainer { flex: 0 1 auto; min-height: 0; }
+      html.ls-zoomed #studyView > main { overflow-y: auto; }
       /* Pra-paint (sebelum JS utama): sorotan kuning dari kelas <html> hasil skrip <head> */
       html.ls-tab-latihan #studyView #studyHeader #btnTopStudy,
       html.ls-tab-trigger #studyView #studyHeader #btnFilterSaved { background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important; }
@@ -1063,7 +1067,7 @@
     <header id="studyHeader" class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
       <div class="max-w-4xl mx-auto px-3 py-2 flex flex-col gap-2">
         <!-- BARIS 1: Navigasi, Judul & File -->
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; overflow: hidden; box-sizing: border-box;">
           <div class="flex items-center gap-1.5 min-w-0 flex-1">
             <button onclick="handleTopBackArrow()" class="hd-sec p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition" title="Kembali">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1073,9 +1077,9 @@
             <button onclick="goHomeToDashboard()" class="hd-sec p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
               🏠
             </button>
-            <div id="studyTitleWrap" class="min-w-0 flex-1 pl-1 flex flex-col justify-center"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight"></h2><script>(function () { var t = window.__initialStudyTitle; if (t) document.getElementById('studyCourseTitle').textContent = t; })();</script><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate"><span id="studyCounterLabel"></span> <span id="studyCounterText"></span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div><script>(function () { var t = window.__initialStudySubtitle; if (!t || !document.documentElement.classList.contains('is-restoring-latihan')) return; var m = /^(.*) (\d+\/\d+)(?: • Hal (\S+))?$/.exec(t); if (!m) return; document.getElementById('studyCounterLabel').textContent = m[1]; document.getElementById('studyCounterText').textContent = m[2]; if (m[3]) document.getElementById('studyOrigPageBadge').textContent = m[3]; })();</script></div>
+            <div id="studyTitleWrap" class="min-w-0 flex-1 pl-1 flex flex-col justify-center" style="flex: 1 1 0%; width: 0; min-width: 0; max-width: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: center;"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight" style="display: block; width: 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; contain: paint;"></h2><script>(function () { var t = window.__initialStudyTitle; if (t) document.getElementById('studyCourseTitle').textContent = t; })();</script><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate"><span id="studyCounterLabel"></span> <span id="studyCounterText"></span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div><script>(function () { var t = window.__initialStudySubtitle; if (!t || !document.documentElement.classList.contains('is-restoring-latihan')) return; var m = /^(.*) (\d+\/\d+)(?: • Hal (\S+))?$/.exec(t); if (!m) return; document.getElementById('studyCounterLabel').textContent = m[1]; document.getElementById('studyCounterText').textContent = m[2]; if (m[3]) document.getElementById('studyOrigPageBadge').textContent = m[3]; })();</script></div>
           </div>
-          <button id="btnStudyFile" onclick="openFilesModal()" class="hd-sec shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
+          <button id="btnStudyFile" onclick="openFilesModal()" style="flex: 0 0 auto; white-space: nowrap;" class="hd-sec shrink-0 whitespace-nowrap px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="File &amp; Mode Edit">
             <span>File 📁</span>
           </button>
         </div>
@@ -5188,6 +5192,7 @@
       if (highlightMode && !isAnswerMode) setHighlightMode(false);
       updateHighlightDraftControls();
       document.getElementById('zoomLabel').textContent = `${Math.round(userZoom * 100)}%`;
+      document.documentElement.classList.toggle('ls-zoomed', userZoom > 1.001);
     }
 
     // ==================== TEKS TRIGGER BERJALAN (MARQUEE ADAPTIF) ====================
