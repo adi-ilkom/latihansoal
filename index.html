@@ -2990,7 +2990,7 @@
     function ensureHistoryTrap() {
       if (!historyTrapActive) {
         try {
-          history.pushState({ latihansoalTrap: true }, '');
+          history.pushState({ latihansoalTrap: true, lsView: !activeCourse ? 'modal' : (isSavedFilterOn ? 'trigger' : 'study') }, '');
           historyTrapActive = true;
         } catch (e) {}
       }
@@ -3009,6 +3009,11 @@
     }
 
     function setupBackNavigation() {
+      // Dasar riwayat = Menu Utama. Setelah refresh, entri jebakan sebelumnya (state dipertahankan browser) diadopsi, bukan ditumpuk.
+      try {
+        if (history.state && history.state.latihansoalTrap) historyTrapActive = true;
+        else history.replaceState(Object.assign({}, history.state || {}, { lsView: 'home' }), '');
+      } catch (e) {}
       window.addEventListener('popstate', () => {
         if (suppressPopCount > 0) {
           suppressPopCount--;
@@ -4231,7 +4236,11 @@
         if (!hasAttemptedSessionRestore) {
           hasAttemptedSessionRestore = true;
           try { await tryRestoreActiveSession(); }
-          finally { window.releasePdfEditorRestoreOverlay(); window.releaseLatihanRestoreOverlay(); }
+          finally {
+            window.releasePdfEditorRestoreOverlay(); window.releaseLatihanRestoreOverlay();
+            // Refresh/cold start: entri jebakan lama masih ada di riwayat. Jika sesi tidak dipulihkan (Menu Utama), lepaskan; jika dipulihkan, dipakai ulang (tidak ditumpuk).
+            try { if (historyTrapActive && !hasAppBackStep()) releaseHistoryTrapIfIdle(); else if (hasAppBackStep()) ensureHistoryTrap(); } catch (e) {}
+          }
         }
       } catch (err) {
         window.releasePdfEditorRestoreOverlay();
