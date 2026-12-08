@@ -557,26 +557,29 @@
     /* ===== Desktop/laptop (>=641px): header ramping, banner Mode Trigger 1 baris ultra-tipis, kartu PDF lebih tinggi. HP tidak tersentuh. ===== */
     @media (min-width: 641px) {
       #btnTopNotes, #studyView #studyHeader #studyTopRow > #btnTopNotes { display: none !important; } /* hanya satu tombol Catatan (#btnTopNotesM) */
-      /* Header = 1 baris judul (40px) + 1 toolbar (min 36px) */
-      #studyView #studyHeader > div:first-child { max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; }
-      #studyView #studyHeader > div:first-child > div:first-child { height: 40px !important; min-height: 40px !important; max-height: 40px !important; padding: 0 16px !important; gap: 10px !important; }
-      #studyView #studyHeader > div:first-child > div:first-child > div:first-child { gap: 6px !important; }
-      #studyView #studyHeader > div:first-child > div:first-child > div:first-child > button { height: 30px !important; width: 32px; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; }
-      /* Judul + pil status sejajar mendatar */
-      #studyView #studyHeader #studyTitleWrap { flex-direction: row !important; align-items: center !important; gap: 10px !important; height: 40px; min-height: 40px; max-height: 40px; }
-      #studyView #studyHeader #studyCourseTitle { width: auto !important; flex: 0 1 auto; min-width: 0 !important; height: 20px !important; max-height: 20px !important; line-height: 20px !important; }
-      #studyView #studyHeader #studyTitleWrap > div { width: auto !important; max-width: none !important; flex: 0 0 auto; height: auto !important; margin: 0 !important; padding: 2px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.22); font-size: 11.5px !important; line-height: 16px !important; white-space: nowrap; overflow: visible !important; text-overflow: clip !important; }
-      #studyView #studyHeader #btnStudyFile { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding-top: 0 !important; padding-bottom: 0 !important; flex-shrink: 0; }
-      /* Toolbar tunggal: [4 tombol menu] [Berurutan|Acak, Catatan, Alat Edit] [Mode, Zoom, Pengingat Trigger] */
-      #deskToolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; min-height: 36px; padding: 4px 16px; box-sizing: border-box; width: 100%; }
-      #deskToolbar > #studyTopRow, #deskToolbar > #studyBottomRow { display: flex !important; flex: 0 0 auto; align-items: center; gap: 6px; width: auto; }
-      #deskToolbar > #studyBottomRow { min-height: 28px; }
-      #studyView #studyHeader #studyTopRow > button, #studyView #studyHeader #btnTopNotesM, #studyView #studyHeader #btnToolMenu {
-        height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 10px !important; box-sizing: border-box;
-        display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 12px !important; line-height: 1 !important; white-space: nowrap;
+      /* Header = 1 BARIS tunggal 48px: wadah perantara dibuat transparan (display: contents), semua kontrol diurutkan lewat order */
+      #studyView #studyHeader > div:first-child { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; height: 48px !important; min-height: 48px !important; max-height: 48px !important; max-width: none !important; margin: 0 !important; padding: 0 12px !important; box-sizing: border-box; overflow: visible; }
+      #studyView #studyHeader > div:first-child > div:first-child, #studyView #studyHeader > div:first-child > div:first-child > div:first-child,
+      #studyView #studyHeader #deskToolbar, #studyView #studyHeader #deskToolbar > #studyTopRow, #studyView #studyHeader #deskToolbar > #studyBottomRow { display: contents !important; }
+      #studyView #studyHeader #deskCtrlGroup { display: none !important; }
+      /* Kiri: Back, Home, 4 tombol mode */
+      #studyView #studyHeader button[title="Kembali"], #studyView #studyHeader button[title^="Menu Utama"] { order: 1; flex: 0 0 auto; width: 28px; height: 28px !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; }
+      #studyView #studyHeader button[title^="Menu Utama"] { order: 2; }
+      #studyView #studyHeader #btnTopStudy { order: 3; } #studyView #studyHeader #btnTopSearch { order: 4; } #studyView #studyHeader #btnTopJump { order: 5; } #studyView #studyHeader #btnFilterSaved { order: 6; }
+      #studyView #studyHeader #studyTopRow > button, #studyView #studyHeader #btnTopNotesM, #studyView #studyHeader #btnToolMenu, #studyView #studyHeader #btnStudyFile {
+        flex: 0 0 auto; height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 9px !important; box-sizing: border-box;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 11.5px !important; line-height: 1 !important; white-space: nowrap;
       }
-      #studyView #studyHeader #studyBottomRow > div.hd-sec { height: 28px; box-sizing: border-box; align-items: center; }
-      #studyView #studyHeader #studyBottomRow > div.hd-sec > button { padding: 0 10px; height: 22px; display: inline-flex; align-items: center; font-size: 12px; }
+      /* Tengah: judul di atas, subjudul di bawah (rata tengah) */
+      #studyView #studyHeader #studyTitleWrap { order: 10; flex: 1 1 0% !important; width: 0 !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center; overflow: hidden !important; padding: 0 6px !important; height: 40px; min-height: 40px; max-height: 40px; gap: 0 !important; }
+      #studyView #studyHeader #studyCourseTitle { width: 100% !important; max-width: 100% !important; font-size: 13px !important; font-weight: 700 !important; line-height: 16px !important; height: 16px !important; max-height: 16px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      #studyView #studyHeader #studyTitleWrap > div { display: block; width: 100% !important; max-width: 100% !important; height: 14px !important; padding: 0; border-radius: 0; background: none; font-size: 10.5px !important; line-height: 14px !important; margin: 2px 0 0 0 !important; opacity: 0.9; white-space: nowrap; overflow: hidden !important; text-overflow: ellipsis !important; }
+      /* Kanan: Berurutan|Acak, Catatan, Alat Edit, File */
+      #studyView #studyHeader #studyBottomRow > div.hd-sec { order: 20; height: 28px; box-sizing: border-box; align-items: center; flex: 0 0 auto; }
+      #studyView #studyHeader #studyBottomRow > div.hd-sec > button { padding: 0 9px; height: 22px; display: inline-flex; align-items: center; font-size: 11.5px; white-space: nowrap; }
+      #studyView #studyHeader #btnTopNotesM { order: 21; }
+      #studyView #studyHeader #studyBottomRow > div.relative { order: 22; flex: 0 0 auto; }
+      #studyView #studyHeader #btnStudyFile { order: 23; }
       /* Baris kontrol (MODE SOAL | Pengingat Trigger | Zoom) kembali di bawah header, 1 baris tipis rata tengah */
       #studyView > div.contents { display: flex !important; align-items: center; justify-content: center; gap: 12px; padding: 4px 16px !important; max-width: none !important; width: 100%; margin: 0 !important; box-sizing: border-box; }
       #studyView #studyModeRow { display: contents !important; padding: 0 !important; min-height: 0; }
