@@ -551,6 +551,40 @@
       #canvasContainer { min-height: calc(100vh - 230px); min-height: calc(100dvh - 230px); padding-top: 0; padding-bottom: 0; }
       #tapHintText { margin-top: 6px; }
     }
+    /* ===== Desktop/laptop (>=641px): header ramping, banner Mode Trigger 1 baris ultra-tipis, kartu PDF lebih tinggi. HP tidak tersentuh. ===== */
+    @media (min-width: 641px) {
+      #studyView #studyHeader > div:first-child { padding-top: 6px !important; padding-bottom: 6px !important; gap: 5px !important; }
+      /* Baris judul: tinggi 34px */
+      #studyView #studyHeader > div:first-child > div:first-child { height: 34px !important; min-height: 34px !important; max-height: 34px !important; }
+      #studyView #studyHeader > div:first-child > div:first-child > div:first-child > button { height: 32px !important; width: 34px; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; }
+      #studyView #studyHeader #studyTitleWrap { height: 34px; min-height: 34px; max-height: 34px; }
+      #studyView #studyHeader #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; }
+      #studyView #studyHeader #studyTitleWrap > div { height: 14px; line-height: 14px !important; margin: 1px 0 0 0 !important; }
+      #studyView #studyHeader #btnStudyFile { height: 30px !important; min-height: 30px !important; max-height: 30px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+      /* Baris 1 & Baris 2: tombol 30px */
+      #studyView #studyHeader #studyTopRow > button, #studyView #studyHeader #btnTopNotesM, #studyView #studyHeader #btnToolMenu {
+        height: 30px !important; min-height: 30px !important; max-height: 30px !important; padding-top: 0 !important; padding-bottom: 0 !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 12.5px !important; line-height: 1 !important;
+      }
+      #studyView #studyHeader #studyTopRow { gap: 6px; }
+      #studyView #studyHeader #studyBottomRow { min-height: 30px; }
+      #studyView #studyHeader #studyBottomRow > div.hd-sec { height: 30px; box-sizing: border-box; align-items: center; }
+      #studyView #studyHeader #studyBottomRow > div.hd-sec > button { padding-top: 0; padding-bottom: 0; height: 24px; display: inline-flex; align-items: center; }
+      /* Banner Mode Trigger: hanya lencana + tombol kembali, 1 baris */
+      #savedModeBanner { box-sizing: border-box; }
+      #savedModeBanner > div { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; padding: 4px 16px !important; min-height: 0 !important; gap: 8px !important; }
+      #savedModeBanner > div > div { flex: 0 0 auto; min-width: 0; }
+      #savedModeBanner span.text-amber-900, #savedBannerCourseTitle { display: none !important; }
+      #savedModeBanner > div > div > div { flex-wrap: nowrap !important; }
+      #savedModeBanner > div > div > div > span:first-child { padding: 2px 8px !important; line-height: 1.2; white-space: nowrap; }
+      #savedModeBanner > div > button { padding: 3px 12px !important; line-height: 1.2; }
+      /* Rapatkan bar kontrol & kotak Pengingat Trigger; kartu PDF naik */
+      #studyView > div.md\:flex.md\:items-center { padding-top: 4px !important; padding-bottom: 0 !important; }
+      #studyView #studyModeRow { padding-top: 4px !important; }
+      #studyView #triggerDisplayWrap { padding-top: 4px !important; }
+      #studyView div.contents + main, #studyView > main { padding-top: 4px !important; }
+      #studyView #canvasContainer { min-height: calc(100vh - 196px) !important; min-height: calc(100dvh - 196px) !important; }
+    }
     /* Desktop saja: label Kata Trigger rata tengah + jarak vertikal seimbang (tinggi kotak tetap 36px) */
     @media (min-width: 768px) {
       #triggerDisplayBox > div:first-child { padding-top: 3px; padding-bottom: 1px; }
