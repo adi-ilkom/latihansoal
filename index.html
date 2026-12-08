@@ -13,6 +13,15 @@
     #btnStudyFile { flex: 0 0 auto !important; white-space: nowrap !important; box-sizing: border-box !important; padding: 0.5rem 0.75rem !important; border-radius: 0.5rem !important; border: 1px solid #334155 !important; font-size: 0.75rem !important; line-height: 1rem !important; font-weight: 600 !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
     #studyTitleWrap { display: flex !important; flex-direction: column !important; justify-content: center !important; flex: 1 1 0% !important; width: 0 !important; min-width: 0 !important; max-width: 100% !important; overflow: hidden !important; padding-left: 0.25rem !important; box-sizing: border-box !important; }
     #studyCourseTitle { display: block !important; width: 100% !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; word-break: normal !important; overflow-wrap: normal !important; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; font-size: 14px !important; font-size: 0.875rem !important; font-weight: 700 !important; letter-spacing: normal !important; margin: 0 !important; padding: 0 !important; }
+    /* Salinan hasil akhir Tailwind (preflight + class) agar geometri frame pertama = setelah CDN dimuat */
+    #studyHeader, #studyHeader *, #studyHeader *::before, #studyHeader *::after { box-sizing: border-box; }
+    #studyHeader > div:first-child { display: flex !important; flex-direction: column !important; gap: 0.5rem !important; max-width: 56rem !important; margin-left: auto !important; margin-right: auto !important; padding: 0.5rem 0.75rem !important; }
+    #studyHeader button { margin: 0; font-family: inherit; text-transform: none; }
+    #studyHeader > div:first-child > div:first-child > div:first-child > button:not(#btnStudyFile) { border-width: 0 !important; background-color: #1e293b; color: #e2e8f0; }
+    #studyHeader > div:first-child > div:first-child > div:first-child > button > svg { flex: none; }
+    #studyTitleWrap > div { font-size: 11px; line-height: 1.25; font-weight: 500; margin: 0.125rem 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    #studyCourseTitle { text-overflow: ellipsis !important; line-height: 1.25 !important; letter-spacing: normal !important; font-weight: 700 !important; }
+    @media (min-width: 640px) { #studyTitleWrap > div { font-size: 0.75rem; } }
     @media (max-width: 640px) { #studyTitleWrap, #studyCourseTitle { max-width: calc(100vw - 170px) !important; min-width: 0 !important; overflow: hidden !important; } #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
     @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
   </style>
