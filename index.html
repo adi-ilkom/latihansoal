@@ -425,7 +425,6 @@
     /* Pembungkus toolbar desktop: di HP transparan agar susunan HP tidak berubah */
     #deskToolbar { display: contents; }
     #deskCtrlGroup { display: none; }
-    @media (min-width: 641px) { #deskCtrlGroup { display: flex; } html.desk-ctrl-moved #studyView > div.contents { display: none !important; } }
     @media (max-width: 640px) {
       .mob-only { display: inline-flex !important; }
       #btnTopNotes { display: none !important; }
@@ -557,7 +556,7 @@
     }
     /* ===== Desktop/laptop (>=641px): header ramping, banner Mode Trigger 1 baris ultra-tipis, kartu PDF lebih tinggi. HP tidak tersentuh. ===== */
     @media (min-width: 641px) {
-      #btnTopNotes, #studyView #studyHeader #btnTopNotes { display: none !important; } /* hanya satu tombol Catatan (#btnTopNotesM) */
+      #btnTopNotes, #studyView #studyHeader #studyTopRow > #btnTopNotes { display: none !important; } /* hanya satu tombol Catatan (#btnTopNotesM) */
       /* Header = 1 baris judul (40px) + 1 toolbar (min 36px) */
       #studyView #studyHeader > div:first-child { max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; }
       #studyView #studyHeader > div:first-child > div:first-child { height: 40px !important; min-height: 40px !important; max-height: 40px !important; padding: 0 16px !important; gap: 10px !important; }
@@ -578,21 +577,23 @@
       }
       #studyView #studyHeader #studyBottomRow > div.hd-sec { height: 28px; box-sizing: border-box; align-items: center; }
       #studyView #studyHeader #studyBottomRow > div.hd-sec > button { padding: 0 10px; height: 22px; display: inline-flex; align-items: center; font-size: 12px; }
-      #deskCtrlGroup { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 0%; min-width: 0; }
-      #deskCtrlGroup > #modeBadge { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 10px !important; font-size: 11.5px !important; flex: 0 0 auto; }
-      #deskCtrlGroup > div:not(#triggerDisplayWrap) { flex: 0 0 auto; margin: 0 !important; }
-      #deskCtrlGroup #zoomPill { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 2px !important; gap: 2px !important; border-radius: 8px !important; }
-      #deskCtrlGroup #zoomPill > button { height: 22px !important; font-size: 12px !important; }
-      #deskCtrlGroup #zoomPill > button:not([title="Reset Zoom"]) { width: 24px !important; }
-      #deskCtrlGroup #zoomPill > #zoomLabel { font-size: 11.5px !important; min-width: 40px; }
-      #deskCtrlGroup #triggerDisplayWrap { flex: 1 1 0% !important; min-width: 120px; max-width: 440px; width: auto; margin: 0 !important; padding: 0 !important; order: 0; }
-      #deskCtrlGroup #triggerDisplayBox, #deskCtrlGroup #triggerLockedBox { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 8px !important; border-radius: 8px !important; font-size: 11.5px; }
-      #deskCtrlGroup #triggerDisplayBox > div:first-child > div:first-child { display: none; }
-      #deskCtrlGroup #triggerDisplayBox .trig-lbl-m { display: inline-block; font-size: 11.5px; margin-right: 4px; }
-      #deskCtrlGroup #triggerDisplayBox .trig-row { display: flex; align-items: center; min-width: 0; }
-      #deskCtrlGroup #triggerDisplayBox .trig-text { font-size: 12px; line-height: 1.2; }
-      #deskCtrlGroup #triggerDisplayBox > button, #deskCtrlGroup #btnAddTriggerInline { height: 20px; padding: 0 8px; font-size: 11px; }
-      #deskCtrlGroup #triggerLockedText { font-size: 11.5px; }
+      /* Baris kontrol (MODE SOAL | Pengingat Trigger | Zoom) kembali di bawah header, 1 baris tipis rata tengah */
+      #studyView > div.contents { display: flex !important; align-items: center; justify-content: center; gap: 12px; padding: 4px 16px !important; max-width: none !important; width: 100%; margin: 0 !important; box-sizing: border-box; }
+      #studyView #studyModeRow { display: contents !important; padding: 0 !important; min-height: 0; }
+      #studyView #modeBadge { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 12px !important; font-size: 12px !important; flex: 0 0 auto; }
+      #studyView #studyModeRow > div.flex { margin: 0 !important; }
+      #studyView #zoomPill { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 2px !important; gap: 2px !important; border-radius: 8px !important; }
+      #studyView #zoomPill > button { height: 22px !important; font-size: 12px !important; }
+      #studyView #zoomPill > button:not([title="Reset Zoom"]) { width: 26px !important; }
+      #studyView #triggerDisplayWrap { flex: 0 1 auto !important; width: auto; min-width: 280px; max-width: 540px; margin: 0 !important; padding: 0 !important; }
+      #studyView #triggerDisplayBox, #studyView #triggerLockedBox { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 12px !important; border-radius: 8px !important; font-size: 12px; }
+      #studyView #triggerLockedText { font-size: 12px; overflow: visible; text-overflow: clip; white-space: nowrap; }
+      #studyView #triggerDisplayBox > div:first-child > div:first-child { display: none; }
+      #studyView #triggerDisplayBox .trig-lbl-m { display: inline-block; font-size: 12px; margin-right: 4px; }
+      #studyView #triggerDisplayBox .trig-row { display: flex; align-items: center; min-width: 0; }
+      #studyView #triggerDisplayBox .trig-text { font-size: 12.5px; line-height: 1.2; }
+      #studyView #triggerDisplayBox > button, #studyView #btnAddTriggerInline { height: 20px; padding: 0 8px; font-size: 11px; }
+      #studyView #modeBadge { order: 1; } #studyView #triggerDisplayWrap { order: 2; } #studyView #studyModeRow > div.flex { order: 3; }
       /* Pita Mode Trigger: 30px, hanya lencana + tombol kembali */
       #savedModeBanner { box-sizing: border-box; height: 30px; min-height: 30px; }
       #savedModeBanner > div { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; padding: 0 16px !important; height: 30px !important; min-height: 30px !important; gap: 8px !important; max-width: none !important; }
@@ -605,8 +606,9 @@
       #studyView { height: 100dvh; max-height: 100dvh; overflow: hidden; }
       #studyView.hidden { display: none; }
       #studyView > header, #studyView > div { flex-shrink: 0; }
-      #studyView > main { flex: 1 1 0%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding-top: 6px !important; padding-bottom: 4rem !important; }
-      #studyView #canvasContainer { flex: 0 1 auto; min-height: 0 !important; overflow: auto; }
+      #studyView > main { flex: 1 1 0%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; max-width: none !important; width: 100%; box-sizing: border-box; padding: 4px 16px 4rem 16px !important; }
+      html.ls-zoomed #studyView > main { overflow: auto; }
+      #studyView #canvasContainer { flex: 0 0 auto; min-height: 0 !important; overflow: visible; width: 100%; max-width: 56rem; margin: 0 auto; }
       #studyView > main #tapHintText { flex-shrink: 0; margin-top: 4px; }
     }
     /* Desktop saja: label Kata Trigger rata tengah + jarak vertikal seimbang (tinggi kotak tetap 36px) */
@@ -1393,30 +1395,6 @@
     </div>
 
     </div>
-    <script>
-    // Desktop (>=641px): pindahkan Mode Soal, Zoom & Pengingat Trigger ke toolbar header; kembalikan ke posisi asal di HP.
-    (function () {
-      var mq = window.matchMedia('(min-width: 641px)');
-      var grp = document.getElementById('deskCtrlGroup');
-      var zp = document.getElementById('zoomPill');
-      var els = [document.getElementById('modeBadge'), zp && zp.parentNode, document.getElementById('triggerDisplayWrap')];
-      if (!grp || els.some(function (e) { return !e; })) return;
-      var orig = els.map(function (e) { return { p: e.parentNode, n: e.nextSibling }; });
-      function apply() {
-        var root = document.documentElement;
-        if (mq.matches) {
-          if (els[0].parentNode !== grp) els.forEach(function (e) { grp.appendChild(e); });
-          root.classList.add('desk-ctrl-moved');
-        } else {
-          if (els[0].parentNode === grp) for (var i = els.length - 1; i >= 0; i--) orig[i].p.insertBefore(els[i], orig[i].n && orig[i].n.parentNode === orig[i].p ? orig[i].n : null);
-          root.classList.remove('desk-ctrl-moved');
-        }
-        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
-      }
-      apply();
-      if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
-    })();
-    </script>
 
     <!-- Area Canvas PDF + Lapisan Teks Copy-Paste -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-3 py-3 pb-28 flex flex-col items-center">
