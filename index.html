@@ -23,6 +23,26 @@
     #studyCourseTitle { text-overflow: ellipsis !important; line-height: 1.25 !important; letter-spacing: normal !important; font-weight: 700 !important; }
     @media (min-width: 640px) { #studyTitleWrap > div { font-size: 0.75rem; } }
     @media (max-width: 640px) { #studyTitleWrap, #studyCourseTitle { max-width: calc(100vw - 170px) !important; min-width: 0 !important; overflow: hidden !important; } #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
+    /* ===== Status Penguasaan Hafal | Ragu + Catatan Ringkas: elemen khusus HP (default tersembunyi; desktop selalu display:none) ===== */
+    .ms-cap, #msBottomBar, #qnWrap { display: none; }
+    @media (min-width: 641px) { .ms-cap, #msTopCap, #msBottomBar, #msBotCap, #qnWrap, #qnInput { display: none !important; } }
+    @media (max-width: 640px) {
+      #btnFilterSaved, #triggerDisplayWrap, #btnTriggerSave { display: none !important; }
+      #btnFlipMode { max-width: none !important; }
+      .ms-cap { display: inline-flex !important; align-items: stretch; flex: 0 0 auto; box-sizing: border-box; border-radius: 9999px; background: #020617; border: 1px solid #334155; padding: 2px; }
+      .ms-cap .ms-sep { width: 1px; background: #334155; margin: 3px 0; flex: 0 0 auto; }
+      .ms-cap .ms-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; height: 22px; min-width: 34px; padding: 0 6px; border: 0; border-radius: 9999px; background: transparent; color: #94a3b8; font-size: 10px; line-height: 11px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
+      .ms-cap .ms-n { font-size: 10px; line-height: 11px; font-weight: 700; }
+      .ms-cap .ms-btn.on { background: #facc15; color: #0f172a; font-weight: 800; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6); }
+      #studyView #studyHeader #studyTopRow { gap: 3px; }
+      #msBottomBar { display: flex; justify-content: center; flex: 0 0 auto; width: 100%; margin-top: 4px; }
+      #msBottomBar .ms-btn { height: 32px; min-width: 76px; padding: 0 18px; font-size: 11px; line-height: 13px; }
+      #msBottomBar .ms-n { font-size: 11px; line-height: 13px; }
+      #qnWrap { display: block; flex: 0 0 auto; width: 100%; max-width: 56rem; margin-top: 4px; }
+      #qnInput { display: block; box-sizing: border-box; width: 100%; height: 64px; resize: none; padding: 5px 10px; border: 1px solid #334155; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: 16px; line-height: 1.25; outline: none; -webkit-user-select: text; user-select: text; }
+      #qnInput:focus { border-color: #facc15; }
+      #qnInput::placeholder { color: #94a3b8; }
+    }
     /* ===== Khusus HP (<=640px): tumpukan atas dirapatkan serentak agar kartu PDF naik ~60px (di CSS kritis = berlaku sejak frame pertama, termasuk saat refresh/ls-booting). Desktop (>=641px) tidak tersentuh. ===== */
     @media (max-width: 640px) {
       /* Header */
@@ -1234,6 +1254,12 @@
           <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-amber-950/90 border-amber-500/60 text-amber-200 hover:bg-amber-900" title="Lihat soal trigger tersimpan">
             <span>★ Trigger<span class="trigger-count-desktop"> (<span id="savedFilterCount">0</span>)</span></span>
           </button>
+          <!-- HP saja: kapsul filter Hafal | Ragu (menggantikan ★ Trigger); disembunyikan di desktop -->
+          <div id="msTopCap" class="ms-cap" role="group" aria-label="Filter Hafal / Ragu">
+            <button type="button" class="ms-btn" data-ms-top="hafal" onclick="msToggleFilter('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
+            <span class="ms-sep"></span>
+            <button type="button" class="ms-btn" data-ms-top="ragu" onclick="msToggleFilter('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
+          </div>
           <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200 hover:bg-blue-900" title="Catatan Mata Kuliah (N)">
             <span>📝 Catatan</span>
           </button>
@@ -1458,6 +1484,18 @@
       <p id="tapHintText" class="text-[11px] text-slate-400 mt-3 text-center">
         Ketuk halaman (atau Spasi) untuk lihat jawaban / soal
       </p>
+      <!-- HP saja: kapsul status soal aktif Hafal | Ragu + Catatan Ringkas Per Soal; disembunyikan di desktop -->
+      <div id="msBottomBar">
+        <div id="msBotCap" class="ms-cap" role="group" aria-label="Status soal ini">
+          <button type="button" class="ms-btn" data-ms-cur="hafal" onclick="msSetStatus('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
+          <span class="ms-sep"></span>
+          <button type="button" class="ms-btn" data-ms-cur="ragu" onclick="msSetStatus('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
+        </div>
+      </div>
+      <div id="qnWrap">
+        <textarea id="qnInput" rows="3" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
+      </div>
+      <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (!s || !s.courseId) return; var m = JSON.parse(localStorage.getItem('latihansoal_mastery_' + s.courseId) || '{}') || {}; var h = 0, r = 0; for (var k in m) { if (m[k] === 'h') h++; else if (m[k] === 'r') r++; } document.querySelectorAll('[data-ms-n]').forEach(function (e) { e.textContent = e.getAttribute('data-ms-n') === 'hafal' ? h : r; }); } catch (e) {} })();</script>
     </main>
 
     <!-- Bottom Action Bar (Ramah Jempol HP & Desktop) -->
@@ -2139,7 +2177,9 @@
     const COURSE_HIGHLIGHTS_KEY = '__highlights__';
     const COURSE_TEXT_ANN_KEY = '__text_annotations__';
     const COURSE_IMAGE_ANN_KEY = '__image_annotations__';
-    const RESERVED_META_KEYS = new Set([COURSE_NOTE_KEY, COURSE_COMPLETED_KEY, COURSE_PIN_KEY, COURSE_HIGHLIGHTS_KEY, COURSE_TEXT_ANN_KEY, COURSE_IMAGE_ANN_KEY]);
+    const COURSE_MASTERY_KEY = '__mastery__';
+    const COURSE_QNOTES_KEY = '__qnotes__';
+    const RESERVED_META_KEYS = new Set([COURSE_NOTE_KEY, COURSE_COMPLETED_KEY, COURSE_PIN_KEY, COURSE_HIGHLIGHTS_KEY, COURSE_TEXT_ANN_KEY, COURSE_IMAGE_ANN_KEY, COURSE_MASTERY_KEY, COURSE_QNOTES_KEY]);
 
     // Key penyimpanan preferensi, sesi & draf lokal
     const LS_URL_KEY = 'latihansoal_supabase_url';
@@ -2199,6 +2239,9 @@
       pages: {}, base: {}, tops: [], queue: [], active: 0, winRaf: 0, scrollRaf: 0,
       io: null, thumbIO: null, thumbsBuilt: false, thumbQueue: [], thumbBusy: false, resizeTimer: null
     };
+    let masteryFilter = null;        // Filter Hafal/Ragu (khusus HP): 'hafal' | 'ragu' | null
+    let masteryFilterCourseId = null;
+    let masteryPrevIdx = 0;          // Posisi di daftar utama sebelum filter Hafal/Ragu dinyalakan
     let isSavedFilterOn = false;
     let isSearchFilterOn = false;
     let isJumpDetourOn = false;
@@ -2337,7 +2380,7 @@
     }
 
     function isInDetourMode() {
-      return isSavedFilterOn || isSearchFilterOn || isJumpDetourOn || !!multiCmpPages;
+      return isSavedFilterOn || isSearchFilterOn || isJumpDetourOn || !!multiCmpPages || !!masteryFilter;
     }
 
     // ==================== ACAK MURNI ANTI-KEMBAR (UNBIASED) ====================
@@ -2557,7 +2600,7 @@
           hlSnapshot: activeCourse ? JSON.stringify(getSavedHighlightsMap(activeCourse)) : '{}',
           trigSnapshot: activeCourse ? JSON.stringify(getTriggerMap(activeCourse)) : '{}',
           noteSnapshot: activeCourse ? getCourseNote(activeCourse) : '',
-          currentDeckIdx: isSearchInTrigger ? searchPrevTriggerIdx : (multiCmpPages ? multiCmpPrevIdx : currentDeckIdx),
+          currentDeckIdx: isSearchInTrigger ? searchPrevTriggerIdx : (multiCmpPages ? multiCmpPrevIdx : (masteryFilter ? masteryPrevIdx : currentDeckIdx)),
           savedMainDeckIdx: savedMainDeckIdx,
           isSavedFilterOn: isSavedFilterOn,
           isSearchFilterOn: isSearchFilterOn && !isSearchInTrigger,
@@ -5126,6 +5169,8 @@
       } else if (isJumpDetourOn && isJumpOrigMode) {
         const total = (activeCourse && activeCourse.total_pages) || cardOrder.length || 1;
         activeDeck = Array.from({ length: total }, (_, i) => i + 1);
+      } else if (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id && msFilteredPages(masteryFilter).length) {
+        activeDeck = msFilteredPages(masteryFilter);
       } else {
         activeDeck = [...cardOrder];
       }
@@ -5271,6 +5316,7 @@
         }
       }
 
+      try { msRender(origPage); } catch (e) {}
       // Tombol filter trigger
       const sfc = document.getElementById('savedFilterCount'); if (!hdLock && sfc.textContent !== String(savedCount)) sfc.textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
@@ -5467,7 +5513,7 @@
             const ccs = getComputedStyle(cc);
             let used = (parseFloat(mcs.paddingTop) || 0) + (parseFloat(mcs.paddingBottom) || 0)
               + (parseFloat(ccs.paddingTop) || 0) + (parseFloat(ccs.paddingBottom) || 0) + 2;
-            ['tapHintText', 'multiCmpBanner'].forEach(function (id) {
+            ['tapHintText', 'multiCmpBanner', 'msBottomBar', 'qnWrap'].forEach(function (id) {
               const e = document.getElementById(id);
               if (e && e.offsetParent !== null) { const s = getComputedStyle(e); used += e.offsetHeight + (parseFloat(s.marginTop) || 0) + (parseFloat(s.marginBottom) || 0); }
             });
@@ -6633,6 +6679,164 @@
       renderCurrentPage();
       scheduleSyncProgress();
     }
+
+    // ==================== STATUS PENGUASAAN (HAFAL / RAGU) & CATATAN RINGKAS PER SOAL (UI khusus HP) ====================
+    const LS_MASTERY_PREFIX = 'latihansoal_mastery_';
+    const LS_QNOTE_PREFIX = 'latihansoal_qnote_';
+    let msCache = { id: null, map: {}, notes: {} };
+    let msSyncTimer = null;
+    let qnShownKey = null;
+    let qnShownPage = null;
+
+    function msLoad() {
+      if (!activeCourse) return msCache;
+      if (msCache.id === activeCourse.id) return msCache;
+      const id = activeCourse.id;
+      const sp = activeCourse.saved_pages || {};
+      const readLs = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : null; } catch (e) { return null; } };
+      const cloudMap = (sp[COURSE_MASTERY_KEY] && typeof sp[COURSE_MASTERY_KEY] === 'object') ? sp[COURSE_MASTERY_KEY] : {};
+      const cloudNotes = (sp[COURSE_QNOTES_KEY] && typeof sp[COURSE_QNOTES_KEY] === 'object') ? sp[COURSE_QNOTES_KEY] : {};
+      const lsMap = readLs(LS_MASTERY_PREFIX + id), lsNotes = readLs(LS_QNOTE_PREFIX + id);
+      msCache = { id: id, map: lsMap || JSON.parse(JSON.stringify(cloudMap)), notes: lsNotes || JSON.parse(JSON.stringify(cloudNotes)) };
+      // Data lokal lebih baru dari cloud (mis. belum sempat tersinkron): dorong ke cloud
+      if ((lsMap && JSON.stringify(lsMap) !== JSON.stringify(cloudMap)) || (lsNotes && JSON.stringify(lsNotes) !== JSON.stringify(cloudNotes))) {
+        clearTimeout(msSyncTimer); msSyncTimer = setTimeout(msCloudSync, 1500);
+      }
+      return msCache;
+    }
+
+    function msFilteredPages(kind) {
+      const m = msLoad();
+      const code = kind === 'hafal' ? 'h' : 'r';
+      return cardOrder.filter(n => m.map[String(n)] === code);
+    }
+
+    function msPersist() {
+      if (!activeCourse) return;
+      const m = msLoad();
+      try {
+        localStorage.setItem(LS_MASTERY_PREFIX + m.id, JSON.stringify(m.map));
+        localStorage.setItem(LS_QNOTE_PREFIX + m.id, JSON.stringify(m.notes));
+      } catch (e) {}
+      // Jaga saved_pages di memori tetap mutakhir agar penyimpanan lain (trigger/highlight) tidak menimpanya
+      const sp = { ...(activeCourse.saved_pages || {}), [COURSE_MASTERY_KEY]: m.map, [COURSE_QNOTES_KEY]: m.notes };
+      activeCourse.saved_pages = sp;
+      const li = coursesList.find(c => c.id === activeCourse.id);
+      if (li) li.saved_pages = JSON.parse(JSON.stringify(sp));
+      clearTimeout(msSyncTimer);
+      msSyncTimer = setTimeout(msCloudSync, 1200);
+    }
+
+    async function msCloudSync() {
+      msSyncTimer = null;
+      const c = activeCourse;
+      if (!c || msCache.id !== c.id) return;
+      const sp = { ...(c.saved_pages || {}), [COURSE_MASTERY_KEY]: msCache.map, [COURSE_QNOTES_KEY]: msCache.notes };
+      const nowIso = new Date().toISOString();
+      try {
+        const { error } = await coursesTbl().update({ saved_pages: sp, updated_at: nowIso }).eq('id', c.id);
+        if (error) throw error;
+        if (activeCourse && activeCourse.id === c.id) {
+          activeCourse.saved_pages = sp;
+          activeCourse.updated_at = nowIso;
+          const li = coursesList.find(x => x.id === c.id);
+          if (li) { li.saved_pages = JSON.parse(JSON.stringify(sp)); li.updated_at = nowIso; }
+          saveActiveSession();
+        }
+      } catch (e) {
+        console.warn('Sinkron status Hafal/Ragu & catatan gagal (tersimpan lokal):', e);
+      }
+    }
+
+    function msRender(origPage) {
+      const top = document.getElementById('msTopCap');
+      if (!top) return;
+      if (masteryFilter && (!activeCourse || masteryFilterCourseId !== activeCourse.id)) masteryFilter = null;
+      if (!activeCourse) return;
+      const m = msLoad();
+      let h = 0, r = 0;
+      for (const k in m.map) { if (m.map[k] === 'h') h++; else if (m.map[k] === 'r') r++; }
+      document.querySelectorAll('[data-ms-n]').forEach(el => {
+        const v = String(el.getAttribute('data-ms-n') === 'hafal' ? h : r);
+        if (el.textContent !== v) el.textContent = v;
+      });
+      const page = String(origPage || getCurrentOrigPage());
+      const cur = m.map[page];
+      document.querySelectorAll('[data-ms-top]').forEach(el => el.classList.toggle('on', masteryFilter === el.getAttribute('data-ms-top')));
+      document.querySelectorAll('[data-ms-cur]').forEach(el => el.classList.toggle('on', cur === (el.getAttribute('data-ms-cur') === 'hafal' ? 'h' : 'r')));
+      const qn = document.getElementById('qnInput');
+      if (qn) {
+        const key = activeCourse.id + ':' + page;
+        if (qnShownKey !== key) {
+          qnShownKey = key; qnShownPage = page;
+          qn.value = m.notes[page] || '';
+        }
+      }
+    }
+
+    function msSetStatus(kind) {
+      if (!activeCourse || ed.on) return;
+      const page = String(getCurrentOrigPage());
+      const m = msLoad();
+      const code = kind === 'hafal' ? 'h' : 'r';
+      if (m.map[page] === code) delete m.map[page]; else m.map[page] = code;
+      msPersist();
+      msRender(page);
+    }
+
+    function msNoteInput(el) {
+      if (!activeCourse) return;
+      const m = msLoad();
+      const page = qnShownPage || String(getCurrentOrigPage());
+      if (el.value.trim()) m.notes[page] = el.value; else delete m.notes[page];
+      msPersist();
+    }
+
+    function msClearFilter(announce) {
+      if (!masteryFilter) return false;
+      masteryFilter = null;
+      rebuildActiveDeck();
+      currentDeckIdx = Math.max(0, Math.min(masteryPrevIdx, Math.max(0, activeDeck.length - 1)));
+      isAnswerMode = false;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+      if (announce) showToast('Filter dimatikan: semua soal ditampilkan', 'info');
+      return true;
+    }
+
+    function msToggleFilter(kind) {
+      if (!activeCourse || ed.on) return;
+      if (masteryFilter === kind) { msClearFilter(true); return; }
+      const pages = msFilteredPages(kind);
+      if (!pages.length) {
+        showToast(kind === 'hafal' ? 'Belum ada soal yang ditandai Hafal' : 'Belum ada soal yang ditandai Ragu', 'info');
+        return;
+      }
+      if (!masteryFilter) {
+        if (isInDetourMode()) returnToMainTraining(); // keluar dulu dari Trigger/Cari Kata/Cari Nomor
+        masteryPrevIdx = currentDeckIdx;
+      }
+      masteryFilter = kind;
+      masteryFilterCourseId = activeCourse.id;
+      rebuildActiveDeck();
+      currentDeckIdx = 0;
+      isAnswerMode = false;
+      saveActiveSession();
+      updateStudyUI();
+      renderCurrentPage();
+      showToast(`Menampilkan ${activeDeck.length} soal ${kind === 'hafal' ? 'Hafal' : 'Ragu'}`, 'info');
+    }
+
+    // Fitur lain yang bekerja pada daftar utama: matikan filter Hafal/Ragu lebih dulu
+    ['openSearchModal', 'openJumpModal', 'toggleSavedFilter', 'setSequentialOrder', 'activateShuffleOrder'].forEach(function (name) {
+      const orig = window[name];
+      if (typeof orig !== 'function') return;
+      window[name] = function () {
+        if (masteryFilter) msClearFilter(false);
+        return orig.apply(this, arguments);
+      };
+    });
 
     // ==================== PINTASAN KEYBOARD ====================
     function setupKeyboardShortcuts() {
@@ -8587,6 +8791,7 @@ function mobileStudyMenuHome() {
   try { if (!document.getElementById('notesModal').classList.contains('hidden')) closeNotesModal(); } catch (e) {}
   try { if (!document.getElementById('searchModal').classList.contains('hidden')) closeSearchModal(); } catch (e) {}
   try { if (!document.getElementById('jumpModal').classList.contains('hidden')) closeJumpModal(); } catch (e) {}
+  try { if (typeof masteryFilter !== 'undefined' && masteryFilter && typeof msClearFilter === 'function') msClearFilter(true); } catch (e) {}
   try { if (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn && typeof returnToMainTraining === 'function') returnToMainTraining(); } catch (e) {}
   syncStudyMenuActiveState();
 }
