@@ -72,13 +72,16 @@
     @media (max-width: 640px) {
       html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) #studyModeRow { padding-top: 6px !important; }
       html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-top: 6px !important; }
-      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-bottom: calc(4.5rem - 12px - 6px) !important; }
+      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-bottom: 60px !important; }
       #studyView #studyNavInner { padding-top: 7px; padding-bottom: 7px; }
       #studyView > main #pdfFrame { flex: 1 1 0% !important; min-height: 0 !important; width: 100% !important; height: auto !important; margin: 0 !important; }
       #studyView > main #tapHintText { margin-top: 3px; }
       #msBottomBar { margin-top: 3px; }
-      #qnWrap { margin-top: 3px; }
-      #qnInput { height: 48px; }
+      #qnWrap { margin-top: 5px; }
+      #qnInput { height: 40px; padding-top: 3px; padding-bottom: 3px; }
+      /* Bilah navigasi: ← dan → dilebarkan; tombol tengah selebar isinya (1 baris penuh) */
+      #studyView #btnPrevCard, #studyView #btnNextCard { flex: 1 1 0% !important; min-width: 0; padding-left: 8px; padding-right: 8px; }
+      #studyView #btnFlipMode { flex: 0 0 auto !important; max-width: none !important; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
       html.ls-booting #studyView #pdfFrame, html.is-restoring-latihan #studyView #pdfFrame { transition: none !important; }
     }
     /* ===== Khusus HP (<=640px): baris tombol atas — 3 tombol rapat ke kiri, kapsul Hafal | Ragu mengisi sisa lebar (tinggi tidak berubah) ===== */
