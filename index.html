@@ -100,11 +100,17 @@
       html.ls-mobile-fullscreen #studyHeader, html.ls-mobile-fullscreen #studyModeRow, html.ls-mobile-fullscreen #triggerDisplayWrap,
       html.ls-mobile-fullscreen #tapHintText, html.ls-mobile-fullscreen #msBottomBar, html.ls-mobile-fullscreen #qnWrap,
       html.ls-mobile-fullscreen #studyView div.fixed.bottom-0 { display: none !important; }
-      html.ls-mobile-fullscreen.ls-mobile-fullscreen #studyView#studyView#studyView > main { padding: 8px 8px 61px 8px !important; }
+      html.ls-mobile-fullscreen.ls-mobile-fullscreen #studyView#studyView#studyView > main { padding: 8px 8px 94px 8px !important; }
       html.ls-mobile-fullscreen #studyView > main #pdfFrame { margin: 0 !important; }
       html.ls-mobile-fullscreen #mfsBar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(255,255,255,0.95); border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 15px rgba(15,23,42,0.06); padding-bottom: env(safe-area-inset-bottom, 0px); }
-      #mfsBar .mfs-inner { display: flex; align-items: center; gap: 8px; padding: 7px 8px; }
-      #mfsBar button { height: 40px; border-radius: 9999px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; border: 2px solid #10b981; background: #d1fae5; color: #022c22; }
+      #mfsBar .mfs-inner { display: flex; align-items: center; gap: 8px; padding: 6px 8px 7px; }
+      #mfsZoomRow { display: flex; justify-content: center; align-items: center; padding-top: 6px; }
+      #mfsZoom { display: inline-flex; align-items: center; gap: 2px; box-sizing: border-box; height: 28px; padding: 2px; border-radius: 9999px; background: #0f172a; border: 1px solid #334155; }
+      #mfsZoom button { height: 22px; min-width: 30px; padding: 0 8px; border: 0; border-radius: 9999px; background: transparent; color: #e2e8f0; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; }
+      #mfsZoom button.mfs-fit { font-size: 11px; font-weight: 600; color: #94a3b8; }
+      #mfsZoom button:active { background: #334155; }
+      #mfsZoom #mfsZoomLabel { min-width: 44px; text-align: center; color: #f1f5f9; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      #mfsBar .mfs-inner button { height: 40px; border-radius: 9999px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; border: 2px solid #10b981; background: #d1fae5; color: #022c22; }
       #mfsBar #mfsBack { flex: 0 0 auto; padding: 0 14px; background: #0f172a; border-color: #0f172a; color: #fff; }
       #mfsBar #mfsPrev, #mfsBar #mfsNext { flex: 1 1 0%; min-width: 0; }
     }
@@ -1621,6 +1627,14 @@
 
     <!-- HP saja: bilah kontrol minimal saat Layar Penuh aktif -->
     <div id="mfsBar">
+      <div id="mfsZoomRow">
+        <div id="mfsZoom" role="group" aria-label="Zoom">
+          <button type="button" onclick="adjustZoom(-0.15)" title="Perkecil">−</button>
+          <span id="mfsZoomLabel">100%</span>
+          <button type="button" onclick="adjustZoom(0.15)" title="Perbesar">+</button>
+          <button type="button" onclick="resetZoom()" title="Reset Zoom" class="mfs-fit">Pas</button>
+        </div>
+      </div>
       <div class="mfs-inner">
         <button type="button" id="mfsBack" onclick="mfsExit(false)">← Kembali</button>
         <button type="button" id="mfsPrev" onclick="prevCard()" title="Sebelumnya">←</button>
@@ -5547,6 +5561,7 @@
       if (highlightMode && !isAnswerMode) setHighlightMode(false);
       updateHighlightDraftControls();
       document.getElementById('zoomLabel').textContent = `${Math.round(userZoom * 100)}%`;
+      { const mz = document.getElementById('mfsZoomLabel'); if (mz) mz.textContent = `${Math.round(userZoom * 100)}%`; }
       document.documentElement.classList.toggle('ls-zoomed', userZoom > 1.001);
     }
 
