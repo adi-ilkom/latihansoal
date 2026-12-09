@@ -25,7 +25,8 @@
     @media (max-width: 640px) { #studyTitleWrap, #studyCourseTitle { max-width: calc(100vw - 170px) !important; min-width: 0 !important; overflow: hidden !important; } #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
     /* ===== Status Penguasaan Hafal | Ragu + Catatan Ringkas: elemen khusus HP (default tersembunyi; desktop selalu display:none) ===== */
     .ms-cap, #msBottomBar, #qnWrap { display: none; }
-    @media (min-width: 641px) { .ms-cap, #msTopCap, #msBottomBar, #msBotCap, #qnWrap, #qnInput { display: none !important; } }
+    #btnMobFs, #mfsBar { display: none; }
+    @media (min-width: 641px) { .ms-cap, #msTopCap, #msBottomBar, #msBotCap, #qnWrap, #qnInput, #btnMobFs, #mfsBar { display: none !important; } }
     @media (max-width: 640px) {
       #btnFilterSaved, #triggerDisplayWrap, #btnTriggerSave { display: none !important; }
       #btnFlipMode { max-width: none !important; }
@@ -83,6 +84,29 @@
       #studyView #btnPrevCard, #studyView #btnNextCard { flex: 1 1 0% !important; min-width: 0; padding-left: 8px; padding-right: 8px; }
       #studyView #btnFlipMode { flex: 0 0 auto !important; max-width: none !important; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
       html.ls-booting #studyView #pdfFrame, html.is-restoring-latihan #studyView #pdfFrame { transition: none !important; }
+      /* Baris MODE SOAL | Layar Penuh | Zoom: grid 3 kolom, tombol tengah tepat di titik tengah */
+      #studyView #studyModeRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+      #studyView #studyModeRow > #modeBadge { justify-self: start; }
+      #studyView #studyModeRow > #btnMobFs { display: inline-flex; justify-self: center; cursor: pointer; }
+      #studyView #studyModeRow > div.flex { justify-self: end; margin-left: 0; gap: 0; }
+      #studyView #zoomPill { gap: 2px; padding: 4px 2px; }
+      #studyView #zoomPill > button:not([title="Reset Zoom"]) { width: 22px; }
+      #studyView #zoomPill > button[title="Reset Zoom"] { padding: 0 5px; font-size: 10.5px; }
+      #studyView #zoomLabel { min-width: 28px; padding: 0 1px; font-size: 11px; }
+      /* Saat bilah draf stabilo tampil, kembali ke susunan flex lama (tombol Layar Penuh disembunyikan) */
+      #studyView #studyModeRow:has(#highlightDraftBar:not(.hidden)) { display: flex; }
+      #studyView #studyModeRow:has(#highlightDraftBar:not(.hidden)) > #btnMobFs { display: none; }
+      /* ===== Mode Layar Penuh (hanya HP) ===== */
+      html.ls-mobile-fullscreen #studyHeader, html.ls-mobile-fullscreen #studyModeRow, html.ls-mobile-fullscreen #triggerDisplayWrap,
+      html.ls-mobile-fullscreen #tapHintText, html.ls-mobile-fullscreen #msBottomBar, html.ls-mobile-fullscreen #qnWrap,
+      html.ls-mobile-fullscreen #studyView div.fixed.bottom-0 { display: none !important; }
+      html.ls-mobile-fullscreen.ls-mobile-fullscreen #studyView#studyView#studyView > main { padding: 8px 8px 61px 8px !important; }
+      html.ls-mobile-fullscreen #studyView > main #pdfFrame { margin: 0 !important; }
+      html.ls-mobile-fullscreen #mfsBar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(255,255,255,0.95); border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 15px rgba(15,23,42,0.06); padding-bottom: env(safe-area-inset-bottom, 0px); }
+      #mfsBar .mfs-inner { display: flex; align-items: center; gap: 8px; padding: 7px 8px; }
+      #mfsBar button { height: 40px; border-radius: 9999px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; border: 2px solid #10b981; background: #d1fae5; color: #022c22; }
+      #mfsBar #mfsBack { flex: 0 0 auto; padding: 0 14px; background: #0f172a; border-color: #0f172a; color: #fff; }
+      #mfsBar #mfsPrev, #mfsBar #mfsNext { flex: 1 1 0%; min-width: 0; }
     }
     /* ===== Khusus HP (<=640px): baris tombol atas — 3 tombol rapat ke kiri, kapsul Hafal | Ragu mengisi sisa lebar (tinggi tidak berubah) ===== */
     @media (max-width: 640px) {
@@ -1476,6 +1500,11 @@
         <span>📝 MODE SOAL</span>
       </div>
 
+      <!-- HP saja: Layar Penuh (Focus Mode); disembunyikan di desktop -->
+      <button id="btnMobFs" type="button" onclick="mfsEnter()" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] whitespace-nowrap font-bold bg-indigo-100 text-indigo-700 border border-indigo-200" title="Layar Penuh">
+        <span>⛶ Layar Penuh</span>
+      </button>
+
       <div class="flex items-center gap-1.5 ml-auto md:ml-0 md:shrink-0 md:order-3">
         <!-- Bar Kontekstual Highlight (Hanya muncul saat ada draf stabilo yang belum disimpan) -->
         <div id="highlightDraftBar" class="hidden flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-xl p-1 shadow-sm">
@@ -1587,6 +1616,15 @@
           <span class="hidden sm:inline">Berikutnya</span>
           <span>→</span>
         </button>
+      </div>
+    </div>
+
+    <!-- HP saja: bilah kontrol minimal saat Layar Penuh aktif -->
+    <div id="mfsBar">
+      <div class="mfs-inner">
+        <button type="button" id="mfsBack" onclick="mfsExit(false)">← Kembali</button>
+        <button type="button" id="mfsPrev" onclick="prevCard()" title="Sebelumnya">←</button>
+        <button type="button" id="mfsNext" onclick="nextCard()" title="Selanjutnya">→</button>
       </div>
     </div>
   </div>
@@ -3254,10 +3292,33 @@
       }
     }
 
+    // ==================== MODE LAYAR PENUH (khusus HP <=640px) ====================
+    let mfsHist = false;
+    function mfsActive() { return document.documentElement.classList.contains('ls-mobile-fullscreen'); }
+    function mfsRefit() {
+      requestAnimationFrame(() => requestAnimationFrame(() => { try { if (activeCourse && !ed.on) renderCurrentPage(); } catch (e) {} }));
+    }
+    function mfsEnter() {
+      if (!window.matchMedia('(max-width: 640px)').matches || !activeCourse || ed.on || mfsActive()) return;
+      ensureHistoryTrap();
+      try { history.pushState({ mobileFullscreen: true }, ''); mfsHist = true; } catch (e) { mfsHist = false; }
+      document.documentElement.classList.add('ls-mobile-fullscreen');
+      mfsRefit();
+    }
+    function mfsExit(viaPop) {
+      if (!mfsActive() && !mfsHist) return;
+      document.documentElement.classList.remove('ls-mobile-fullscreen');
+      if (mfsHist) {
+        mfsHist = false;
+        if (!viaPop) { suppressPopCount++; try { history.back(); } catch (e) { suppressPopCount = Math.max(0, suppressPopCount - 1); } }
+      }
+      mfsRefit();
+    }
+
     function setupBackNavigation() {
       // Dasar riwayat = Menu Utama. Setelah refresh, entri jebakan sebelumnya (state dipertahankan browser) diadopsi, bukan ditumpuk.
       try {
-        if (history.state && history.state.latihansoalTrap) historyTrapActive = true;
+        if (history.state && (history.state.latihansoalTrap || history.state.mobileFullscreen)) historyTrapActive = true;
         else history.replaceState(Object.assign({}, history.state || {}, { lsView: 'home' }), '');
       } catch (e) {}
       window.addEventListener('popstate', () => {
@@ -3265,6 +3326,7 @@
           suppressPopCount--;
           return;
         }
+        if (mfsHist) { mfsExit(true); return; } // Back HP saat Layar Penuh: hanya keluar dari Layar Penuh
         if (hasAppBackStep()) {
           historyTrapActive = false;
           handleLogicalBack(true);
@@ -3312,6 +3374,7 @@
         return;
       }
 
+      if (mfsActive()) { mfsExit(fromPopstate); return; }
       if (activeCourse) {
         if (ed.on) {
           edBack(fromPopstate);
@@ -5197,6 +5260,7 @@
     }
 
     function exitStudyMode(fromPopstate = false) {
+      try { if (mfsActive() || mfsHist) { document.documentElement.classList.remove('ls-mobile-fullscreen'); if (mfsHist) { mfsHist = false; if (!fromPopstate) { suppressPopCount++; history.back(); } } } } catch (e) {}
       window.__restoringTriggerMode = false;
       try { localStorage.removeItem('ls_study_subtitle'); localStorage.removeItem('ls_trigger_subtitle'); localStorage.removeItem('ls_study_title'); } catch (e) {}
       if (liveHlSession) liveHlLock(true, false); // kunci sesi live highlight (draf sudah tersimpan lokal)
