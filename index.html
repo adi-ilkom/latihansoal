@@ -100,17 +100,19 @@
       html.ls-mobile-fullscreen #studyHeader, html.ls-mobile-fullscreen #studyModeRow, html.ls-mobile-fullscreen #triggerDisplayWrap,
       html.ls-mobile-fullscreen #tapHintText, html.ls-mobile-fullscreen #msBottomBar, html.ls-mobile-fullscreen #qnWrap,
       html.ls-mobile-fullscreen #studyView div.fixed.bottom-0 { display: none !important; }
-      html.ls-mobile-fullscreen.ls-mobile-fullscreen #studyView#studyView#studyView > main { padding: 8px 8px 94px 8px !important; }
+      html.ls-mobile-fullscreen.ls-mobile-fullscreen #studyView#studyView#studyView > main { padding: 8px 8px 88px 8px !important; }
       html.ls-mobile-fullscreen #studyView > main #pdfFrame { margin: 0 !important; }
       html.ls-mobile-fullscreen #mfsBar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(255,255,255,0.95); border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 15px rgba(15,23,42,0.06); padding-bottom: env(safe-area-inset-bottom, 0px); }
-      #mfsBar .mfs-inner { display: flex; align-items: center; gap: 8px; padding: 6px 8px 7px; }
-      #mfsZoomRow { display: flex; justify-content: center; align-items: center; padding-top: 6px; }
-      #mfsZoom { display: inline-flex; align-items: center; gap: 2px; box-sizing: border-box; height: 28px; padding: 2px; border-radius: 9999px; background: #0f172a; border: 1px solid #334155; }
-      #mfsZoom button { height: 22px; min-width: 30px; padding: 0 8px; border: 0; border-radius: 9999px; background: transparent; color: #e2e8f0; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; }
-      #mfsZoom button.mfs-fit { font-size: 11px; font-weight: 600; color: #94a3b8; }
+      #mfsBar .mfs-inner { display: flex; align-items: center; gap: 8px; padding: 4px 8px 5px; }
+      #mfsZoomRow { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 4px 8px 0; }
+      #mfsZoom { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 1px; box-sizing: border-box; height: 32px; padding: 2px; border-radius: 9999px; background: #0f172a; border: 1px solid #334155; }
+      #mfsZoom button { height: 26px; min-width: 24px; padding: 0 5px; border: 0; border-radius: 9999px; background: transparent; color: #e2e8f0; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; }
+      #mfsZoom button.mfs-fit { font-size: 10.5px; font-weight: 600; color: #94a3b8; padding: 0 6px; }
       #mfsZoom button:active { background: #334155; }
-      #mfsZoom #mfsZoomLabel { min-width: 44px; text-align: center; color: #f1f5f9; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-      #mfsBar .mfs-inner button { height: 40px; border-radius: 9999px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; border: 2px solid #10b981; background: #d1fae5; color: #022c22; }
+      #mfsZoom #mfsZoomLabel { min-width: 34px; text-align: center; color: #f1f5f9; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      #mfsInfo { flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 32px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 9999px; background: #1e293b; border: 1px solid #475569; color: #f1f5f9; font-size: 10.5px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+      #mfsInfo.mf { border-color: #facc15; color: #fde68a; }
+      #mfsBar .mfs-inner button { height: 36px; border-radius: 9999px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; border: 2px solid #10b981; background: #d1fae5; color: #022c22; }
       #mfsBar #mfsBack { flex: 0 0 auto; padding: 0 14px; background: #0f172a; border-color: #0f172a; color: #fff; }
       #mfsBar #mfsPrev, #mfsBar #mfsNext { flex: 1 1 0%; min-width: 0; }
     }
@@ -1629,6 +1631,7 @@
     <!-- HP saja: bilah kontrol minimal saat Layar Penuh aktif -->
     <div id="mfsBar">
       <div id="mfsZoomRow">
+        <span id="mfsInfo"></span>
         <div id="mfsZoom" role="group" aria-label="Zoom">
           <button type="button" onclick="adjustZoom(-0.15)" title="Perkecil">−</button>
           <span id="mfsZoomLabel">100%</span>
@@ -1642,6 +1645,7 @@
         <button type="button" id="mfsNext" onclick="nextCard()" title="Selanjutnya">→</button>
       </div>
     </div>
+    <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); var e = document.getElementById('mfsInfo'); if (!s || s.view !== 'study' || !e || !s.deckLength) return; var f = s.activeFilter, lb, mf = true; if (s.isSavedFilterOn) lb = 'Trigger'; else if (s.isSearchFilterOn) lb = 'Cari Kata'; else if (s.isJumpDetourOn) lb = 'Cari Nomor'; else if (f === 'hafal' || f === 'netral' || f === 'ragu') lb = f.charAt(0).toUpperCase() + f.slice(1); else { lb = 'Latihan (' + (s.orderMode === 'random' ? 'Acak' : 'Berurutan') + ')'; mf = false; } e.textContent = lb + ' ' + ((s.currentFilteredIndex || 0) + 1) + '/' + s.deckLength + ' \u2022 Hal ' + (s.currentPdfPage || 1); e.classList.toggle('mf', mf); } catch (x) {} })();</script>
   </div>
 
   <!-- ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU, GAYA PDF-XCHANGE) ==================== -->
@@ -2727,6 +2731,7 @@
           // Filter Hafal/Netral/Ragu + urutan + posisi (dipulihkan saat refresh)
           isMobileFullscreen: mobNow && mfsActive(),
           zoomScale: userZoom,
+          deckLength: activeDeck.length,
           isFitMode: Math.abs(userZoom - 1) < 0.001,
           pdfScrollTop: mobNow ? (window.__pendingScroll ? window.__pendingScroll.t : ((document.getElementById('canvasContainer') || {}).scrollTop || 0)) : 0,
           pdfScrollLeft: mobNow ? (window.__pendingScroll ? window.__pendingScroll.l : ((document.getElementById('canvasContainer') || {}).scrollLeft || 0)) : 0,
@@ -3316,6 +3321,19 @@
     // ==================== MODE LAYAR PENUH (khusus HP <=640px) ====================
     let mfsHist = false;
     function mfsActive() { return document.documentElement.classList.contains('ls-mobile-fullscreen'); }
+    function mfsInfoUpdate() {
+      const e = document.getElementById('mfsInfo');
+      if (!e || !activeCourse || !activeDeck.length) return;
+      let lb, mf = true;
+      if (isSavedFilterOn) lb = 'Trigger';
+      else if (isSearchFilterOn) lb = 'Cari Kata';
+      else if (isJumpDetourOn) lb = 'Cari Nomor';
+      else if (masteryFilter) lb = masteryFilter.charAt(0).toUpperCase() + masteryFilter.slice(1);
+      else { lb = 'Latihan (' + (isShuffled ? 'Acak' : 'Berurutan') + ')'; mf = false; }
+      const t = lb + ' ' + (currentDeckIdx + 1) + '/' + activeDeck.length + ' \u2022 Hal ' + getCurrentOrigPage();
+      if (e.textContent !== t) e.textContent = t;
+      e.classList.toggle('mf', mf);
+    }
     function mfsRefit() {
       requestAnimationFrame(() => requestAnimationFrame(() => { try { if (activeCourse && !ed.on) renderCurrentPage(); } catch (e) {} }));
     }
@@ -5592,6 +5610,7 @@
       if (highlightMode && !isAnswerMode) setHighlightMode(false);
       updateHighlightDraftControls();
       document.getElementById('zoomLabel').textContent = `${Math.round(userZoom * 100)}%`;
+      try { mfsInfoUpdate(); } catch (e) {}
       { const mz = document.getElementById('mfsZoomLabel'); if (mz) mz.textContent = `${Math.round(userZoom * 100)}%`; }
       document.documentElement.classList.toggle('ls-zoomed', userZoom > 1.001);
     }
