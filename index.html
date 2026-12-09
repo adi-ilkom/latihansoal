@@ -110,7 +110,8 @@
       #mfsZoom button.mfs-fit { font-size: 10.5px; font-weight: 600; color: #94a3b8; padding: 0 6px; }
       #mfsZoom button:active { background: #334155; }
       #mfsZoom #mfsZoomLabel { min-width: 34px; text-align: center; color: #f1f5f9; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
-      #mfsInfo { flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 32px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 9999px; background: #1e293b; border: 1px solid #475569; color: #f1f5f9; font-size: 10.5px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+      #mfsInfo { flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 32px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; border-radius: 9999px; background: #1e293b; border: 1px solid #475569; color: #f1f5f9; font-size: 10px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+      #mfsInfo > #mfsInfoT { display: block; flex: 0 0 auto; white-space: nowrap; }
       #mfsInfo.mf { border-color: #facc15; color: #fde68a; }
       #mfsBar .mfs-inner button { height: 36px; border-radius: 9999px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; border: 2px solid #10b981; background: #d1fae5; color: #022c22; }
       #mfsBar #mfsBack { flex: 0 0 auto; padding: 0 14px; background: #0f172a; border-color: #0f172a; color: #fff; }
@@ -1631,7 +1632,7 @@
     <!-- HP saja: bilah kontrol minimal saat Layar Penuh aktif -->
     <div id="mfsBar">
       <div id="mfsZoomRow">
-        <span id="mfsInfo"></span>
+        <span id="mfsInfo"><span id="mfsInfoT"></span></span>
         <div id="mfsZoom" role="group" aria-label="Zoom">
           <button type="button" onclick="adjustZoom(-0.15)" title="Perkecil">−</button>
           <span id="mfsZoomLabel">100%</span>
@@ -1645,7 +1646,7 @@
         <button type="button" id="mfsNext" onclick="nextCard()" title="Selanjutnya">→</button>
       </div>
     </div>
-    <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); var e = document.getElementById('mfsInfo'); if (!s || s.view !== 'study' || !e || !s.deckLength) return; var f = s.activeFilter, lb, mf = true; if (s.isSavedFilterOn) lb = 'Trigger'; else if (s.isSearchFilterOn) lb = 'Cari Kata'; else if (s.isJumpDetourOn) lb = 'Cari Nomor'; else if (f === 'hafal' || f === 'netral' || f === 'ragu') lb = f.charAt(0).toUpperCase() + f.slice(1); else { lb = 'Latihan (' + (s.orderMode === 'random' ? 'Acak' : 'Berurutan') + ')'; mf = false; } e.textContent = lb + ' ' + ((s.currentFilteredIndex || 0) + 1) + '/' + s.deckLength + ' \u2022 Hal ' + (s.currentPdfPage || 1); e.classList.toggle('mf', mf); } catch (x) {} })();</script>
+    <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); var e = document.getElementById('mfsInfoT'); if (!s || s.view !== 'study' || !e || !s.deckLength) return; var f = s.activeFilter, lb, mf = true; if (s.isSavedFilterOn) lb = 'Trigger'; else if (s.isSearchFilterOn) lb = 'Cari Kata'; else if (s.isJumpDetourOn) lb = 'Cari Nomor'; else if (f === 'hafal' || f === 'netral' || f === 'ragu') lb = f.charAt(0).toUpperCase() + f.slice(1); else { lb = 'Latihan Soal (' + (s.orderMode === 'random' ? 'Acak' : 'Berurutan') + ')'; mf = false; } e.textContent = lb + ' ' + ((s.currentFilteredIndex || 0) + 1) + '/' + s.deckLength + ' \u2022 Hal ' + (s.currentPdfPage || 1); e.parentNode.classList.toggle('mf', mf); } catch (x) {} })();</script>
   </div>
 
   <!-- ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU, GAYA PDF-XCHANGE) ==================== -->
@@ -3322,20 +3323,27 @@
     let mfsHist = false;
     function mfsActive() { return document.documentElement.classList.contains('ls-mobile-fullscreen'); }
     function mfsInfoUpdate() {
-      const e = document.getElementById('mfsInfo');
+      const box = document.getElementById('mfsInfo'), e = document.getElementById('mfsInfoT');
       if (!e || !activeCourse || !activeDeck.length) return;
       let lb, mf = true;
       if (isSavedFilterOn) lb = 'Trigger';
       else if (isSearchFilterOn) lb = 'Cari Kata';
       else if (isJumpDetourOn) lb = 'Cari Nomor';
       else if (masteryFilter) lb = masteryFilter.charAt(0).toUpperCase() + masteryFilter.slice(1);
-      else { lb = 'Latihan (' + (isShuffled ? 'Acak' : 'Berurutan') + ')'; mf = false; }
+      else { lb = 'Latihan Soal (' + (isShuffled ? 'Acak' : 'Berurutan') + ')'; mf = false; }
       const t = lb + ' ' + (currentDeckIdx + 1) + '/' + activeDeck.length + ' \u2022 Hal ' + getCurrentOrigPage();
       if (e.textContent !== t) e.textContent = t;
-      e.classList.toggle('mf', mf);
+      box.classList.toggle('mf', mf);
+      // Pas 1 baris: kecilkan font bila perlu (tanpa elipsis), tanpa menekan kapsul Zoom
+      box.style.fontSize = '';
+      if (box.clientWidth > 0) {
+        const avail = box.clientWidth - 18; // padding 8x2 + border 1x2
+        let fs = 10;
+        while (e.offsetWidth > avail && fs > 7.5) { fs -= 0.25; box.style.fontSize = fs + 'px'; }
+      }
     }
     function mfsRefit() {
-      requestAnimationFrame(() => requestAnimationFrame(() => { try { if (activeCourse && !ed.on) renderCurrentPage(); } catch (e) {} }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { try { if (activeCourse && !ed.on) renderCurrentPage(); } catch (e) {} try { mfsInfoUpdate(); } catch (e) {} }));
     }
     function mfsEnter() {
       if (!window.matchMedia('(max-width: 640px)').matches || !activeCourse || ed.on || mfsActive()) return;
