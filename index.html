@@ -64,7 +64,8 @@
     }
     /* ===== Khusus HP (<=640px): ruang napas 13px di bawah garis header untuk baris MODE SOAL; padding bawah <main> dikurangi 12px agar tinggi kartu PDF tidak berubah (seluruh blok turun serentak; celah bawah ~13px di atas bilah navigasi). Tidak berlaku saat banner mode aktif / restore Trigger (aturan lamanya tetap). Di CSS kritis = langsung berlaku saat ls-booting. ===== */
     @media (max-width: 640px) {
-      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) #studyModeRow { padding-top: 13px !important; }
+      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) #studyModeRow { padding-top: 11px !important; padding-bottom: 0 !important; margin: 0 !important; align-items: center !important; }
+      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-top: 11px !important; } /* simetris: 11px di atas & 11px di bawah baris MODE SOAL */
       html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-bottom: calc(4.5rem - 12px) !important; }
     }
     /* ===== Khusus HP (<=640px): baris tombol atas — 3 tombol rapat ke kiri, kapsul Hafal | Ragu mengisi sisa lebar (tinggi tidak berubah) ===== */
