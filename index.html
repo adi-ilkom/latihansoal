@@ -118,6 +118,19 @@
       background: #ffffff;
       overflow: hidden;
     }
+    /* Bingkai luar kartu PDF: ukuran terkunci = ukuran saat 100% (Pas); zoom hanya menggulir isi di dalamnya */
+    #pdfFrame {
+      position: relative; flex: 0 0 auto; width: 100%; max-width: 56rem; margin: 0 auto; box-sizing: border-box;
+      border-radius: 0.75rem; background: #ffffff; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+      overflow: hidden !important; contain: paint; isolation: isolate;
+    }
+    #pdfFrame:has(> #canvasContainer.hidden) { display: none; }
+    html #studyView #pdfFrame #canvasContainer {
+      display: flex !important; width: 100% !important; height: 100% !important; max-width: none !important;
+      min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+      overflow: auto !important; box-sizing: border-box;
+    }
+    #pdfFrame #pdfPageStage { flex: none; margin: auto; border-radius: 0; box-shadow: none; }
     #pdfCanvas {
       display: block;
       width: 100%;
@@ -1413,12 +1426,14 @@
       </div>
 
       <!-- Canvas & TextLayer Container -->
+      <div id="pdfFrame">
       <div id="canvasContainer" class="canvas-wrapper w-full overflow-x-auto py-1">
         <div id="pdfPageStage" class="cursor-pointer">
           <canvas id="pdfCanvas"></canvas>
           <div id="textLayer" class="textLayer"></div>
           <div id="annotLayer"></div>
         </div>
+      </div>
       </div>
 
       <p id="tapHintText" class="text-[11px] text-slate-400 mt-3 text-center">
@@ -5419,7 +5434,9 @@
         const textLayerDiv = document.getElementById('textLayer');
         const ctx = canvas.getContext('2d');
 
-        const containerWidth = Math.min(document.getElementById('canvasContainer').clientWidth || window.innerWidth - 24, 860);
+        const frameEl = document.getElementById('pdfFrame');
+        frameEl.style.width = ''; frameEl.style.height = '';
+        const containerWidth = Math.min(frameEl.clientWidth || window.innerWidth - 24, 860);
         const baseViewport = page.getViewport({ scale: 1 });
         let fitScale = containerWidth / baseViewport.width;
         // Mode Pas = muat lebar DAN tinggi wadah aktual (setelah pita Mode Trigger), agar tak ada scrollbar (HP & desktop)
@@ -5444,6 +5461,9 @@
         const cssWidth = Math.floor(baseViewport.width * displayScale);
         const cssHeight = Math.floor(baseViewport.height * displayScale);
 
+        // Kunci bingkai luar pada ukuran 100% (Pas); hanya isi yang membesar/menggulir
+        frameEl.style.width = `${Math.floor(baseViewport.width * fitScale)}px`;
+        frameEl.style.height = `${Math.floor(baseViewport.height * fitScale)}px`;
         stage.style.width = `${cssWidth}px`;
         stage.style.height = `${cssHeight}px`;
         renderAnnotLayer();
