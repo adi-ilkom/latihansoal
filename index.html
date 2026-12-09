@@ -85,6 +85,20 @@
       .card-ms .cms-n0 .cms-n { color: #334155; }
       .card-ms .cms-r .cms-n { color: #c2410c; }
     }
+    /* ===== Khusus iPhone/iPad (WebKit iOS) + HP (<=640px) + Layar Penuh: kunci viewport & matikan rubber-band. Android & desktop tidak tersentuh. Berlaku sejak ls-booting (kelas dipasang dari <head>). ===== */
+    @media (max-width: 640px) {
+      @supports (-webkit-touch-callout: none) {
+        html.ls-mobile-fullscreen { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; overscroll-behavior: none !important; }
+        html.ls-mobile-fullscreen body { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100dvh !important; max-height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; overscroll-behavior: none !important; }
+        html.ls-mobile-fullscreen #studyView#studyView { height: 100dvh !important; max-height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; overscroll-behavior: none !important; }
+        html.ls-mobile-fullscreen.ls-mobile-fullscreen #studyView#studyView#studyView > main { flex: 1 1 auto; min-height: 0; overflow: hidden !important; overscroll-behavior: none !important; }
+        html.ls-mobile-fullscreen #studyView #pdfFrame { flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; overscroll-behavior: none !important; }
+        /* Skala Pas: isi kartu tidak bisa digeser */
+        html.ls-mobile-fullscreen:not(.ls-zoomed) #studyView #pdfFrame #canvasContainer { overflow: hidden !important; touch-action: manipulation; overscroll-behavior: none; }
+        /* Ter-zoom (+): geser hanya di dalam bingkai kartu */
+        html.ls-mobile-fullscreen.ls-zoomed #studyView #pdfFrame #canvasContainer { overflow: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+      }
+    }
     /* ===== Khusus HP (<=640px): kartu PDF selebar baris MODE SOAL | Pas (flush kiri-kanan) & lebih panjang ke bawah (~35px dihemat dari celah non-kartu). Kartu = flex:1 sehingga ukurannya ditentukan CSS sejak frame pertama (tanpa lompatan saat refresh). Desktop (>=641px) tidak tersentuh. ===== */
     @media (max-width: 640px) {
       html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) #studyModeRow { padding-top: 6px !important; }
@@ -3379,6 +3393,21 @@
       saveActiveSession();
       mfsRefit();
     }
+    // iOS saja: saat Layar Penuh, seret 1 jari tidak menggeser/memantulkan halaman kecuali isi kartu memang ter-zoom & bisa digulir. Ketukan (click) tidak terpengaruh.
+    (function () {
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!isIOS) return;
+      document.addEventListener('touchmove', e => {
+        if (!mfsActive() || !window.matchMedia('(max-width: 640px)').matches) return;
+        if (!e.touches || e.touches.length !== 1) return; // pinch tetap diizinkan
+        const cc = document.getElementById('canvasContainer');
+        const inCard = !!(cc && e.target && e.target.closest && e.target.closest('#canvasContainer'));
+        const fit = userZoom <= 1.001;
+        const scrollable = !!cc && (cc.scrollHeight > cc.clientHeight + 2 || cc.scrollWidth > cc.clientWidth + 2);
+        if (inCard && !fit && scrollable) return; // ter-zoom: boleh menggeser isi kartu
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false, capture: true });
+    })();
     // Simpan posisi geser PDF (HP) setelah pengguna berhenti menggulir
     (function () {
       let t = null;
