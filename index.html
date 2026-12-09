@@ -88,6 +88,14 @@
       #studyView #studyHeader #msTopCap .ms-btn.on, #msBottomBar #msBotCap .ms-btn.on { background: #facc15 !important; color: #0f172a !important; border-radius: 0 !important; box-shadow: none !important; }
       /* Saat menu lain (Catatan/Cari Kata/Cari Nomor) aktif, kolom filter atas ikut redup: hanya satu menu menyala */
       #studyView #studyHeader:is([data-mact="notes"],[data-mact="search"],[data-mact="jump"]) #msTopCap .ms-btn.on { background: transparent !important; color: #94a3b8 !important; font-weight: 500 !important; }
+      /* Anti-kedip refresh: kolom aktif langsung kuning dari atribut <html> (data-boot-*) selama booting/pemulihan sesi; tanpa transisi */
+      html.ls-booting .ms-btn, html.is-restoring-latihan .ms-btn { transition: none !important; }
+      html.ls-booting[data-boot-filter="hafal"] #msTopCap [data-ms-top="hafal"], html.is-restoring-latihan[data-boot-filter="hafal"] #msTopCap [data-ms-top="hafal"],
+      html.ls-booting[data-boot-filter="netral"] #msTopCap [data-ms-top="netral"], html.is-restoring-latihan[data-boot-filter="netral"] #msTopCap [data-ms-top="netral"],
+      html.ls-booting[data-boot-filter="ragu"] #msTopCap [data-ms-top="ragu"], html.is-restoring-latihan[data-boot-filter="ragu"] #msTopCap [data-ms-top="ragu"],
+      html.ls-booting[data-boot-status="hafal"] #msBotCap [data-ms-cur="hafal"], html.is-restoring-latihan[data-boot-status="hafal"] #msBotCap [data-ms-cur="hafal"],
+      html.ls-booting[data-boot-status="netral"] #msBotCap [data-ms-cur="netral"], html.is-restoring-latihan[data-boot-status="netral"] #msBotCap [data-ms-cur="netral"],
+      html.ls-booting[data-boot-status="ragu"] #msBotCap [data-ms-cur="ragu"], html.is-restoring-latihan[data-boot-status="ragu"] #msBotCap [data-ms-cur="ragu"] { background: #facc15 !important; color: #0f172a !important; font-weight: 800 !important; border-radius: 0 !important; box-shadow: none !important; }
       #studyView #studyHeader #msTopCap .ms-l, #studyView #studyHeader #msTopCap .ms-n { line-height: 10px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
     }
     @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
@@ -121,6 +129,17 @@
         // Subjudul header Latihan Soal (mis. "Trigger 1/48 • Hal 6") agar tidak sempat tampil "Soal ..." saat refresh
         var ttl = localStorage.getItem('ls_study_title');
         if (ttl) window.__initialStudyTitle = ttl;
+        // Penanda boot untuk kapsul Hafal | Netral | Ragu: filter atas (activeFilter) & status soal terakhir (bawah), terbaca sebelum layar digambar
+        try {
+          var bs = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null');
+          if (bs && bs.view === 'study' && bs.courseId) {
+            var bf = (!bs.isSavedFilterOn && !bs.isSearchFilterOn && !bs.isJumpDetourOn && ['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0) ? bs.activeFilter : 'all';
+            root.setAttribute('data-boot-filter', bf);
+            var bm = JSON.parse(localStorage.getItem('latihansoal_mastery_' + bs.courseId) || '{}') || {};
+            var bv = bs.currentPdfPage ? bm[String(bs.currentPdfPage)] : null;
+            root.setAttribute('data-boot-status', bv === 'h' ? 'hafal' : (bv === 'r' ? 'ragu' : 'netral'));
+          }
+        } catch (e) {}
         var isTrig = localStorage.getItem('ls_active_study_tab') === 'trigger';
         var tsub = localStorage.getItem('ls_trigger_subtitle'), ssub = localStorage.getItem('ls_study_subtitle');
         if (isTrig && tsub) { window.__initialStudySubtitle = tsub; window.__restoringTriggerMode = true; }
