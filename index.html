@@ -36,7 +36,7 @@
       .ms-cap .ms-btn.on { background: #facc15; color: #0f172a; font-weight: 800; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6); }
       #studyView #studyHeader #studyTopRow { gap: 3px; }
       #msBottomBar { display: flex; justify-content: center; flex: 0 0 auto; width: 100%; margin-top: 4px; }
-      #msBottomBar .ms-btn { height: 32px; min-width: 76px; padding: 0 18px; font-size: 11px; line-height: 13px; }
+      #msBottomBar .ms-btn { height: 32px; min-width: 72px; padding: 0 14px; font-size: 11px; line-height: 13px; }
       #msBottomBar .ms-n { font-size: 11px; line-height: 13px; }
       #qnWrap { display: block; flex: 0 0 auto; width: 100%; max-width: 56rem; margin-top: 4px; }
       #qnInput { display: block; box-sizing: border-box; width: 100%; height: 64px; resize: none; padding: 5px 10px; border: 1px solid #334155; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: 16px; line-height: 1.25; outline: none; -webkit-user-select: text; user-select: text; }
@@ -73,8 +73,12 @@
       #studyView #studyHeader #studyTopRow { justify-content: flex-start !important; gap: 4px !important; }
       #studyView #studyHeader #studyTopRow > button { flex: 0 0 auto !important; padding-left: 5px !important; padding-right: 5px !important; white-space: nowrap !important; overflow: visible; }
       #studyView #studyHeader #studyTopRow > button > span { white-space: nowrap !important; }
-      #studyView #studyHeader #msTopCap { flex: 1 1 auto; min-width: 0; height: 26px; }
-      #studyView #studyHeader #msTopCap .ms-btn { flex: 1 1 0; min-width: 0; height: 20px; padding: 0 12px; line-height: 10px; }
+      #studyView #studyHeader #studyTopRow > button { flex: 1 1 auto !important; justify-content: center; padding-left: 4px !important; padding-right: 4px !important; }
+      #studyView #studyHeader #studyBottomRow { gap: 4px; }
+      #studyView #studyHeader #studyBottomRow #btnSequential, #studyView #studyHeader #studyBottomRow #btnShuffle { padding-left: 6px !important; padding-right: 6px !important; gap: 3px !important; }
+      #studyView #studyHeader #studyBottomRow #btnToolMenu { padding-left: 6px !important; padding-right: 6px !important; }
+      #studyView #studyHeader #msTopCap { flex: 1 1 0; min-width: 0; height: 28px; }
+      #studyView #studyHeader #msTopCap .ms-btn { flex: 1 1 0; min-width: 0; height: 22px; padding: 0 2px; line-height: 10px; }
       #studyView #studyHeader #msTopCap .ms-l, #studyView #studyHeader #msTopCap .ms-n { line-height: 10px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
     }
     @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
@@ -1269,12 +1273,10 @@
           <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-amber-950/90 border-amber-500/60 text-amber-200 hover:bg-amber-900" title="Lihat soal trigger tersimpan">
             <span>★ Trigger<span class="trigger-count-desktop"> (<span id="savedFilterCount">0</span>)</span></span>
           </button>
-          <!-- HP saja: kapsul filter Hafal | Ragu (menggantikan ★ Trigger); disembunyikan di desktop -->
-          <div id="msTopCap" class="ms-cap" role="group" aria-label="Filter Hafal / Ragu">
-            <button type="button" class="ms-btn" data-ms-top="hafal" onclick="msToggleFilter('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
-            <span class="ms-sep"></span>
-            <button type="button" class="ms-btn" data-ms-top="ragu" onclick="msToggleFilter('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
-          </div>
+          <button id="btnTopNotesM" type="button" onclick="openNotesModal(activeCourse?.id)" class="mob-only shrink-0 whitespace-nowrap justify-center px-2 py-1.5 rounded-lg text-[11px] border transition items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200" title="Catatan Mata Kuliah (N)">
+            <span>📝 Catatan</span>
+          </button>
+
           <button id="btnTopNotes" onclick="openNotesModal(activeCourse?.id)" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200 hover:bg-blue-900" title="Catatan Mata Kuliah (N)">
             <span>📝 Catatan</span>
           </button>
@@ -1294,9 +1296,14 @@
             </button>
           </div>
 
-          <button id="btnTopNotesM" type="button" onclick="openNotesModal(activeCourse?.id)" class="mob-only shrink-0 whitespace-nowrap justify-center px-2 py-1.5 rounded-lg text-[11px] border transition items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200" title="Catatan Mata Kuliah (N)">
-            <span>📝 Catatan</span>
-          </button>
+          <!-- HP saja: kapsul filter Hafal | Netral | Ragu (baris 3); disembunyikan di desktop -->
+          <div id="msTopCap" class="ms-cap" role="group" aria-label="Filter Hafal / Netral / Ragu">
+            <button type="button" class="ms-btn" data-ms-top="hafal" onclick="msToggleFilter('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
+            <span class="ms-sep"></span>
+            <button type="button" class="ms-btn" data-ms-top="netral" onclick="msToggleFilter('netral')"><span class="ms-l">Netral</span><span class="ms-n" data-ms-n="netral">0</span></button>
+            <span class="ms-sep"></span>
+            <button type="button" class="ms-btn" data-ms-top="ragu" onclick="msToggleFilter('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
+          </div>
 
           <div class="relative shrink-0">
             <button id="btnToolMenu" type="button" onclick="toggleToolMenu(event)" class="whitespace-nowrap px-3 py-2 rounded-lg text-xs border transition inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200 border-slate-700">
@@ -1504,13 +1511,15 @@
         <div id="msBotCap" class="ms-cap" role="group" aria-label="Status soal ini">
           <button type="button" class="ms-btn" data-ms-cur="hafal" onclick="msSetStatus('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
           <span class="ms-sep"></span>
+          <button type="button" class="ms-btn" data-ms-cur="netral" onclick="msSetStatus('netral')"><span class="ms-l">Netral</span><span class="ms-n" data-ms-n="netral">0</span></button>
+          <span class="ms-sep"></span>
           <button type="button" class="ms-btn" data-ms-cur="ragu" onclick="msSetStatus('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
         </div>
       </div>
       <div id="qnWrap">
         <textarea id="qnInput" rows="3" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
       </div>
-      <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (!s || !s.courseId) return; var m = JSON.parse(localStorage.getItem('latihansoal_mastery_' + s.courseId) || '{}') || {}; var h = 0, r = 0; for (var k in m) { if (m[k] === 'h') h++; else if (m[k] === 'r') r++; } document.querySelectorAll('[data-ms-n]').forEach(function (e) { e.textContent = e.getAttribute('data-ms-n') === 'hafal' ? h : r; }); } catch (e) {} })();</script>
+      <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (!s || !s.courseId) return; var m = JSON.parse(localStorage.getItem('latihansoal_mastery_' + s.courseId) || '{}') || {}; var h = 0, r = 0; for (var k in m) { if (m[k] === 'h') h++; else if (m[k] === 'r') r++; } document.querySelectorAll('[data-ms-n="hafal"]').forEach(function (e) { e.textContent = h; }); document.querySelectorAll('[data-ms-n="ragu"]').forEach(function (e) { e.textContent = r; }); } catch (e) {} })();</script>
     </main>
 
     <!-- Bottom Action Bar (Ramah Jempol HP & Desktop) -->
@@ -6722,8 +6731,8 @@
 
     function msFilteredPages(kind) {
       const m = msLoad();
-      const code = kind === 'hafal' ? 'h' : 'r';
-      return cardOrder.filter(n => m.map[String(n)] === code);
+      const code = kind === 'hafal' ? 'h' : (kind === 'ragu' ? 'r' : null);
+      return cardOrder.filter(n => (m.map[String(n)] || null) === code);
     }
 
     function msPersist() {
@@ -6770,15 +6779,19 @@
       if (!activeCourse) return;
       const m = msLoad();
       let h = 0, r = 0;
-      for (const k in m.map) { if (m.map[k] === 'h') h++; else if (m.map[k] === 'r') r++; }
+      const inDeck = cardOrder.length ? new Set(cardOrder.map(String)) : null;
+      for (const k in m.map) { if (inDeck && !inDeck.has(k)) continue; if (m.map[k] === 'h') h++; else if (m.map[k] === 'r') r++; }
+      const total = cardOrder.length || (activeCourse.total_pages || 0);
+      const nt = Math.max(0, total - h - r);
       document.querySelectorAll('[data-ms-n]').forEach(el => {
-        const v = String(el.getAttribute('data-ms-n') === 'hafal' ? h : r);
+        const kd = el.getAttribute('data-ms-n');
+        const v = String(kd === 'hafal' ? h : (kd === 'ragu' ? r : nt));
         if (el.textContent !== v) el.textContent = v;
       });
       const page = String(origPage || getCurrentOrigPage());
       const cur = m.map[page];
       document.querySelectorAll('[data-ms-top]').forEach(el => el.classList.toggle('on', masteryFilter === el.getAttribute('data-ms-top')));
-      document.querySelectorAll('[data-ms-cur]').forEach(el => el.classList.toggle('on', cur === (el.getAttribute('data-ms-cur') === 'hafal' ? 'h' : 'r')));
+      document.querySelectorAll('[data-ms-cur]').forEach(el => el.classList.toggle('on', (cur || 'n') === ({ hafal: 'h', ragu: 'r', netral: 'n' })[el.getAttribute('data-ms-cur')]));
       const qn = document.getElementById('qnInput');
       if (qn) {
         const key = activeCourse.id + ':' + page;
@@ -6793,8 +6806,11 @@
       if (!activeCourse || ed.on) return;
       const page = String(getCurrentOrigPage());
       const m = msLoad();
-      const code = kind === 'hafal' ? 'h' : 'r';
-      if (m.map[page] === code) delete m.map[page]; else m.map[page] = code;
+      if (kind === 'netral') delete m.map[page];
+      else {
+        const code = kind === 'hafal' ? 'h' : 'r';
+        if (m.map[page] === code) delete m.map[page]; else m.map[page] = code;
+      }
       msPersist();
       msRender(page);
     }
@@ -6825,7 +6841,7 @@
       if (masteryFilter === kind) { msClearFilter(true); return; }
       const pages = msFilteredPages(kind);
       if (!pages.length) {
-        showToast(kind === 'hafal' ? 'Belum ada soal yang ditandai Hafal' : 'Belum ada soal yang ditandai Ragu', 'info');
+        showToast(kind === 'hafal' ? 'Belum ada soal yang ditandai Hafal' : (kind === 'ragu' ? 'Belum ada soal yang ditandai Ragu' : 'Tidak ada soal berstatus Netral'), 'info');
         return;
       }
       if (!masteryFilter) {
@@ -6840,7 +6856,7 @@
       saveActiveSession();
       updateStudyUI();
       renderCurrentPage();
-      showToast(`Menampilkan ${activeDeck.length} soal ${kind === 'hafal' ? 'Hafal' : 'Ragu'}`, 'info');
+      showToast(`Menampilkan ${activeDeck.length} soal ${kind === 'hafal' ? 'Hafal' : (kind === 'ragu' ? 'Ragu' : 'Netral')}`, 'info');
     }
 
     // Fitur lain yang bekerja pada daftar utama: matikan filter Hafal/Ragu lebih dulu
