@@ -86,6 +86,8 @@
       #studyView #studyHeader #msTopCap .ms-btn, #msBottomBar #msBotCap .ms-btn { flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; }
       #studyView #studyHeader #msTopCap .ms-sep, #msBottomBar #msBotCap .ms-sep { width: 1px !important; margin: 0 !important; align-self: stretch; background: #334155; }
       #studyView #studyHeader #msTopCap .ms-btn.on, #msBottomBar #msBotCap .ms-btn.on { background: #facc15 !important; color: #0f172a !important; border-radius: 0 !important; box-shadow: none !important; }
+      /* Saat menu lain (Catatan/Cari Kata/Cari Nomor) aktif, kolom filter atas ikut redup: hanya satu menu menyala */
+      #studyView #studyHeader:is([data-mact="notes"],[data-mact="search"],[data-mact="jump"]) #msTopCap .ms-btn.on { background: transparent !important; color: #94a3b8 !important; font-weight: 500 !important; }
       #studyView #studyHeader #msTopCap .ms-l, #studyView #studyHeader #msTopCap .ms-n { line-height: 10px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
     }
     @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
@@ -109,7 +111,7 @@
       // Pra-paint: tab menu studi aktif (trigger / latihan) + matikan transisi saat boot agar sorotan kuning tidak melompat
       try {
         var root = document.documentElement;
-        root.classList.add('ls-booting', 'ls-tab-' + (localStorage.getItem('ls_active_study_tab') === 'trigger' ? 'trigger' : 'latihan'));
+        root.classList.add('ls-booting', 'ls-tab-' + (function () { var t = localStorage.getItem('ls_active_study_tab'); return t === 'trigger' ? 'trigger' : (t === 'mastery' ? 'mastery' : 'latihan'); })());
         var done = function () { setTimeout(function () { root.classList.remove('ls-booting'); }, 200); };
         if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(done); }); else done();
         setTimeout(function () { root.classList.remove('ls-booting'); }, 3000); // pengaman
@@ -2633,6 +2635,12 @@
           noteSnapshot: activeCourse ? getCourseNote(activeCourse) : '',
           currentDeckIdx: isSearchInTrigger ? searchPrevTriggerIdx : (multiCmpPages ? multiCmpPrevIdx : (masteryFilter ? masteryPrevIdx : currentDeckIdx)),
           savedMainDeckIdx: savedMainDeckIdx,
+          // Filter Hafal/Netral/Ragu + urutan + posisi (dipulihkan saat refresh)
+          activeFilter: (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id) ? masteryFilter : 'all',
+          orderMode: isShuffled ? 'random' : 'sequential',
+          shuffledOrder: isShuffled ? cardOrder.slice() : [],
+          currentPdfPage: activeDeck.length ? (activeDeck[currentDeckIdx] || null) : null,
+          currentFilteredIndex: currentDeckIdx,
           isSavedFilterOn: isSavedFilterOn,
           isSearchFilterOn: isSearchFilterOn && !isSearchInTrigger,
           isJumpDetourOn: isJumpDetourOn,
@@ -5047,10 +5055,32 @@
             : Math.min(restore.savedMainDeckIdx, Math.max(0, cardOrder.length - 1));
         }
 
+        // Urutan acak tersimpan (jika cloud belum memuat urutan acak yang sama)
+        if (restore.courseId === activeCourse.id && restore.orderMode === 'random' && !isShuffled && Array.isArray(restore.shuffledOrder) && restore.shuffledOrder.length === total
+          && [...restore.shuffledOrder].sort((a, b) => a - b).every((v, i) => v === i + 1)) {
+          cardOrder = [...restore.shuffledOrder];
+          isShuffled = true;
+        }
+        // Filter Hafal/Netral/Ragu tersimpan
+        let mfRestored = false;
+        if (!isDetourRestored && restore.courseId === activeCourse.id && ['hafal', 'netral', 'ragu'].includes(restore.activeFilter)) {
+          masteryFilter = restore.activeFilter;
+          masteryFilterCourseId = activeCourse.id;
+          if (msFilteredPages(masteryFilter).length) {
+            masteryPrevIdx = Math.max(0, Math.min(typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : cloudIdx, Math.max(0, cardOrder.length - 1)));
+            mfRestored = true;
+          } else { masteryFilter = null; }
+        }
+
         rebuildActiveDeck();
 
         const localRestoredIdx = typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : cloudIdx;
-        if (!isDetourRestored && cloudHasNewerUpdates) {
+        const savedPdfPos = restore.currentPdfPage ? activeDeck.indexOf(Number(restore.currentPdfPage)) : -1;
+        if (mfRestored) {
+          currentDeckIdx = savedPdfPos >= 0
+            ? savedPdfPos
+            : Math.max(0, Math.min(typeof restore.currentFilteredIndex === 'number' ? restore.currentFilteredIndex : 0, Math.max(0, activeDeck.length - 1)));
+        } else if (!isDetourRestored && cloudHasNewerUpdates) {
           currentDeckIdx = Math.max(0, Math.min(cloudIdx, Math.max(0, activeDeck.length - 1)));
           if (cloudIdx !== localRestoredIdx) {
             isAnswerMode = false;
@@ -8804,14 +8834,14 @@ function syncStudyMenuActiveState() {
   var hd = document.getElementById('studyHeader'); if (!hd) return;
   var open = function (id) { var e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
   if (window.__lockStudyHeader) return; // header dikunci saat pemulihan sesi: pertahankan kelas pra-paint dari <head>
-  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : 'study';
+  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : (typeof masteryFilter !== 'undefined' && masteryFilter) ? 'mastery' : 'study';
   if (hd.getAttribute('data-mact') !== a) hd.setAttribute('data-mact', a);
   var root = document.documentElement, wantT = a === 'trigger', wantL = a === 'study';
   if (root.classList.contains('ls-tab-trigger') !== wantT) root.classList.toggle('ls-tab-trigger', wantT);
   if (root.classList.contains('ls-tab-latihan') !== wantL) root.classList.toggle('ls-tab-latihan', wantL);
   var sv = document.getElementById('studyView');
-  if (sv && !sv.classList.contains('hidden') && (a === 'trigger' || a === 'study')) {
-    try { var v = wantT ? 'trigger' : 'latihan'; if (localStorage.getItem('ls_active_study_tab') !== v) localStorage.setItem('ls_active_study_tab', v); } catch (e) {}
+  if (sv && !sv.classList.contains('hidden') && (a === 'trigger' || a === 'study' || a === 'mastery')) {
+    try { var v = wantT ? 'trigger' : (a === 'mastery' ? 'mastery' : 'latihan'); if (localStorage.getItem('ls_active_study_tab') !== v) localStorage.setItem('ls_active_study_tab', v); } catch (e) {}
   } else if (sv && sv.classList.contains('hidden')) {
     try { if (localStorage.getItem('ls_active_study_tab') !== 'latihan') localStorage.setItem('ls_active_study_tab', 'latihan'); } catch (e) {}
   }
