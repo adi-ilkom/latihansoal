@@ -79,6 +79,13 @@
       #studyView #studyHeader #studyBottomRow #btnToolMenu { padding-left: 6px !important; padding-right: 6px !important; }
       #studyView #studyHeader #msTopCap { flex: 1 1 0; min-width: 0; height: 28px; }
       #studyView #studyHeader #msTopCap .ms-btn { flex: 1 1 0; min-width: 0; height: 22px; padding: 0 2px; line-height: 10px; }
+      /* Kapsul Hafal | Netral | Ragu = KOTAK (atas & bawah): total tinggi wadah tetap (atas 28px, bawah 38px); kolom mengisi penuh */
+      #studyView #studyHeader #msTopCap, #msBottomBar #msBotCap { border-radius: 8px !important; overflow: hidden !important; padding: 0 !important; align-items: stretch !important; }
+      #studyView #studyHeader #msTopCap { height: 28px !important; }
+      #msBottomBar #msBotCap { height: 38px !important; }
+      #studyView #studyHeader #msTopCap .ms-btn, #msBottomBar #msBotCap .ms-btn { flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+      #studyView #studyHeader #msTopCap .ms-sep, #msBottomBar #msBotCap .ms-sep { width: 1px !important; margin: 0 !important; align-self: stretch; background: #334155; }
+      #studyView #studyHeader #msTopCap .ms-btn.on, #msBottomBar #msBotCap .ms-btn.on { background: #facc15 !important; color: #0f172a !important; border-radius: 0 !important; box-shadow: none !important; }
       #studyView #studyHeader #msTopCap .ms-l, #studyView #studyHeader #msTopCap .ms-n { line-height: 10px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
     }
     @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
