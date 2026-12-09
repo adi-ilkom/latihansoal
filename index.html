@@ -181,6 +181,7 @@
           if (bs && bs.view === 'study' && bs.courseId) {
             var bf = (!bs.isSavedFilterOn && !bs.isSearchFilterOn && !bs.isJumpDetourOn && ['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0) ? bs.activeFilter : 'all';
             root.setAttribute('data-boot-filter', bf);
+            if (window.innerWidth <= 640 && bs.isMobileFullscreen === true) root.classList.add('ls-mobile-fullscreen'); // Layar Penuh (HP) bertahan saat refresh
             var bm = JSON.parse(localStorage.getItem('latihansoal_mastery_' + bs.courseId) || '{}') || {};
             var bv = bs.currentPdfPage ? bm[String(bs.currentPdfPage)] : null;
             root.setAttribute('data-boot-status', bv === 'h' ? 'hafal' : (bv === 'r' ? 'ragu' : 'netral'));
@@ -2713,6 +2714,7 @@
       if (ed.on) return;
       try {
         const notesOpen = !document.getElementById('notesModal').classList.contains('hidden');
+        const mobNow = window.matchMedia('(max-width: 640px)').matches;
         const payload = {
           view: activeCourse ? 'study' : 'dashboard',
           courseId: activeCourse ? activeCourse.id : null,
@@ -2723,6 +2725,11 @@
           currentDeckIdx: isSearchInTrigger ? searchPrevTriggerIdx : (multiCmpPages ? multiCmpPrevIdx : (masteryFilter ? masteryPrevIdx : currentDeckIdx)),
           savedMainDeckIdx: savedMainDeckIdx,
           // Filter Hafal/Netral/Ragu + urutan + posisi (dipulihkan saat refresh)
+          isMobileFullscreen: mobNow && mfsActive(),
+          zoomScale: userZoom,
+          isFitMode: Math.abs(userZoom - 1) < 0.001,
+          pdfScrollTop: mobNow ? (window.__pendingScroll ? window.__pendingScroll.t : ((document.getElementById('canvasContainer') || {}).scrollTop || 0)) : 0,
+          pdfScrollLeft: mobNow ? (window.__pendingScroll ? window.__pendingScroll.l : ((document.getElementById('canvasContainer') || {}).scrollLeft || 0)) : 0,
           activeFilter: (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id) ? masteryFilter : 'all',
           orderMode: isShuffled ? 'random' : 'sequential',
           shuffledOrder: isShuffled ? cardOrder.slice() : [],
@@ -3317,6 +3324,7 @@
       ensureHistoryTrap();
       try { history.pushState({ mobileFullscreen: true }, ''); mfsHist = true; } catch (e) { mfsHist = false; }
       document.documentElement.classList.add('ls-mobile-fullscreen');
+      saveActiveSession();
       mfsRefit();
     }
     function mfsExit(viaPop) {
@@ -3326,8 +3334,16 @@
         mfsHist = false;
         if (!viaPop) { suppressPopCount++; try { history.back(); } catch (e) { suppressPopCount = Math.max(0, suppressPopCount - 1); } }
       }
+      saveActiveSession();
       mfsRefit();
     }
+    // Simpan posisi geser PDF (HP) setelah pengguna berhenti menggulir
+    (function () {
+      let t = null;
+      const save = () => { clearTimeout(t); t = setTimeout(() => { if (window.matchMedia('(max-width: 640px)').matches && activeCourse && !window.__pendingScroll) saveActiveSession(); }, 250); };
+      document.addEventListener('scroll', e => { if (e.target && e.target.id === 'canvasContainer') save(); }, true);
+      document.addEventListener('touchend', e => { if (e.target && e.target.closest && e.target.closest('#canvasContainer')) save(); }, true);
+    })();
 
     function setupBackNavigation() {
       // Dasar riwayat = Menu Utama. Setelah refresh, entri jebakan sebelumnya (state dipertahankan browser) diadopsi, bukan ditumpuk.
@@ -5130,12 +5146,27 @@
       }
 
       const restore = options.restoreSession || null;
+      if (!restore && mfsActive()) document.documentElement.classList.remove('ls-mobile-fullscreen'); // sisa kelas pra-paint bila pemulihan sesi gagal
       const startInTrigger = !!options.startInTriggerMode;
       let pendingRefreshSyncToast = '';
 
       if (restore) {
         isAnswerMode = !!restore.isAnswerMode;
         userZoom = typeof restore.userZoom === 'number' ? Math.max(0.6, Math.min(2.2, restore.userZoom)) : 1.0;
+        if (window.matchMedia('(max-width: 640px)').matches) {
+          // Layar Penuh + posisi geser PDF bertahan saat refresh (khusus HP)
+          if (restore.isMobileFullscreen === true) {
+            document.documentElement.classList.add('ls-mobile-fullscreen');
+            try {
+              ensureHistoryTrap();
+              if (history.state && history.state.mobileFullscreen) history.replaceState({ mobileFullscreen: true }, '');
+              else history.pushState({ mobileFullscreen: true }, '');
+              mfsHist = true;
+            } catch (e) {}
+          }
+          window.__pendingScroll = (restore.pdfScrollTop || restore.pdfScrollLeft) && restore.currentPdfPage
+            ? { t: restore.pdfScrollTop || 0, l: restore.pdfScrollLeft || 0, page: Number(restore.currentPdfPage), ans: !!restore.isAnswerMode } : null;
+        }
 
         const cloudUpdatedMs = activeCourse.updated_at ? new Date(activeCourse.updated_at).getTime() : 0;
         const sessionCourseUpdatedMs = restore.courseUpdatedAt ? new Date(restore.courseUpdatedAt).getTime() : 0;
@@ -5727,6 +5758,13 @@
         currentRenderTask = null;
 
         drawHighlightsOnCanvas(ctx, canvas.width, canvas.height, pageNum);
+        if (window.__pendingScroll) {
+          const ps = window.__pendingScroll; window.__pendingScroll = null;
+          if (ps.page === pageNum && ps.ans === isAnswerMode) {
+            const ccEl = document.getElementById('canvasContainer');
+            if (ccEl) { ccEl.scrollTop = ps.t; ccEl.scrollLeft = ps.l; }
+          }
+        }
 
         textLayerDiv.innerHTML = '';
         textLayerDiv.style.setProperty('--scale-factor', displayScale);
