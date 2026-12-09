@@ -23,6 +23,25 @@
     #studyCourseTitle { text-overflow: ellipsis !important; line-height: 1.25 !important; letter-spacing: normal !important; font-weight: 700 !important; }
     @media (min-width: 640px) { #studyTitleWrap > div { font-size: 0.75rem; } }
     @media (max-width: 640px) { #studyTitleWrap, #studyCourseTitle { max-width: calc(100vw - 170px) !important; min-width: 0 !important; overflow: hidden !important; } #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
+    /* ===== Khusus HP (<=640px): tumpukan atas dirapatkan serentak agar kartu PDF naik ~60px (di CSS kritis = berlaku sejak frame pertama, termasuk saat refresh/ls-booting). Desktop (>=641px) tidak tersentuh. ===== */
+    @media (max-width: 640px) {
+      /* Header */
+      #studyView #studyHeader > div:first-child { padding-top: 2px !important; padding-bottom: 2px !important; gap: 2px !important; }
+      #studyView #studyHeader > div:first-child > div:first-child { height: 34px !important; min-height: 34px !important; max-height: 34px !important; }
+      #studyView #studyHeader > div:first-child > div:first-child > div:first-child > button { padding: 0.375rem !important; }
+      #studyView #studyHeader #studyTitleWrap { height: 32px !important; min-height: 32px !important; max-height: 32px !important; }
+      #studyView #studyHeader #studyCourseTitle { height: 16px !important; max-height: 16px !important; line-height: 16px !important; }
+      #studyView #studyHeader #studyTitleWrap > div { height: 14px !important; line-height: 14px !important; margin-top: 1px !important; }
+      #studyView #studyHeader #btnStudyFile { height: 30px !important; min-height: 30px !important; max-height: 30px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+      #studyView #studyHeader #studyTopRow > button { height: 26px !important; min-height: 26px !important; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center; justify-content: center; box-sizing: border-box; }
+      #studyView #studyHeader #studyBottomRow > button { height: 26px !important; min-height: 26px !important; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center; justify-content: center; box-sizing: border-box; }
+      #studyView #studyHeader #studyBottomRow #btnSequential, #studyView #studyHeader #studyBottomRow #btnShuffle { height: 22px !important; padding-top: 0 !important; padding-bottom: 0 !important; box-sizing: border-box; }
+      /* Baris MODE SOAL, bilah Pengingat Trigger, dan atas kartu PDF */
+      #studyView #studyModeRow { padding-top: 1px !important; min-height: 0 !important; }
+      #studyView #triggerDisplayWrap { padding-top: 2px !important; }
+      #studyView #triggerDisplayBox, #studyView #triggerLockedBox { height: 24px !important; min-height: 24px !important; max-height: 24px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+      #studyView > main { padding-top: 2px !important; }
+    }
     @media (min-width: 640px) { #studyCourseTitle { font-size: 1rem !important; } }
   </style>
   <title>Latihan Soal — Rak Kisi-Kisi PDF</title>
