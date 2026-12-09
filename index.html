@@ -68,6 +68,19 @@
       html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-top: 11px !important; } /* simetris: 11px di atas & 11px di bawah baris MODE SOAL */
       html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-bottom: calc(4.5rem - 12px) !important; }
     }
+    /* ===== Khusus HP (<=640px): kartu PDF selebar baris MODE SOAL | Pas (flush kiri-kanan) & lebih panjang ke bawah (~35px dihemat dari celah non-kartu). Kartu = flex:1 sehingga ukurannya ditentukan CSS sejak frame pertama (tanpa lompatan saat refresh). Desktop (>=641px) tidak tersentuh. ===== */
+    @media (max-width: 640px) {
+      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) #studyModeRow { padding-top: 6px !important; }
+      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-top: 6px !important; }
+      html:not(.is-restoring-trigger) #studyView:not(:has(#savedModeBanner:not(.hidden))) > main { padding-bottom: calc(4.5rem - 12px - 6px) !important; }
+      #studyView #studyNavInner { padding-top: 7px; padding-bottom: 7px; }
+      #studyView > main #pdfFrame { flex: 1 1 0% !important; min-height: 0 !important; width: 100% !important; height: auto !important; margin: 0 !important; }
+      #studyView > main #tapHintText { margin-top: 3px; }
+      #msBottomBar { margin-top: 3px; }
+      #qnWrap { margin-top: 3px; }
+      #qnInput { height: 48px; }
+      html.ls-booting #studyView #pdfFrame, html.is-restoring-latihan #studyView #pdfFrame { transition: none !important; }
+    }
     /* ===== Khusus HP (<=640px): baris tombol atas — 3 tombol rapat ke kiri, kapsul Hafal | Ragu mengisi sisa lebar (tinggi tidak berubah) ===== */
     @media (max-width: 640px) {
       #studyView #studyHeader #studyTopRow { justify-content: flex-start !important; gap: 4px !important; }
@@ -1552,7 +1565,7 @@
 
     <!-- Bottom Action Bar (Ramah Jempol HP & Desktop) -->
     <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 shadow-[0_-4px_15px_rgba(15,23,42,0.06)]">
-      <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div id="studyNavInner" class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
         <button id="btnPrevCard" onclick="prevCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 shadow-sm active:scale-95 text-emerald-950 font-bold text-sm transition">
           <span>←</span>
           <span class="hidden sm:inline">Sebelumnya</span>
@@ -5584,8 +5597,11 @@
         const containerWidth = Math.min(frameEl.clientWidth || window.innerWidth - 24, 860);
         const baseViewport = page.getViewport({ scale: 1 });
         let fitScale = containerWidth / baseViewport.width;
+        // HP (<=640px): bingkai kartu mengisi lebar penuh & sisa tinggi (CSS flex); lembar PDF dipas di dalamnya
+        const mobileFrame = window.matchMedia('(max-width: 640px)').matches && frameEl.clientHeight > 80 && frameEl.clientWidth > 80;
+        if (mobileFrame) fitScale = Math.min(frameEl.clientWidth / baseViewport.width, frameEl.clientHeight / baseViewport.height);
         // Mode Pas = muat lebar DAN tinggi wadah aktual (setelah pita Mode Trigger), agar tak ada scrollbar (HP & desktop)
-        {
+        if (!mobileFrame) {
           const mainEl = document.querySelector('#studyView > main');
           if (mainEl && mainEl.clientHeight > 0) {
             const mcs = getComputedStyle(mainEl);
@@ -5607,8 +5623,10 @@
         const cssHeight = Math.floor(baseViewport.height * displayScale);
 
         // Kunci bingkai luar pada ukuran 100% (Pas); hanya isi yang membesar/menggulir
-        frameEl.style.width = `${Math.floor(baseViewport.width * fitScale)}px`;
-        frameEl.style.height = `${Math.floor(baseViewport.height * fitScale)}px`;
+        if (!mobileFrame) {
+          frameEl.style.width = `${Math.floor(baseViewport.width * fitScale)}px`;
+          frameEl.style.height = `${Math.floor(baseViewport.height * fitScale)}px`;
+        }
         stage.style.width = `${cssWidth}px`;
         stage.style.height = `${cssHeight}px`;
         renderAnnotLayer();
