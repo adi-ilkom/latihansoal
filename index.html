@@ -4861,7 +4861,34 @@
     }
 
     // ==================== MUAT DAFTAR MATA KULIAH ====================
+    // Cloud Sync Chime (Dual-Tone Ascend): D5 -> A5, ~160 ms, Web Audio API tanpa file. Dipakai hanya oleh tombol Segarkan.
+    function playCloudSyncChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        window._lsAudioCtx = window._lsAudioCtx || new AudioCtx();
+        const ctx = window._lsAudioCtx;
+        if (ctx.state === 'suspended') { ctx.resume(); }
+        const t0 = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.value = 0.27;
+        master.connect(ctx.destination);
+        const tone = function (freq, start, end, peak) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, t0 + start);
+          g.gain.setValueAtTime(0.001, t0 + start);
+          g.gain.exponentialRampToValueAtTime(peak, t0 + start + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + end);
+          o.connect(g); g.connect(master);
+          o.start(t0 + start); o.stop(t0 + end + 0.01);
+        };
+        tone(587.33, 0, 0.085, 0.18);   // Nada 1: D5
+        tone(880.00, 0.07, 0.16, 0.22); // Nada 2: A5
+      } catch (e) {}
+    }
     async function refreshCoursesClick(btn) {
+      playCloudSyncChime();
       btn = btn || document.getElementById('btnRefreshCourses');
       if (!btn) return loadCourses(true);
       // Picu ulang animasi membal setiap klik (juga saat diklik berulang)
