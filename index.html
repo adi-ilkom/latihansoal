@@ -215,6 +215,7 @@
             var bf = (!bs.isSavedFilterOn && !bs.isSearchFilterOn && !bs.isJumpDetourOn && ['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0) ? bs.activeFilter : 'all';
             root.setAttribute('data-boot-filter', bf);
             if (window.innerWidth <= 640 && bs.isMobileFullscreen === true) root.classList.add('ls-mobile-fullscreen'); // Layar Penuh (HP) bertahan saat refresh
+            if (window.innerWidth > 640 && bs.isDesktopFullscreen === true) root.classList.add('ls-desktop-fullscreen'); // Layar Penuh desktop bertahan saat refresh
             var bm = JSON.parse(localStorage.getItem('latihansoal_mastery_' + bs.courseId) || '{}') || {};
             var bv = bs.currentPdfPage ? bm[String(bs.currentPdfPage)] : null;
             root.setAttribute('data-boot-status', bv === 'h' ? 'hafal' : (bv === 'r' ? 'ragu' : 'netral'));
@@ -1254,6 +1255,30 @@
       #dsTopCap, #dsBottomBar, #dsBotCap, #dsQnInput, #btnDeskFs, .ds-only { display: none !important; }
     }
   </style>
+  <style id="ds-desktop-fullscreen">
+    /* ===== Layar Penuh desktop/laptop (>=641px): html.ls-desktop-fullscreen. Mode normal tidak berubah. ===== */
+    #dsFsBar { display: none; }
+    @media (min-width: 641px) {
+      html.ls-desktop-fullscreen #studyView #studyHeader, html.ls-desktop-fullscreen #studyView > div.contents, html.ls-desktop-fullscreen #savedModeBanner,
+      html.ls-desktop-fullscreen #studyView #tapHintText, html.ls-desktop-fullscreen #studyView #dsBottomBar, html.ls-desktop-fullscreen #studyView > div.fixed.bottom-0 { display: none !important; }
+      html.ls-desktop-fullscreen #studyView > main { padding: 0 !important; overflow: hidden !important; align-items: center; }
+      html.ls-desktop-fullscreen #studyView > main #pdfFrame { flex: 1 1 auto !important; width: min(94vw, 1360px) !important; max-width: none !important; height: auto !important; min-height: 0 !important; margin: 10px auto 6px auto !important; }
+      html.ls-desktop-fullscreen #studyView #pdfFrame #canvasContainer { height: 100% !important; }
+      html.ls-desktop-fullscreen #studyView #dsFsBar { display: flex; flex: 0 0 42px; height: 42px; align-items: center; justify-content: center; box-sizing: border-box; background: #0f172a; border-top: 1px solid #1e293b; padding: 0 3vw; }
+      #dsFsBar .dsfs-in { display: flex; align-items: center; gap: 8px; width: min(94vw, 1360px); height: 30px; }
+      #dsFsBar .dsfs-pill { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 30px; padding: 0 14px; border-radius: 9999px; background: #1e293b; border: 1px solid #334155; color: #e2e8f0; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; flex: 0 0 auto; }
+      #dsFsBar button.dsfs-pill:hover { background: #334155; }
+      #dsFsBar #dsFsInfo { flex: 1 1 0; min-width: 0; cursor: default; overflow: hidden; text-overflow: ellipsis; text-align: center; background: #020617; font-weight: 600; }
+      #dsFsBar #dsFsInfo.mf { color: #facc15; border-color: rgba(250, 204, 21, 0.5); }
+      #dsFsBar #dsFsZoom { gap: 2px; padding: 0 4px; cursor: default; }
+      #dsFsBar #dsFsZoom button { height: 24px; min-width: 24px; padding: 0 6px; border: 0; border-radius: 9999px; background: transparent; color: #e2e8f0; font-size: 13px; font-weight: 700; cursor: pointer; }
+      #dsFsBar #dsFsZoom button:hover { background: #334155; }
+      #dsFsBar #dsFsZoomLabel { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+      html.ls-booting #dsFsBar, html.ls-booting #dsFsBar * { transition: none !important; }
+    }
+    /* HP (Android & iPhone): elemen baru khusus desktop disembunyikan total */
+    @media (max-width: 640px) { #dsFsBar { display: none !important; } }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- ==================== LOGIN TERTUTUP (INVITE-ONLY) ==================== -->
@@ -1716,6 +1741,22 @@
           <span class="hidden sm:inline">Berikutnya</span>
           <span>→</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Desktop saja: bilah kontrol tipis saat Layar Penuh desktop aktif -->
+    <div id="dsFsBar">
+      <div class="dsfs-in">
+        <button type="button" class="dsfs-pill" onmousedown="event.preventDefault()" onclick="dsFsExit()" title="Keluar Layar Penuh (Esc)">← Kembali</button>
+        <span id="dsFsInfo" class="dsfs-pill"></span>
+        <div id="dsFsZoom" class="dsfs-pill" role="group" aria-label="Zoom">
+          <button type="button" onmousedown="event.preventDefault()" onclick="adjustZoom(-0.15)" title="Perkecil">−</button>
+          <span id="dsFsZoomLabel">100%</span>
+          <button type="button" onmousedown="event.preventDefault()" onclick="adjustZoom(0.15)" title="Perbesar">+</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="resetZoom()" title="Pas lebar kartu">Pas</button>
+        </div>
+        <button type="button" class="dsfs-pill" onmousedown="event.preventDefault()" onclick="prevCard()">← Sebelumnya</button>
+        <button type="button" class="dsfs-pill" onmousedown="event.preventDefault()" onclick="nextCard()">Berikutnya →</button>
       </div>
     </div>
 
@@ -2821,11 +2862,12 @@
           savedMainDeckIdx: savedMainDeckIdx,
           // Filter Hafal/Netral/Ragu + urutan + posisi (dipulihkan saat refresh)
           isMobileFullscreen: mobNow && mfsActive(),
+          isDesktopFullscreen: !mobNow && dsFsActive(),
           zoomScale: userZoom,
           deckLength: activeDeck.length,
           isFitMode: Math.abs(userZoom - 1) < 0.001,
-          pdfScrollTop: mobNow ? (window.__pendingScroll ? window.__pendingScroll.t : ((document.getElementById('canvasContainer') || {}).scrollTop || 0)) : 0,
-          pdfScrollLeft: mobNow ? (window.__pendingScroll ? window.__pendingScroll.l : ((document.getElementById('canvasContainer') || {}).scrollLeft || 0)) : 0,
+          pdfScrollTop: (mobNow || dsFsActive()) ? (window.__pendingScroll ? window.__pendingScroll.t : ((document.getElementById('canvasContainer') || {}).scrollTop || 0)) : 0,
+          pdfScrollLeft: (mobNow || dsFsActive()) ? (window.__pendingScroll ? window.__pendingScroll.l : ((document.getElementById('canvasContainer') || {}).scrollLeft || 0)) : 0,
           activeFilter: (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id) ? masteryFilter : 'all',
           orderMode: isShuffled ? 'random' : 'sequential',
           shuffledOrder: isShuffled ? cardOrder.slice() : [],
@@ -5306,6 +5348,7 @@
       }
 
       const restore = options.restoreSession || null;
+      if (!restore && dsFsActive()) document.documentElement.classList.remove('ls-desktop-fullscreen');
       if (!restore && mfsActive()) document.documentElement.classList.remove('ls-mobile-fullscreen'); // sisa kelas pra-paint bila pemulihan sesi gagal
       const startFilter = (!restore && ['hafal', 'netral', 'ragu'].includes(options.startFilter)) ? options.startFilter : null;
       if (!restore) masteryFilter = null; // buka biasa = tanpa filter (Latihan Soal menyala)
@@ -5326,6 +5369,11 @@
               mfsHist = true;
             } catch (e) {}
           }
+          window.__pendingScroll = (restore.pdfScrollTop || restore.pdfScrollLeft) && restore.currentPdfPage
+            ? { t: restore.pdfScrollTop || 0, l: restore.pdfScrollLeft || 0, page: Number(restore.currentPdfPage), ans: !!restore.isAnswerMode } : null;
+        } else if (restore.isDesktopFullscreen === true) {
+          // Layar Penuh desktop + posisi gulir kartu bertahan saat refresh
+          document.documentElement.classList.add('ls-desktop-fullscreen');
           window.__pendingScroll = (restore.pdfScrollTop || restore.pdfScrollLeft) && restore.currentPdfPage
             ? { t: restore.pdfScrollTop || 0, l: restore.pdfScrollLeft || 0, page: Number(restore.currentPdfPage), ans: !!restore.isAnswerMode } : null;
         }
@@ -5476,6 +5524,7 @@
     }
 
     function exitStudyMode(fromPopstate = false) {
+      try { dsFsReset(); } catch (e) {}
       try { if (mfsActive() || mfsHist) { document.documentElement.classList.remove('ls-mobile-fullscreen'); if (mfsHist) { mfsHist = false; if (!fromPopstate) { suppressPopCount++; history.back(); } } } } catch (e) {}
       window.__restoringTriggerMode = false;
       try { localStorage.removeItem('ls_study_subtitle'); localStorage.removeItem('ls_trigger_subtitle'); localStorage.removeItem('ls_study_title'); } catch (e) {}
@@ -5766,6 +5815,7 @@
       document.getElementById('zoomLabel').textContent = `${Math.round(userZoom * 100)}%`;
       try { mfsInfoUpdate(); } catch (e) {}
       { const mz = document.getElementById('mfsZoomLabel'); if (mz) mz.textContent = `${Math.round(userZoom * 100)}%`; }
+      try { dsFsInfoUpdate(); } catch (e) {}
       document.documentElement.classList.toggle('ls-zoomed', userZoom > 1.001);
     }
 
@@ -5883,11 +5933,13 @@
         const containerWidth = Math.min(frameEl.clientWidth || window.innerWidth - 24, 860);
         const baseViewport = page.getViewport({ scale: 1 });
         let fitScale = containerWidth / baseViewport.width;
+        const dsFsNow = dsFsActive() && window.matchMedia('(min-width: 641px)').matches && frameEl.clientWidth > 120;
+        if (dsFsNow) fitScale = (frameEl.clientWidth - 20) / baseViewport.width; // fit-width kartu Layar Penuh desktop; gulir vertikal di dalam kartu
         // HP (<=640px): bingkai kartu mengisi lebar penuh & sisa tinggi (CSS flex); lembar PDF dipas di dalamnya
         const mobileFrame = window.matchMedia('(max-width: 640px)').matches && frameEl.clientHeight > 80 && frameEl.clientWidth > 80;
         if (mobileFrame) fitScale = Math.min(frameEl.clientWidth / baseViewport.width, frameEl.clientHeight / baseViewport.height);
         // Mode Pas = muat lebar DAN tinggi wadah aktual (setelah pita Mode Trigger), agar tak ada scrollbar (HP & desktop)
-        if (!mobileFrame) {
+        if (!mobileFrame && !dsFsNow) {
           const mainEl = document.querySelector('#studyView > main');
           if (mainEl && mainEl.clientHeight > 0) {
             const mcs = getComputedStyle(mainEl);
@@ -5909,7 +5961,7 @@
         const cssHeight = Math.floor(baseViewport.height * displayScale);
 
         // Kunci bingkai luar pada ukuran 100% (Pas); hanya isi yang membesar/menggulir
-        if (!mobileFrame) {
+        if (!mobileFrame && !dsFsNow) {
           frameEl.style.width = `${Math.floor(baseViewport.width * fitScale)}px`;
           frameEl.style.height = `${Math.floor(baseViewport.height * fitScale)}px`;
         }
@@ -7172,16 +7224,59 @@
     }
 
     // Desktop: Layar Penuh (browser) & lebar bilah bawah mengikuti lebar kartu PDF
-    function dsToggleFullscreen() {
-      const d = document, el = d.documentElement;
-      if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
-      const f = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (f) { try { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    function dsFsActive() { return document.documentElement.classList.contains('ls-desktop-fullscreen'); }
+    let dsRealFs = false;
+    function dsFsInfoUpdate() {
+      if (!dsFsActive()) return;
+      const e = document.getElementById('dsFsInfo');
+      const z = document.getElementById('dsFsZoomLabel');
+      if (z) z.textContent = `${Math.round(userZoom * 100)}%`;
+      if (!e || !activeCourse || !activeDeck.length) return;
+      let lb, mf = true;
+      if (isSavedFilterOn) lb = 'Trigger';
+      else if (isSearchFilterOn) lb = 'Cari Kata';
+      else if (isJumpDetourOn) lb = 'Cari Nomor';
+      else if (masteryFilter) lb = masteryFilter.charAt(0).toUpperCase() + masteryFilter.slice(1);
+      else { lb = 'Latihan Soal (' + (isShuffled ? 'Acak' : 'Berurutan') + ')'; mf = false; }
+      const t = lb + ' ' + (currentDeckIdx + 1) + '/' + activeDeck.length + ' \u2022 Hal ' + getCurrentOrigPage();
+      if (e.textContent !== t) e.textContent = t;
+      e.classList.toggle('mf', mf);
     }
+    function dsFsReset() {
+      document.documentElement.classList.remove('ls-desktop-fullscreen');
+      dsRealFs = false;
+      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
+    }
+    function dsFsEnter() {
+      if (!activeCourse || ed.on || dsFsActive() || !window.matchMedia('(min-width: 641px)').matches) return;
+      document.documentElement.classList.add('ls-desktop-fullscreen');
+      userZoom = 1.0;
+      try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); dsRealFs = !!r; if (r && r.catch) r.catch(() => { dsRealFs = false; }); } catch (e) { dsRealFs = false; }
+      saveActiveSession();
+      updateStudyUI();
+      mfsRefit();
+    }
+    function dsFsExit() {
+      if (!dsFsActive()) return;
+      dsFsReset();
+      userZoom = 1.0;
+      saveActiveSession();
+      updateStudyUI();
+      mfsRefit();
+    }
+    function dsToggleFullscreen() { if (dsFsActive()) dsFsExit(); else dsFsEnter(); }
+    // Esc di browser (keluar fullscreen sungguhan) ikut menutup mode Layar Penuh aplikasi
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
-      const l = document.getElementById('btnDeskFsLabel');
-      if (l) l.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '⛶ Keluar Layar Penuh' : '⛶ Layar Penuh';
+      if (!document.fullscreenElement && !document.webkitFullscreenElement && dsRealFs && dsFsActive()) dsFsExit();
     }));
+    // Simpan posisi gulir kartu (desktop Layar Penuh) setelah berhenti menggulir
+    (function () {
+      let t = null;
+      document.addEventListener('scroll', e => {
+        if (!(e.target && e.target.id === 'canvasContainer') || !dsFsActive()) return;
+        clearTimeout(t); t = setTimeout(() => { if (activeCourse && !window.__pendingScroll && dsFsActive()) saveActiveSession(); }, 250);
+      }, true);
+    })();
     (function () {
       const frame = document.getElementById('pdfFrame'), bar = document.getElementById('dsBottomBar');
       if (!frame || !bar || typeof ResizeObserver === 'undefined') return;
@@ -7265,6 +7360,8 @@
             closeToolMenu();
           } else if (annotMode || highlightMode) {
             annFinishEditing();
+          } else if (dsFsActive()) {
+            dsFsExit();
           }
           return;
         }
