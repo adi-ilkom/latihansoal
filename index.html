@@ -114,6 +114,9 @@
       #studyView #btnPrevCard, #studyView #btnNextCard { flex: 1 1 0% !important; min-width: 0; padding-left: 8px; padding-right: 8px; }
       #studyView #btnFlipMode { flex: 0 0 auto !important; max-width: none !important; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
       html.ls-booting #studyView #pdfFrame, html.is-restoring-latihan #studyView #pdfFrame { transition: none !important; }
+      /* Anti-geser saat loading/refresh (HP): loader mengisi penuh ruang tengah (polos gelap, tanpa bingkai) sehingga grup bawah tidak naik */
+      #studyView > main #pdfLoader:not(.hidden) { display: flex !important; flex: 1 1 auto !important; min-height: 0 !important; width: 100% !important; margin: 0 !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+      #studyView > main #tapHintText, #studyView > main #msBottomBar, #studyView > main #qnWrap { flex-shrink: 0 !important; }
       /* Baris MODE SOAL | Layar Penuh | Zoom: grid 3 kolom, tombol tengah tepat di titik tengah */
       #studyView #studyModeRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
       #studyView #studyModeRow > #modeBadge { justify-self: start; }
@@ -198,7 +201,7 @@
       // Pra-paint: tab menu studi aktif (trigger / latihan) + matikan transisi saat boot agar sorotan kuning tidak melompat
       try {
         var root = document.documentElement;
-        root.classList.add('ls-booting', 'ls-tab-' + (function () { var t = localStorage.getItem('ls_active_study_tab'); return t === 'trigger' ? 'trigger' : (t === 'mastery' ? 'mastery' : 'latihan'); })());
+        root.classList.add('ls-booting', 'ls-tab-' + (function () { var t = localStorage.getItem('ls_active_study_tab'); try { var _s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (window.innerWidth <= 640 && _s && _s.view === 'study' && _s.activeMode === 'cari-nomor' && _s.searchedNumbers && _s.searchedNumbers.length > 1) return 'jump'; } catch (e) {} return t === 'trigger' ? 'trigger' : (t === 'mastery' ? 'mastery' : 'latihan'); })());
         var done = function () { setTimeout(function () { root.classList.remove('ls-booting'); }, 200); };
         if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(done); }); else done();
         setTimeout(function () { root.classList.remove('ls-booting'); }, 3000); // pengaman
@@ -2997,6 +3000,7 @@
           lastSearchQuery: lastSearchQuery,
           isAnswerMode: isAnswerMode,
           userZoom: userZoom,
+          ...(typeof window.mobSubSnapshot === 'function' ? window.mobSubSnapshot() : {}), // HP saja: mode aktif, urutan & daftar soal
           notesModalOpen: notesOpen,
           notesCourseId: notesOpen ? notesTargetCourseId : null,
           // Metadata ringan untuk Instant Shell saat refresh
@@ -5560,11 +5564,13 @@
           } else { masteryFilter = null; }
         }
 
+        let mobSubRestored = false;
+        try { if (typeof window.mobSubRestore === 'function') mobSubRestored = !!window.mobSubRestore(restore, isDetourRestored || mfRestored); } catch (e) {}
         rebuildActiveDeck();
 
         const localRestoredIdx = typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : cloudIdx;
         const savedPdfPos = restore.currentPdfPage ? activeDeck.indexOf(Number(restore.currentPdfPage)) : -1;
-        if (mfRestored) {
+        if (mfRestored || mobSubRestored) {
           currentDeckIdx = savedPdfPos >= 0
             ? savedPdfPos
             : Math.max(0, Math.min(typeof restore.currentFilteredIndex === 'number' ? restore.currentFilteredIndex : 0, Math.max(0, activeDeck.length - 1)));
@@ -5892,7 +5898,8 @@
       const SEG_BASE = 'px-3 py-1 rounded-full text-xs transition inline-flex items-center gap-1 whitespace-nowrap ';
       const SEG_ON = SEG_BASE + 'bg-yellow-400 text-slate-900 font-extrabold shadow-[0_0_10px_rgba(250,204,21,0.6)]';
       const SEG_OFF = SEG_BASE + 'text-slate-400 hover:text-slate-200 font-medium';
-      const segShuffled = isSavedFilterOn ? isTriggerShuffled : isShuffled;
+      const mobSubM = (!isSavedFilterOn && typeof window.mobSubMode === 'function') ? window.mobSubMode() : null;
+      const segShuffled = isSavedFilterOn ? isTriggerShuffled : (mobSubM ? mobSubM === 'rand' : isShuffled);
       if (!hdLock) setCls(btnShuf, segShuffled ? SEG_ON : SEG_OFF);
       if (!hdLock) setCls(btnSeq, segShuffled ? SEG_OFF : SEG_ON);
 
@@ -9428,7 +9435,7 @@ function syncStudyMenuActiveState() {
   var hd = document.getElementById('studyHeader'); if (!hd) return;
   var open = function (id) { var e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
   if (window.__lockStudyHeader) return; // header dikunci saat pemulihan sesi: pertahankan kelas pra-paint dari <head>
-  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : (typeof masteryFilter !== 'undefined' && masteryFilter) ? 'mastery' : 'study';
+  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (window.innerWidth <= 640 && typeof multiCmpPages !== 'undefined' && multiCmpPages && !(typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn)) ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : (typeof masteryFilter !== 'undefined' && masteryFilter) ? 'mastery' : 'study';
   if (hd.getAttribute('data-mact') !== a) hd.setAttribute('data-mact', a);
   var root = document.documentElement, wantT = a === 'trigger', wantL = a === 'study';
   if (root.classList.contains('ls-tab-trigger') !== wantT) root.classList.toggle('ls-tab-trigger', wantT);
@@ -9453,6 +9460,7 @@ function mobileStudyMenuHome() {
   try { if (!document.getElementById('notesModal').classList.contains('hidden')) closeNotesModal(); } catch (e) {}
   try { if (!document.getElementById('searchModal').classList.contains('hidden')) closeSearchModal(); } catch (e) {}
   try { if (!document.getElementById('jumpModal').classList.contains('hidden')) closeJumpModal(); } catch (e) {}
+  try { if (window.innerWidth <= 640 && typeof multiCmpPages !== 'undefined' && multiCmpPages && typeof exitMultiCompare === 'function') exitMultiCompare(); } catch (e) {} // HP: Latihan Soal melepas # Cari Nomor
   try { if (typeof masteryFilter !== 'undefined' && masteryFilter && typeof msClearFilter === 'function') msClearFilter(true); } catch (e) {}
   try { if (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn && typeof returnToMainTraining === 'function') returnToMainTraining(); } catch (e) {}
   syncStudyMenuActiveState();
@@ -9463,6 +9471,119 @@ function mobileStudyMenuHome() {
     var e = document.getElementById(id); if (e) obs.observe(e, { attributes: true, attributeFilter: ['class'] });
   });
   syncStudyMenuActiveState();
+})();
+</script>
+<script>
+// Khusus HP (<=640px): Berurutan/Acak bekerja DI DALAM menu aktif (# Cari Nomor, Cari Kata, Ragu, Netral, Hafal) + state tersimpan permanen.
+// Di desktop (>640px) seluruh fungsi ini tidak berefek.
+(function () {
+  const isMobileViewport = () => window.innerWidth <= 640;
+  let st = null; // { key, mode: 'default' | 'seq' | 'rand', list: [] }
+  function active() {
+    try {
+      if (!isMobileViewport() || !activeCourse) return null;
+      if (isSavedFilterOn) return null;
+      if (multiCmpPages && multiCmpPages.length) return 'cari-nomor';
+      if (isSearchFilterOn && !isSearchInTrigger && searchMatchedPages.length) return 'cari-kata';
+      if (masteryFilter && masteryFilterCourseId === activeCourse.id) return masteryFilter;
+    } catch (e) {}
+    return null;
+  }
+  function keyOf(a) {
+    if (a === 'cari-nomor') return a + ':' + multiCmpPages.join(',');
+    if (a === 'cari-kata') return a + ':' + (lastSearchQuery || '');
+    return a;
+  }
+  function applyOrder() {
+    const a = active();
+    if (!a) { st = null; return; }
+    const key = keyOf(a);
+    if (!st || st.key !== key) st = { key: key, mode: 'default', list: [] };
+    if (st.mode === 'seq') activeDeck = activeDeck.slice().sort((x, y) => x - y);
+    else if (st.mode === 'rand' && st.list.length) {
+      const set = new Set(activeDeck);
+      const kept = st.list.filter(n => set.has(n));
+      const keptSet = new Set(kept);
+      const extra = activeDeck.filter(n => !keptSet.has(n)).sort((x, y) => x - y);
+      activeDeck = kept.concat(extra);
+      st.list = activeDeck.slice();
+    }
+  }
+  const origRebuild = window.rebuildActiveDeck;
+  if (typeof origRebuild === 'function') {
+    window.rebuildActiveDeck = function () { const r = origRebuild.apply(this, arguments); applyOrder(); return r; };
+  }
+  function reorder(kind) {
+    const a = active();
+    const cur = activeDeck[currentDeckIdx];
+    const key = keyOf(a);
+    st = { key: key, mode: 'default', list: [] };
+    origRebuild(); // daftar dasar tanpa urutan khusus
+    const base = activeDeck.slice().sort((x, y) => x - y);
+    if (kind === 'seq') { st.mode = 'seq'; }
+    else {
+      let arr = base.slice(), tries = 0;
+      do {
+        for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+        tries++;
+      } while (arr.length > 1 && tries < 10 && arr.every((v, i) => v === base[i]));
+      st.mode = 'rand'; st.list = arr;
+    }
+    window.rebuildActiveDeck();
+    const pos = activeDeck.indexOf(cur);
+    currentDeckIdx = pos >= 0 ? pos : 0;
+    saveActiveSession();
+    updateStudyUI();
+    renderCurrentPage();
+    showToast(kind === 'seq' ? 'Diurutkan dari nomor terkecil ke terbesar' : 'Urutan soal diacak', kind === 'seq' ? 'info' : 'success');
+  }
+  ['setSequentialOrder', 'activateShuffleOrder'].forEach(function (name) {
+    const prev = window[name];
+    if (typeof prev !== 'function') return;
+    window[name] = function () {
+      if (active() && !(typeof ed !== 'undefined' && ed.on)) return reorder(name === 'setSequentialOrder' ? 'seq' : 'rand');
+      return prev.apply(this, arguments);
+    };
+  });
+  window.mobSubMode = function () {
+    const a = active();
+    return (a && st && st.key === keyOf(a) && st.mode !== 'default') ? st.mode : null;
+  };
+  window.mobSubSnapshot = function () {
+    if (!isMobileViewport() || !activeCourse) return {};
+    const a = active();
+    const m = window.mobSubMode();
+    return {
+      activeMode: a || 'all',
+      searchedNumbers: a === 'cari-nomor' ? multiCmpPages.slice() : [],
+      searchQuery: a === 'cari-kata' ? (lastSearchQuery || '') : '',
+      sortOrder: a ? (m === 'rand' ? 'acak' : 'berurutan') : (isShuffled ? 'acak' : 'berurutan'),
+      currentList: activeDeck.slice(),
+      lastQuestionNumber: activeDeck.length ? (activeDeck[currentDeckIdx] || null) : null,
+      multiPrevIdx: multiCmpPrevIdx
+    };
+  };
+  // Dipanggil sebelum rebuildActiveDeck() saat pemulihan sesi. Mengembalikan true bila # Cari Nomor dipulihkan.
+  window.mobSubRestore = function (restore, otherRestored) {
+    if (!isMobileViewport() || !restore || !activeCourse || restore.courseId !== activeCourse.id) return false;
+    let multi = false;
+    if (!otherRestored && restore.activeMode === 'cari-nomor' && Array.isArray(restore.searchedNumbers)) {
+      const total = activeCourse.total_pages || cardOrder.length || 1;
+      const nums = restore.searchedNumbers.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= total);
+      const uniq = Array.from(new Set(nums)).sort((x, y) => x - y);
+      if (uniq.length > 1) {
+        multiCmpPages = uniq;
+        multiCmpPrevIdx = Math.max(0, Math.min(typeof restore.multiPrevIdx === 'number' ? restore.multiPrevIdx : 0, Math.max(0, cardOrder.length - 1)));
+        multi = true;
+      }
+    }
+    const a = active();
+    if (a && (restore.sortOrder === 'acak' || restore.sortOrder === 'berurutan')) {
+      const list = Array.isArray(restore.currentList) ? restore.currentList.map(Number) : [];
+      st = { key: keyOf(a), mode: restore.sortOrder === 'acak' ? 'rand' : 'seq', list: restore.sortOrder === 'acak' ? list : [] };
+    }
+    return multi;
+  };
 })();
 </script>
 </body>
