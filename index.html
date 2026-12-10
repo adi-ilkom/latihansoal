@@ -215,6 +215,7 @@
             var bf = (!bs.isSavedFilterOn && !bs.isSearchFilterOn && !bs.isJumpDetourOn && ['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0) ? bs.activeFilter : 'all';
             root.setAttribute('data-boot-filter', bf);
             if (window.innerWidth <= 640 && bs.isMobileFullscreen === true) root.classList.add('ls-mobile-fullscreen'); // Layar Penuh (HP) bertahan saat refresh
+            if (window.innerWidth > 640 && bs.isDesktopFullscreen !== true) { var dc = (localStorage.getItem('ls_ds_card') || '').split(','); if (dc.length === 2 && +dc[0] > 100 && +dc[1] > 100) { root.style.setProperty('--ds-w', dc[0] + 'px'); root.style.setProperty('--ds-h', dc[1] + 'px'); } }
             if (window.innerWidth > 640 && bs.isDesktopFullscreen === true) root.classList.add('ls-desktop-fullscreen'); // Layar Penuh desktop bertahan saat refresh
             var bm = JSON.parse(localStorage.getItem('latihansoal_mastery_' + bs.courseId) || '{}') || {};
             var bv = bs.currentPdfPage ? bm[String(bs.currentPdfPage)] : null;
@@ -1232,13 +1233,24 @@
       #studyView #studyHeader:is([data-mact="notes"],[data-mact="search"],[data-mact="jump"]) #dsTopCap .ds-btn.on { background: transparent; color: #94a3b8; font-weight: 500; }
       #btnDeskFs.ds-only { display: inline-flex; order: 2; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 28px; padding: 0 14px; border-radius: 9999px; font-size: 12px; line-height: 1; font-weight: 700; white-space: nowrap; flex: 0 0 auto; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; cursor: pointer; }
       #btnDeskFs.ds-only:hover { background: #c7d2fe; }
-      #dsBottomBar.ds-only { display: flex; align-items: stretch; gap: 8px; flex: 0 0 auto; box-sizing: border-box; width: max(var(--ds-w, 56rem), 440px); max-width: 100%; margin: 6px auto 0 auto; height: 52px; }
-      #dsBottomBar #dsBotCap { flex: 0 0 auto; height: 52px; }
-      #dsBottomBar #dsBotCap .ds-btn { min-width: 70px; padding: 0 12px; color: #94a3b8; font-size: 11.5px; }
+      #dsBottomBar.ds-only { display: flex; align-items: flex-end; justify-content: space-between; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--ds-nav-h, 56px) + 8px); z-index: 29; box-sizing: border-box; width: min(100vw, 56rem); padding: 0 12px; margin: 0; height: 54px; pointer-events: none; }
+      #dsBottomBar.ds-only > * { pointer-events: auto; }
+      #dsBottomBar #dsBotCap { flex: 0 0 230px; width: 230px; height: 54px; }
+      #dsBottomBar #dsBotCap .ds-btn { min-width: 0; padding: 0 4px; color: #94a3b8; font-size: 11.5px; }
       #dsBottomBar #dsBotCap .ds-n { font-size: 13px; line-height: 15px; }
-      #dsQnInput { flex: 1 1 0; min-width: 0; height: 52px; box-sizing: border-box; resize: none; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 13px; line-height: 1.3; outline: none; font-family: inherit; }
+      #dsQnInput { flex: 0 0 230px; width: 230px; min-width: 0; height: 54px; box-sizing: border-box; resize: none; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 13px; line-height: 1.3; outline: none; font-family: inherit; }
       #dsQnInput:focus { border-color: #facc15; }
       #dsQnInput::placeholder { color: #94a3b8; }
+      /* Mode normal: Catatan (kiri) & status (kanan) di luar kartu, tepat di atas Sebelumnya/Berikutnya; kartu memanjang ke bawah */
+      html:not(.ls-desktop-fullscreen) #studyView > main { padding-bottom: calc(var(--ds-nav-h, 56px) + 70px) !important; }
+      html:not(.ls-desktop-fullscreen) #studyView > main #tapHintText { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--ds-nav-h, 56px) + 8px + 19px); margin: 0; width: max-content; max-width: 40vw; line-height: 16px; z-index: 29; pointer-events: none; }
+      /* Baris kontrol atas selebar kartu: MODE SOAL kiri, Layar Penuh tengah, Zoom kanan */
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents { display: grid !important; grid-template-columns: 1fr auto 1fr; justify-content: stretch; align-items: center; width: max(var(--ds-w, 56rem), 440px) !important; max-width: 100% !important; margin: 0 auto !important; padding: 4px 0 !important; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents > #modeBadge { justify-self: start; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents > #btnDeskFs { justify-self: center; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents > div.flex { justify-self: end; }
+      /* Anti goyang saat boot: kartu dikunci ke ukuran terakhir (di-cache) sampai render pertama */
+      html.ls-booting:not(.ls-desktop-fullscreen) #studyView #pdfFrame { width: var(--ds-w, 100%) !important; height: var(--ds-h, auto) !important; }
       /* Anti kedip saat refresh: sorotan kuning dari penanda boot di <html> (sebelum JS utama) */
       html.ls-booting .ds-btn, html.is-restoring-latihan .ds-btn { transition: none !important; }
       html.ls-booting[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"], html.is-restoring-latihan[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"],
@@ -1279,6 +1291,10 @@
       #dsFsBar button#dsFsPrev:hover, #dsFsBar button#dsFsNext:hover { background: #a7f3d0; }
       #dsFsBar button#dsFsPrev:active, #dsFsBar button#dsFsNext:active { transform: scale(.95); }
       #dsFsBar button#dsFsPrev.is-edge, #dsFsBar button#dsFsNext.is-edge { opacity: .45; cursor: not-allowed; }
+      /* ← Kembali = biru indigo aplikasi (beda tegas dari hijau mint Sebelumnya/Berikutnya) */
+      #dsFsBar button#dsFsBack { background: #4f46e5; border: 1px solid #6366f1; color: #ffffff; font-weight: 600; transition: background-color .15s, box-shadow .15s; }
+      #dsFsBar button#dsFsBack:hover { background: #4338ca; box-shadow: 0 2px 8px rgba(67, 56, 202, 0.55); }
+      #dsFsBar button#dsFsBack:active { background: #3730a3; box-shadow: none; }
       html.ls-booting #dsFsBar, html.ls-booting #dsFsBar * { transition: none !important; }
     }
     /* HP (Android & iPhone): elemen baru khusus desktop disembunyikan total */
@@ -1713,6 +1729,7 @@
         <textarea id="qnInput" rows="3" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
       </div>
       <div id="dsBottomBar" class="ds-only">
+        <textarea id="dsQnInput" rows="2" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
         <div id="dsBotCap" class="ds-cap" role="group" aria-label="Status soal ini (desktop)">
           <button type="button" class="ds-btn" data-ms-cur="hafal" onmousedown="event.preventDefault()" onclick="msSetStatus('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
           <span class="ds-sep"></span>
@@ -1720,7 +1737,6 @@
           <span class="ds-sep"></span>
           <button type="button" class="ds-btn" data-ms-cur="ragu" onmousedown="event.preventDefault()" onclick="msSetStatus('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
         </div>
-        <textarea id="dsQnInput" rows="2" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
       </div>
       <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (!s || !s.courseId) return; var m = JSON.parse(localStorage.getItem('latihansoal_mastery_' + s.courseId) || '{}') || {}; var h = 0, r = 0; for (var k in m) { if (m[k] === 'h') h++; else if (m[k] === 'r') r++; } document.querySelectorAll('[data-ms-n="hafal"]').forEach(function (e) { e.textContent = h; }); document.querySelectorAll('[data-ms-n="ragu"]').forEach(function (e) { e.textContent = r; }); } catch (e) {} })();</script>
     </main>
@@ -1752,7 +1768,7 @@
     <!-- Desktop saja: bilah kontrol tipis saat Layar Penuh desktop aktif -->
     <div id="dsFsBar">
       <div class="dsfs-in">
-        <button type="button" class="dsfs-pill" onmousedown="event.preventDefault()" onclick="dsFsExit()" title="Keluar Layar Penuh (Esc)">← Kembali</button>
+        <button type="button" id="dsFsBack" class="dsfs-pill" onmousedown="event.preventDefault()" onclick="dsFsExit()" title="Keluar Layar Penuh (Esc)">← Kembali</button>
         <span id="dsFsInfo" class="dsfs-pill"></span>
         <div id="dsFsZoom" class="dsfs-pill" role="group" aria-label="Zoom">
           <button type="button" onmousedown="event.preventDefault()" onclick="adjustZoom(-0.15)" title="Perkecil">−</button>
@@ -7286,9 +7302,17 @@
       }, true);
     })();
     (function () {
-      const frame = document.getElementById('pdfFrame'), bar = document.getElementById('dsBottomBar');
-      if (!frame || !bar || typeof ResizeObserver === 'undefined') return;
-      new ResizeObserver(() => { const w = frame.offsetWidth; if (w > 0) bar.style.setProperty('--ds-w', w + 'px'); }).observe(frame);
+      const frame = document.getElementById('pdfFrame'), nav = document.querySelector('#studyView > div.fixed.bottom-0');
+      if (typeof ResizeObserver === 'undefined') return;
+      const root = document.documentElement;
+      if (frame) new ResizeObserver(() => {
+        if (dsFsActive() || !window.matchMedia('(min-width: 641px)').matches) return;
+        const w = frame.offsetWidth, h = frame.offsetHeight;
+        if (w <= 0 || h <= 100) return;
+        root.style.setProperty('--ds-w', w + 'px'); root.style.setProperty('--ds-h', h + 'px');
+        try { localStorage.setItem('ls_ds_card', w + ',' + h); } catch (e) {}
+      }).observe(frame);
+      if (nav) new ResizeObserver(() => { const h = nav.offsetHeight; if (h > 0) root.style.setProperty('--ds-nav-h', h + 'px'); }).observe(nav);
     })();
 
     function msSetStatus(kind) {
