@@ -1248,6 +1248,31 @@
       #dsBottomBar #dsQnInput:focus { background-color: #ffffff !important; border-color: #4f46e5 !important; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.28) !important; outline: none !important; }
       #dsBottomBar #dsBotCap { border: 1.5px solid #6366f1 !important; border-radius: 10px !important; overflow: hidden !important; }
       #dsBottomBar #dsBotCap .ds-sep { background: rgba(99, 102, 241, 0.45) !important; }
+      /* Kontras teks Hafal|Netral|Ragu (atas & bawah): tidak aktif = putih cerah; aktif (kuning) = gelap pekat */
+      #studyView .ds-cap .ds-btn .ds-l { color: #f8fafc !important; opacity: 1 !important; font-weight: 600 !important; }
+      #studyView .ds-cap .ds-btn .ds-n { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      #studyView .ds-cap .ds-btn.on :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="hafal"] #dsBotCap [data-ms-cur="hafal"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="netral"] #dsTopCap [data-ms-top="netral"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="netral"] #dsBotCap [data-ms-cur="netral"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="ragu"] #dsTopCap [data-ms-top="ragu"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="ragu"] #dsBotCap [data-ms-cur="ragu"] :is(.ds-l, .ds-n) { color: #0f172a !important; opacity: 1 !important; font-weight: 700 !important; }
+      /* Header atas saat Catatan/Cari Kata/Cari Nomor aktif: kolom 'on' dipadamkan => teks kembali cerah */
+      #studyView #studyHeader:is([data-mact="notes"], [data-mact="search"], [data-mact="jump"]) #dsTopCap .ds-btn.on :is(.ds-l, .ds-n) { color: #f8fafc !important; font-weight: 600 !important; }
+      /* Warna aktif: Ragu = merah, Netral = kuning (bawaan), Hafal = hijau; label & angka putih (Netral tetap gelap) */
+      #studyView .ds-cap .ds-btn.on:is([data-ms-top="ragu"], [data-ms-cur="ragu"]), #studyView .ds-cap .ds-btn.on:is([data-ms-top="ragu"], [data-ms-cur="ragu"]):hover { background-color: #dc2626 !important; }
+      #studyView .ds-cap .ds-btn.on:is([data-ms-top="ragu"], [data-ms-cur="ragu"]) :is(.ds-l, .ds-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="ragu"] #studyView #dsTopCap [data-ms-top="ragu"],
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="ragu"] #studyView #dsBotCap [data-ms-cur="ragu"] { background-color: #dc2626 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="ragu"] #studyView #dsTopCap [data-ms-top="ragu"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="ragu"] #studyView #dsBotCap [data-ms-cur="ragu"] :is(.ds-l, .ds-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      #studyView .ds-cap .ds-btn.on:is([data-ms-top="hafal"], [data-ms-cur="hafal"]), #studyView .ds-cap .ds-btn.on:is([data-ms-top="hafal"], [data-ms-cur="hafal"]):hover { background-color: #16a34a !important; }
+      #studyView .ds-cap .ds-btn.on:is([data-ms-top="hafal"], [data-ms-cur="hafal"]) :is(.ds-l, .ds-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="hafal"] #studyView #dsTopCap [data-ms-top="hafal"],
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="hafal"] #studyView #dsBotCap [data-ms-cur="hafal"] { background-color: #16a34a !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="hafal"] #studyView #dsTopCap [data-ms-top="hafal"] :is(.ds-l, .ds-n),
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="hafal"] #studyView #dsBotCap [data-ms-cur="hafal"] :is(.ds-l, .ds-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
       /* Mode normal: Catatan (kiri) & status (kanan) di luar kartu, tepat di atas Sebelumnya/Berikutnya; kartu memanjang ke bawah */
       html:not(.ls-desktop-fullscreen) #studyView > main { padding-bottom: calc(var(--ds-nav-h, 56px) + 30px) !important; }
       html:not(.ls-desktop-fullscreen) #studyView > main #tapHintText { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--ds-nav-h, 56px) + 6px); margin: 0; width: max-content; max-width: 40vw; line-height: 16px; z-index: 29; pointer-events: none; }
@@ -1483,11 +1508,11 @@
             <span>★ Trigger<span class="trigger-count-desktop"> (<span id="savedFilterCount">0</span>)</span></span>
           </button>
           <div id="dsTopCap" class="ds-cap ds-only" role="group" aria-label="Filter Hafal / Netral / Ragu (desktop)">
-            <button type="button" class="ds-btn" data-ms-top="hafal" onmousedown="event.preventDefault()" onclick="msToggleFilter('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
+            <button type="button" class="ds-btn" data-ms-top="ragu" onmousedown="event.preventDefault()" onclick="msToggleFilter('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
             <span class="ds-sep"></span>
             <button type="button" class="ds-btn" data-ms-top="netral" onmousedown="event.preventDefault()" onclick="msToggleFilter('netral')"><span class="ds-l">Netral</span><span class="ds-n" data-ms-n="netral">0</span></button>
             <span class="ds-sep"></span>
-            <button type="button" class="ds-btn" data-ms-top="ragu" onmousedown="event.preventDefault()" onclick="msToggleFilter('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
+            <button type="button" class="ds-btn" data-ms-top="hafal" onmousedown="event.preventDefault()" onclick="msToggleFilter('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
           </div>
           <button id="btnTopNotesM" type="button" onclick="openNotesModal(activeCourse?.id)" class="mob-only shrink-0 whitespace-nowrap justify-center px-2 py-1.5 rounded-lg text-[11px] border transition items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200" title="Catatan Mata Kuliah (N)">
             <span>📝 Catatan</span>
@@ -1747,11 +1772,11 @@
       <div id="dsBottomBar" class="ds-only">
         <textarea id="dsQnInput" rows="2" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
         <div id="dsBotCap" class="ds-cap" role="group" aria-label="Status soal ini (desktop)">
-          <button type="button" class="ds-btn" data-ms-cur="hafal" onmousedown="event.preventDefault()" onclick="msSetStatus('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
+          <button type="button" class="ds-btn" data-ms-cur="ragu" onmousedown="event.preventDefault()" onclick="msSetStatus('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
           <span class="ds-sep"></span>
           <button type="button" class="ds-btn" data-ms-cur="netral" onmousedown="event.preventDefault()" onclick="msSetStatus('netral')"><span class="ds-l">Netral</span><span class="ds-n" data-ms-n="netral">0</span></button>
           <span class="ds-sep"></span>
-          <button type="button" class="ds-btn" data-ms-cur="ragu" onmousedown="event.preventDefault()" onclick="msSetStatus('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
+          <button type="button" class="ds-btn" data-ms-cur="hafal" onmousedown="event.preventDefault()" onclick="msSetStatus('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
         </div>
       </div>
       <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (!s || !s.courseId) return; var m = JSON.parse(localStorage.getItem('latihansoal_mastery_' + s.courseId) || '{}') || {}; var h = 0, r = 0; for (var k in m) { if (m[k] === 'h') h++; else if (m[k] === 'r') r++; } document.querySelectorAll('[data-ms-n="hafal"]').forEach(function (e) { e.textContent = h; }); document.querySelectorAll('[data-ms-n="ragu"]').forEach(function (e) { e.textContent = r; }); } catch (e) {} })();</script>
