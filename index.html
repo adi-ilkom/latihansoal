@@ -1358,6 +1358,7 @@
     @media (max-width: 640px) { .card-ds { display: none !important; } }
   </style>
   <style id="ds-mobile-ms-colors">
+    .ls-mob-arrow { display: none; }
     /* ===== HP saja (<=640px): urutan Ragu|Netral|Hafal, warna aktif Merah|Kuning|Hijau, jarak label-angka header. Desktop tidak tersentuh. ===== */
     @media (max-width: 640px) {
       #studyView #studyHeader #msTopCap .ms-btn { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
@@ -1386,11 +1387,10 @@
       #studyView #qnWrap #qnInput:focus { background-color: #f8fafc !important; border-color: #4f46e5 !important; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important; outline: none !important; }
       #studyView #msBottomBar #msBotCap { box-sizing: border-box !important; border: 1.5px solid #6366f1 !important; border-radius: 10px !important; overflow: hidden !important; }
       #studyView #msBottomBar #msBotCap .ms-sep { background: rgba(99, 102, 241, 0.45) !important; }
-      /* Panah ← / → pada tombol Sebelumnya & Berikutnya (HP): lebih besar & tebal; kotak span dikunci 20px agar tinggi tombol tidak berubah */
-      #btnPrevCard > span:first-child, #btnNextCard > span:last-child { display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 23px !important; font-weight: 800 !important; line-height: 1 !important; height: 20px !important; max-height: 20px !important; overflow: visible !important; -webkit-text-stroke: 0.6px currentColor; }
-      /* Panah kiri = cermin persis dari glyph panah kanan (font, ukuran, ketebalan, stroke sama): glyph ← asli disembunyikan, ::before memakai → lalu dibalik horizontal */
-      #btnPrevCard > span:first-child { font-size: 0 !important; -webkit-text-stroke: 0 !important; }
-      #btnPrevCard > span:first-child::before { content: "\2192"; display: inline-flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 800; line-height: 1; -webkit-text-stroke: 0.6px currentColor; transform: scaleX(-1); }
+      /* Panah SVG kembar (kiri = cermin kanan) menggantikan glyph teks ←/→ di HP; glyph teks disembunyikan. Kotak span dikunci 20px agar tinggi tombol tidak berubah */
+      #btnPrevCard > span:not([class]), #btnNextCard > span:not([class]) { display: none !important; }
+      #btnPrevCard > .ls-mob-arrow, #btnNextCard > .ls-mob-arrow { display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto; height: 20px; max-height: 20px; overflow: visible; }
+      #btnPrevCard > .ls-mob-arrow svg, #btnNextCard > .ls-mob-arrow svg { width: 22px !important; height: 22px !important; stroke: #0f172a !important; stroke-width: 3 !important; display: block !important; flex-shrink: 0 !important; }
     }
   </style>
 </head>
@@ -1838,6 +1838,7 @@
     <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 shadow-[0_-4px_15px_rgba(15,23,42,0.06)]">
       <div id="studyNavInner" class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
         <button id="btnPrevCard" onclick="prevCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 shadow-sm active:scale-95 text-emerald-950 font-bold text-sm transition">
+          <span class="ls-mob-arrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></span>
           <span>←</span>
           <span class="hidden sm:inline">Sebelumnya</span>
         </button>
@@ -1854,6 +1855,7 @@
         <button id="btnNextCard" onclick="nextCard()" class="flex items-center justify-center gap-1 px-4 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 shadow-sm active:scale-95 text-emerald-950 font-bold text-sm transition">
           <span class="hidden sm:inline">Berikutnya</span>
           <span>→</span>
+          <span class="ls-mob-arrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
         </button>
       </div>
     </div>
