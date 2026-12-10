@@ -215,7 +215,6 @@
             var bf = (!bs.isSavedFilterOn && !bs.isSearchFilterOn && !bs.isJumpDetourOn && ['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0) ? bs.activeFilter : 'all';
             root.setAttribute('data-boot-filter', bf);
             if (window.innerWidth <= 640 && bs.isMobileFullscreen === true) root.classList.add('ls-mobile-fullscreen'); // Layar Penuh (HP) bertahan saat refresh
-            if (window.innerWidth > 640) { var tw = (localStorage.getItem('ls_ds_titlew') || '').split(':'); if (+tw[0] === window.innerWidth && tw[1] !== undefined) root.style.setProperty('--ds-title-w', tw[1] + 'px'); }
             if (window.innerWidth > 640 && bs.isDesktopFullscreen !== true) { var dc = (localStorage.getItem('ls_ds_card') || '').split(','); if (dc.length === 2 && +dc[0] > 100 && +dc[1] > 100) { root.style.setProperty('--ds-w', dc[0] + 'px'); root.style.setProperty('--ds-h', dc[1] + 'px'); } }
             if (window.innerWidth > 640 && bs.isDesktopFullscreen === true) root.classList.add('ls-desktop-fullscreen'); // Layar Penuh desktop bertahan saat refresh
             var bm = JSON.parse(localStorage.getItem('latihansoal_mastery_' + bs.courseId) || '{}') || {};
@@ -1246,19 +1245,20 @@
       html:not(.ls-desktop-fullscreen) #studyView > main { padding-bottom: calc(var(--ds-nav-h, 56px) + 30px) !important; }
       html:not(.ls-desktop-fullscreen) #studyView > main #tapHintText { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--ds-nav-h, 56px) + 6px); margin: 0; width: max-content; max-width: 40vw; line-height: 16px; z-index: 29; pointer-events: none; }
       /* Baris kontrol atas selebar kartu: MODE SOAL kiri, Layar Penuh tengah, Zoom kanan */
-      html:not(.ls-desktop-fullscreen) #studyView > div.contents { display: grid !important; grid-template-columns: 1fr auto 1fr; justify-content: stretch; align-items: center; width: max(360px, min(880px, calc(100vw - 490px))) !important; max-width: 100% !important; margin: 0 auto !important; padding: 10px 0 !important; }
-      html:not(.ls-desktop-fullscreen) #studyView > div.contents > #modeBadge { justify-self: start; }
-      html:not(.ls-desktop-fullscreen) #studyView > div.contents > #btnDeskFs { justify-self: center; }
-      html:not(.ls-desktop-fullscreen) #studyView > div.contents > div.flex { justify-self: end; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); justify-content: stretch; align-items: center; box-sizing: border-box; width: max(360px, min(880px, calc(100vw - 490px))) !important; max-width: 100% !important; margin: 0 auto !important; padding: 10px 0 !important; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents > #modeBadge { justify-self: start; width: fit-content; flex: none; margin: 0; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents > #btnDeskFs { justify-self: center; width: fit-content; margin: 0; }
+      html:not(.ls-desktop-fullscreen) #studyView > div.contents > div.flex { justify-self: end; width: fit-content; margin: 0 0 0 auto; }
       /* Kartu PDF mengisi kolom tengah (lebar & tinggi ditentukan CSS sejak frame pertama => diam saat refresh/ganti soal/balik Soal-Jawaban); halaman PDF dipas di dalamnya */
       html:not(.ls-desktop-fullscreen) #studyView > main #pdfFrame { flex: 1 1 auto !important; width: max(360px, min(880px, calc(100vw - 490px))) !important; max-width: none !important; height: auto !important; min-height: 0 !important; margin: 0 auto 6px auto !important; }
       html:not(.ls-desktop-fullscreen) #studyView #pdfFrame #canvasContainer { height: 100% !important; }
       /* Bilah navigasi: Sebelumnya/Berikutnya sejajar tepi kotak Catatan/Status (16px dari tepi layar) */
       html:not(.ls-desktop-fullscreen) #studyView #studyNavInner { max-width: none !important; padding-left: 16px !important; padding-right: 16px !important; }
-      /* Judul file tepat di tengah layar (= tengah kartu PDF): keluar dari alur flex; lebar disesuaikan JS agar tidak menabrak grup tombol kiri/kanan */
-      #studyView #studyHeader > div:first-child { position: relative; }
-      #studyView #studyHeader #studyTitleWrap { position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; flex: none !important; order: 0 !important; width: min(34vw, var(--ds-title-w, 12vw)) !important; max-width: 34vw !important; min-width: 0 !important; padding: 0 !important; pointer-events: none; }
-      #studyView #studyHeader #studyBottomRow > div.hd-sec { margin-left: auto; }
+      /* Header: kiri (auto) | judul (sisa ruang penuh, rata tengah) | kanan (auto). Grup kiri/kanan tidak menyusut; judul baru ber-"..." bila mentok. */
+      #studyView #studyHeader > div:first-child { position: static; }
+      #studyView #studyHeader #studyTitleWrap { position: static !important; transform: none !important; flex: 1 1 0% !important; width: 0 !important; min-width: 0 !important; max-width: 100% !important; padding: 0 8px !important; text-align: center; }
+      #studyView #studyHeader #studyCourseTitle, #studyView #studyHeader #studyTitleWrap > div { max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      #studyView #studyHeader #studyBottomRow > div.hd-sec { margin-left: 0; }
       /* Anti kedip saat refresh: sorotan kuning dari penanda boot di <html> (sebelum JS utama) */
       html.ls-booting .ds-btn, html.is-restoring-latihan .ds-btn { transition: none !important; }
       html.ls-booting[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"], html.is-restoring-latihan[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"],
@@ -5845,7 +5845,6 @@
       try { mfsInfoUpdate(); } catch (e) {}
       { const mz = document.getElementById('mfsZoomLabel'); if (mz) mz.textContent = `${Math.round(userZoom * 100)}%`; }
       try { dsFsInfoUpdate(); } catch (e) {}
-      try { dsHdTitleFit(); } catch (e) {}
       document.documentElement.classList.toggle('ls-zoomed', userZoom > 1.001);
     }
 
@@ -7256,20 +7255,6 @@
     }
 
     // Desktop: Layar Penuh (browser) & lebar bilah bawah mengikuti lebar kartu PDF
-    function dsHdTitleFit() {
-      if (!window.matchMedia('(min-width: 641px)').matches) return;
-      const hd = document.getElementById('studyHeader'), L = document.getElementById('dsTopCap'), R = document.querySelector('#studyHeader #studyBottomRow > div.hd-sec');
-      if (!hd || !L || !R || !hd.offsetParent) return;
-      const lr = L.getBoundingClientRect(), rr = R.getBoundingClientRect();
-      if (!lr.width || !rr.width) return;
-      const c = window.innerWidth / 2;
-      const w = Math.max(0, Math.floor(Math.min(c - lr.right, rr.left - c) - 12) * 2);
-      const v = w + 'px';
-      if (document.documentElement.style.getPropertyValue('--ds-title-w') !== v) document.documentElement.style.setProperty('--ds-title-w', v);
-      try { localStorage.setItem('ls_ds_titlew', window.innerWidth + ':' + w); } catch (e) {}
-    }
-    window.addEventListener('resize', () => { try { dsHdTitleFit(); } catch (e) {} });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { dsHdTitleFit(); } catch (e) {} });
     function dsFsActive() { return document.documentElement.classList.contains('ls-desktop-fullscreen'); }
     let dsRealFs = false;
     function dsFsInfoUpdate() {
