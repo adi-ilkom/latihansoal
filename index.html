@@ -1357,6 +1357,31 @@
     }
     @media (max-width: 640px) { .card-ds { display: none !important; } }
   </style>
+  <style id="ds-mobile-ms-colors">
+    /* ===== HP saja (<=640px): urutan Ragu|Netral|Hafal, warna aktif Merah|Kuning|Hijau, jarak label-angka header. Desktop tidak tersentuh. ===== */
+    @media (max-width: 640px) {
+      #studyView #studyHeader #msTopCap .ms-btn { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+      #studyView #studyHeader #msTopCap .ms-btn :is(.ms-l, .ms-n) { line-height: 1 !important; }
+      #studyView :is(#msTopCap, #msBotCap) .ms-btn .ms-l { color: #f8fafc !important; opacity: 1 !important; }
+      #studyView :is(#msTopCap, #msBotCap) .ms-btn .ms-n { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      #studyView #studyHeader:not([data-mact="notes"]):not([data-mact="search"]):not([data-mact="jump"]) #msTopCap .ms-btn.on[data-ms-top="ragu"], #studyView #msBottomBar #msBotCap .ms-btn.on[data-ms-cur="ragu"] { background-color: #dc2626 !important; }
+      #studyView #studyHeader:not([data-mact="notes"]):not([data-mact="search"]):not([data-mact="jump"]) #msTopCap .ms-btn.on[data-ms-top="ragu"] :is(.ms-l, .ms-n), #studyView #msBottomBar #msBotCap .ms-btn.on[data-ms-cur="ragu"] :is(.ms-l, .ms-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="ragu"] #studyView #studyHeader #msTopCap [data-ms-top="ragu"], html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="ragu"] #studyView #msBottomBar #msBotCap [data-ms-cur="ragu"] { background-color: #dc2626 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="ragu"] #studyView #studyHeader #msTopCap [data-ms-top="ragu"] :is(.ms-l, .ms-n), html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="ragu"] #studyView #msBottomBar #msBotCap [data-ms-cur="ragu"] :is(.ms-l, .ms-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      #studyView #studyHeader:not([data-mact="notes"]):not([data-mact="search"]):not([data-mact="jump"]) #msTopCap .ms-btn.on[data-ms-top="netral"], #studyView #msBottomBar #msBotCap .ms-btn.on[data-ms-cur="netral"] { background-color: #facc15 !important; }
+      #studyView #studyHeader:not([data-mact="notes"]):not([data-mact="search"]):not([data-mact="jump"]) #msTopCap .ms-btn.on[data-ms-top="netral"] :is(.ms-l, .ms-n), #studyView #msBottomBar #msBotCap .ms-btn.on[data-ms-cur="netral"] :is(.ms-l, .ms-n) { color: #0f172a !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="netral"] #studyView #studyHeader #msTopCap [data-ms-top="netral"], html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="netral"] #studyView #msBottomBar #msBotCap [data-ms-cur="netral"] { background-color: #facc15 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="netral"] #studyView #studyHeader #msTopCap [data-ms-top="netral"] :is(.ms-l, .ms-n), html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="netral"] #studyView #msBottomBar #msBotCap [data-ms-cur="netral"] :is(.ms-l, .ms-n) { color: #0f172a !important; opacity: 1 !important; font-weight: 700 !important; }
+      #studyView #studyHeader:not([data-mact="notes"]):not([data-mact="search"]):not([data-mact="jump"]) #msTopCap .ms-btn.on[data-ms-top="hafal"], #studyView #msBottomBar #msBotCap .ms-btn.on[data-ms-cur="hafal"] { background-color: #16a34a !important; }
+      #studyView #studyHeader:not([data-mact="notes"]):not([data-mact="search"]):not([data-mact="jump"]) #msTopCap .ms-btn.on[data-ms-top="hafal"] :is(.ms-l, .ms-n), #studyView #msBottomBar #msBotCap .ms-btn.on[data-ms-cur="hafal"] :is(.ms-l, .ms-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="hafal"] #studyView #studyHeader #msTopCap [data-ms-top="hafal"], html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="hafal"] #studyView #msBottomBar #msBotCap [data-ms-cur="hafal"] { background-color: #16a34a !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-boot-filter="hafal"] #studyView #studyHeader #msTopCap [data-ms-top="hafal"] :is(.ms-l, .ms-n), html:is(.ls-booting, .is-restoring-latihan)[data-boot-status="hafal"] #studyView #msBottomBar #msBotCap [data-ms-cur="hafal"] :is(.ms-l, .ms-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      /* Kartu Rak Mata Kuliah (HP): aksen Merah | Kuning | Hijau */
+      .card-ms .cms-r { background: rgba(220, 38, 38, 0.10); } .card-ms .cms-r .cms-l, .card-ms .cms-r .cms-n { color: #dc2626; }
+      .card-ms .cms-n0 { background: rgba(250, 204, 21, 0.18); } .card-ms .cms-n0 .cms-l, .card-ms .cms-n0 .cms-n { color: #a16207; }
+      .card-ms .cms-h { background: rgba(22, 163, 74, 0.10); } .card-ms .cms-h .cms-l, .card-ms .cms-h .cms-n { color: #15803d; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- ==================== LOGIN TERTUTUP (INVITE-ONLY) ==================== -->
@@ -1555,11 +1580,11 @@
 
           <!-- HP saja: kapsul filter Hafal | Netral | Ragu (baris 3); disembunyikan di desktop -->
           <div id="msTopCap" class="ms-cap" role="group" aria-label="Filter Hafal / Netral / Ragu">
-            <button type="button" class="ms-btn" data-ms-top="hafal" onclick="msToggleFilter('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
+            <button type="button" class="ms-btn" data-ms-top="ragu" onclick="msToggleFilter('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
             <span class="ms-sep"></span>
             <button type="button" class="ms-btn" data-ms-top="netral" onclick="msToggleFilter('netral')"><span class="ms-l">Netral</span><span class="ms-n" data-ms-n="netral">0</span></button>
             <span class="ms-sep"></span>
-            <button type="button" class="ms-btn" data-ms-top="ragu" onclick="msToggleFilter('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
+            <button type="button" class="ms-btn" data-ms-top="hafal" onclick="msToggleFilter('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
           </div>
 
           <div class="relative shrink-0">
@@ -1775,11 +1800,11 @@
       <!-- HP saja: kapsul status soal aktif Hafal | Ragu + Catatan Ringkas Per Soal; disembunyikan di desktop -->
       <div id="msBottomBar">
         <div id="msBotCap" class="ms-cap" role="group" aria-label="Status soal ini">
-          <button type="button" class="ms-btn" data-ms-cur="hafal" onclick="msSetStatus('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
+          <button type="button" class="ms-btn" data-ms-cur="ragu" onclick="msSetStatus('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
           <span class="ms-sep"></span>
           <button type="button" class="ms-btn" data-ms-cur="netral" onclick="msSetStatus('netral')"><span class="ms-l">Netral</span><span class="ms-n" data-ms-n="netral">0</span></button>
           <span class="ms-sep"></span>
-          <button type="button" class="ms-btn" data-ms-cur="ragu" onclick="msSetStatus('ragu')"><span class="ms-l">Ragu</span><span class="ms-n" data-ms-n="ragu">0</span></button>
+          <button type="button" class="ms-btn" data-ms-cur="hafal" onclick="msSetStatus('hafal')"><span class="ms-l">Hafal</span><span class="ms-n" data-ms-n="hafal">0</span></button>
         </div>
       </div>
       <div id="qnWrap">
@@ -4953,9 +4978,9 @@
             </div>
 
             <div class="card-ms" role="group" aria-label="Status soal mata kuliah">
-              <button type="button" class="card-ms-btn cms-h" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'hafal')"><span class="cms-l">Hafal</span><span class="cms-n">${msc.hafal}</span></button>
-              <button type="button" class="card-ms-btn cms-n0" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'netral')"><span class="cms-l">Netral</span><span class="cms-n">${msc.netral}</span></button>
               <button type="button" class="card-ms-btn cms-r" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'ragu')"><span class="cms-l">Ragu</span><span class="cms-n">${msc.ragu}</span></button>
+              <button type="button" class="card-ms-btn cms-n0" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'netral')"><span class="cms-l">Netral</span><span class="cms-n">${msc.netral}</span></button>
+              <button type="button" class="card-ms-btn cms-h" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'hafal')"><span class="cms-l">Hafal</span><span class="cms-n">${msc.hafal}</span></button>
             </div>
 
             <div class="card-ds" role="group" aria-label="Status soal mata kuliah (desktop)">
