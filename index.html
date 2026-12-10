@@ -1341,6 +1341,22 @@
     /* HP (Android & iPhone): elemen baru khusus desktop disembunyikan total */
     @media (max-width: 640px) { #dsFsBar { display: none !important; } }
   </style>
+  <style id="ds-desktop-home">
+    /* ===== Kartu Rak Mata Kuliah (desktop >=641px): kotak Ragu | Netral | Hafal; ★ trigger disembunyikan ===== */
+    .card-ds { display: none; }
+    @media (min-width: 641px) {
+      .card-trig-badge { display: none !important; }
+      .card-ds { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; box-sizing: border-box; margin-bottom: 16px; border: 1.5px solid rgba(99, 102, 241, 0.5); border-radius: 10px; overflow: hidden; background: #0f172a; }
+      .card-ds .card-ds-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 6px 4px; margin: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; transition: background-color .15s; }
+      .card-ds .card-ds-btn + .card-ds-btn { border-left: 1px solid rgba(99, 102, 241, 0.35); }
+      .card-ds .cds-l { font-size: 12px; line-height: 14px; font-weight: 700; }
+      .card-ds .cds-n { font-size: 20px; line-height: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .card-ds .cds-r { color: #f87171; background: rgba(220, 38, 38, 0.14); } .card-ds .cds-r:hover { background: rgba(220, 38, 38, 0.28); }
+      .card-ds .cds-n0 { color: #facc15; background: rgba(250, 204, 21, 0.14); } .card-ds .cds-n0:hover { background: rgba(250, 204, 21, 0.28); }
+      .card-ds .cds-h { color: #4ade80; background: rgba(22, 163, 74, 0.14); } .card-ds .cds-h:hover { background: rgba(22, 163, 74, 0.28); }
+    }
+    @media (max-width: 640px) { .card-ds { display: none !important; } }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- ==================== LOGIN TERTUTUP (INVITE-ONLY) ==================== -->
@@ -4862,6 +4878,19 @@
       openCourseStudy(courseId, { startFilter: kind });
     }
 
+    // Desktop: klik Ragu/Netral/Hafal di kartu => buka mata kuliah langsung di filter itu (jumlah 0 => buka normal + info)
+    async function openCourseFilteredDesk(courseId, kind) {
+      const course = coursesList.find(c => c.id === courseId);
+      if (!course) return;
+      const lb = kind === 'hafal' ? 'Hafal' : (kind === 'ragu' ? 'Ragu' : 'Netral');
+      if (!msCountsForCourse(course)[kind]) {
+        await openCourseStudy(courseId);
+        showToast(`Belum ada soal berstatus ${lb} di mata kuliah ini`, 'info');
+        return;
+      }
+      openCourseStudy(courseId, { startFilter: kind });
+    }
+
     function renderCourseGrid() {
       document.getElementById('loadingCourses').classList.add('hidden');
       const countText = document.getElementById('courseCountText');
@@ -4927,6 +4956,12 @@
               <button type="button" class="card-ms-btn cms-h" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'hafal')"><span class="cms-l">Hafal</span><span class="cms-n">${msc.hafal}</span></button>
               <button type="button" class="card-ms-btn cms-n0" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'netral')"><span class="cms-l">Netral</span><span class="cms-n">${msc.netral}</span></button>
               <button type="button" class="card-ms-btn cms-r" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'ragu')"><span class="cms-l">Ragu</span><span class="cms-n">${msc.ragu}</span></button>
+            </div>
+
+            <div class="card-ds" role="group" aria-label="Status soal mata kuliah (desktop)">
+              <button type="button" class="card-ds-btn cds-r" onclick="event.stopPropagation(); openCourseFilteredDesk('${course.id}', 'ragu')"><span class="cds-l">Ragu</span><span class="cds-n">${msc.ragu}</span></button>
+              <button type="button" class="card-ds-btn cds-n0" onclick="event.stopPropagation(); openCourseFilteredDesk('${course.id}', 'netral')"><span class="cds-l">Netral</span><span class="cds-n">${msc.netral}</span></button>
+              <button type="button" class="card-ds-btn cds-h" onclick="event.stopPropagation(); openCourseFilteredDesk('${course.id}', 'hafal')"><span class="cds-l">Hafal</span><span class="cds-n">${msc.hafal}</span></button>
             </div>
 
             <div class="mb-4">
