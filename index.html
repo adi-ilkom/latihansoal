@@ -201,7 +201,7 @@
       // Pra-paint: tab menu studi aktif (trigger / latihan) + matikan transisi saat boot agar sorotan kuning tidak melompat
       try {
         var root = document.documentElement;
-        root.classList.add('ls-booting', 'ls-tab-' + (function () { var t = localStorage.getItem('ls_active_study_tab'); try { var _s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (window.innerWidth <= 640 && _s && _s.view === 'study' && _s.activeMode === 'cari-nomor' && _s.searchedNumbers && _s.searchedNumbers.length > 1) return 'jump'; } catch (e) {} return t === 'trigger' ? 'trigger' : (t === 'mastery' ? 'mastery' : 'latihan'); })());
+        root.classList.add('ls-booting', 'ls-tab-' + (function () { var t = localStorage.getItem('ls_active_study_tab'); try { var _s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (window.innerWidth <= 640 && _s && _s.view === 'study' && !_s.isSavedFilterOn) { if (_s.activeMode === 'cari-nomor' && _s.searchedNumbers && _s.searchedNumbers.length > 1) return 'jump'; if (_s.activeMode === 'cari-kata') return 'search'; if (['ragu', 'netral', 'hafal'].indexOf(_s.activeMode) >= 0) return 'mastery'; } } catch (e) {} return t === 'trigger' ? 'trigger' : (t === 'mastery' ? 'mastery' : 'latihan'); })());
         var done = function () { setTimeout(function () { root.classList.remove('ls-booting'); }, 200); };
         if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(done); }); else done();
         setTimeout(function () { root.classList.remove('ls-booting'); }, 3000); // pengaman
@@ -217,6 +217,12 @@
           if (bs && bs.view === 'study' && bs.courseId) {
             var bf = (!bs.isSavedFilterOn && !bs.isSearchFilterOn && !bs.isJumpDetourOn && ['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0) ? bs.activeFilter : 'all';
             root.setAttribute('data-boot-filter', bf);
+            if (window.innerWidth <= 640 && !bs.isSavedFilterOn) { // HP: mode menu & urutan terakhir => lampu aktif benar sejak frame pertama
+              var am = bs.activeMode || (bs.isSearchFilterOn ? 'cari-kata' : (['hafal', 'netral', 'ragu'].indexOf(bs.activeFilter) >= 0 ? bs.activeFilter : 'all'));
+              if (am === 'cari-nomor' && !(bs.searchedNumbers && bs.searchedNumbers.length > 1)) am = 'all';
+              root.setAttribute('data-ls-boot-mode', am);
+              root.setAttribute('data-ls-boot-sort', bs.sortOrder === 'acak' || (!bs.sortOrder && bs.orderMode === 'random') ? 'acak' : 'berurutan');
+            }
             if (window.innerWidth <= 640 && bs.isMobileFullscreen === true) root.classList.add('ls-mobile-fullscreen'); // Layar Penuh (HP) bertahan saat refresh
             if (window.innerWidth > 640 && bs.isDesktopFullscreen !== true) { var dc = (localStorage.getItem('ls_ds_card') || '').split(','); if (dc.length === 2 && +dc[0] > 100 && +dc[1] > 100) { root.style.setProperty('--ds-w', dc[0] + 'px'); root.style.setProperty('--ds-h', dc[1] + 'px'); } }
             if (window.innerWidth > 640 && bs.isDesktopFullscreen === true) root.classList.add('ls-desktop-fullscreen'); // Layar Penuh desktop bertahan saat refresh
@@ -1394,6 +1400,24 @@
       #btnPrevCard > span:not([class]), #btnNextCard > span:not([class]) { display: none !important; }
       #btnPrevCard > .ls-mob-arrow, #btnNextCard > .ls-mob-arrow { display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto; height: 20px; max-height: 20px; overflow: visible; }
       #btnPrevCard > .ls-mob-arrow svg, #btnNextCard > .ls-mob-arrow svg { width: 22px !important; height: 22px !important; stroke: #0f172a !important; stroke-width: 3 !important; display: block !important; flex-shrink: 0 !important; }
+    }
+  </style>
+  <style id="ls-mobile-boot-lamps">
+    /* Khusus HP (<=640px): lampu menu & Berurutan/Acak benar sejak frame pertama saat refresh (tanpa kedip). Desktop tidak tersentuh. */
+    @media (max-width: 640px) {
+      html:is(.ls-booting, .is-restoring-latihan):is([data-ls-boot-mode="cari-kata"], [data-ls-boot-mode="cari-nomor"], [data-ls-boot-mode="ragu"], [data-ls-boot-mode="netral"], [data-ls-boot-mode="hafal"]) #studyView #studyHeader #btnTopStudy { background: rgba(2, 44, 34, 0.9) !important; border-color: rgba(16, 185, 129, 0.6) !important; color: #a7f3d0 !important; font-weight: 600 !important; box-shadow: none !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="cari-kata"] #studyView #studyHeader #btnTopSearch,
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="cari-nomor"] #studyView #studyHeader #btnTopJump { background: #facc15 !important; border-color: #fde047 !important; color: #0f172a !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="ragu"] #studyView #studyHeader #msTopCap [data-ms-top="ragu"] { background-color: #dc2626 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="ragu"] #studyView #studyHeader #msTopCap [data-ms-top="ragu"] :is(.ms-l, .ms-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="netral"] #studyView #studyHeader #msTopCap [data-ms-top="netral"] { background-color: #facc15 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="netral"] #studyView #studyHeader #msTopCap [data-ms-top="netral"] :is(.ms-l, .ms-n) { color: #0f172a !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="hafal"] #studyView #studyHeader #msTopCap [data-ms-top="hafal"] { background-color: #16a34a !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-mode="hafal"] #studyView #studyHeader #msTopCap [data-ms-top="hafal"] :is(.ms-l, .ms-n) { color: #ffffff !important; opacity: 1 !important; font-weight: 700 !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-sort="acak"] #studyView #studyHeader #btnShuffle,
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-sort="berurutan"] #studyView #studyHeader #btnSequential { background: #facc15 !important; color: #0f172a !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6) !important; }
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-sort="acak"] #studyView #studyHeader #btnSequential,
+      html:is(.ls-booting, .is-restoring-latihan)[data-ls-boot-sort="berurutan"] #studyView #studyHeader #btnShuffle { background: transparent !important; color: #94a3b8 !important; font-weight: 500 !important; box-shadow: none !important; }
     }
   </style>
 </head>
@@ -3000,7 +3024,6 @@
           lastSearchQuery: lastSearchQuery,
           isAnswerMode: isAnswerMode,
           userZoom: userZoom,
-          ...(typeof window.mobSubSnapshot === 'function' ? window.mobSubSnapshot() : {}), // HP saja: mode aktif, urutan & daftar soal
           notesModalOpen: notesOpen,
           notesCourseId: notesOpen ? notesTargetCourseId : null,
           // Metadata ringan untuk Instant Shell saat refresh
@@ -3012,7 +3035,8 @@
           // Snapshot status visual header (Instant Shell pra-hidrasi)
           hdShuffled: activeCourse ? !!(isSavedFilterOn ? isTriggerShuffled : isShuffled) : false,
           triggerCount: activeCourse ? Object.keys(getTriggerMap(activeCourse)).length : 0,
-          noteCount: activeCourse ? getCourseNote(activeCourse).split(/\r?\n/).filter(s => s.trim()).length : 0
+          noteCount: activeCourse ? getCourseNote(activeCourse).split(/\r?\n/).filter(s => s.trim()).length : 0,
+          ...(typeof window.mobSubSnapshot === 'function' ? window.mobSubSnapshot() : {}) // HP saja: mode aktif, urutan & daftar soal
         };
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(payload));
       } catch (e) {}
@@ -9435,7 +9459,7 @@ function syncStudyMenuActiveState() {
   var hd = document.getElementById('studyHeader'); if (!hd) return;
   var open = function (id) { var e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
   if (window.__lockStudyHeader) return; // header dikunci saat pemulihan sesi: pertahankan kelas pra-paint dari <head>
-  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (window.innerWidth <= 640 && typeof multiCmpPages !== 'undefined' && multiCmpPages && !(typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn)) ? 'jump' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : (typeof masteryFilter !== 'undefined' && masteryFilter) ? 'mastery' : 'study';
+  var a = open('notesModal') ? 'notes' : open('searchModal') ? 'search' : open('jumpModal') ? 'jump' : (window.innerWidth <= 640 && typeof multiCmpPages !== 'undefined' && multiCmpPages && !(typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn)) ? 'jump' : (window.innerWidth <= 640 && typeof isSearchFilterOn !== 'undefined' && isSearchFilterOn && !isSearchInTrigger && !isSavedFilterOn) ? 'search' : (typeof isSavedFilterOn !== 'undefined' && isSavedFilterOn) ? 'trigger' : (typeof masteryFilter !== 'undefined' && masteryFilter) ? 'mastery' : 'study';
   if (hd.getAttribute('data-mact') !== a) hd.setAttribute('data-mact', a);
   var root = document.documentElement, wantT = a === 'trigger', wantL = a === 'study';
   if (root.classList.contains('ls-tab-trigger') !== wantT) root.classList.toggle('ls-tab-trigger', wantT);
@@ -9515,7 +9539,6 @@ function mobileStudyMenuHome() {
   }
   function reorder(kind) {
     const a = active();
-    const cur = activeDeck[currentDeckIdx];
     const key = keyOf(a);
     st = { key: key, mode: 'default', list: [] };
     origRebuild(); // daftar dasar tanpa urutan khusus
@@ -9530,8 +9553,9 @@ function mobileStudyMenuHome() {
       st.mode = 'rand'; st.list = arr;
     }
     window.rebuildActiveDeck();
-    const pos = activeDeck.indexOf(cur);
-    currentDeckIdx = pos >= 0 ? pos : 0;
+    currentDeckIdx = 0; // selalu mulai dari urutan ke-1 (progres 0%)
+    isAnswerMode = false;
+    hasCountedCompletionThisPass = false;
     saveActiveSession();
     updateStudyUI();
     renderCurrentPage();
@@ -9553,6 +9577,7 @@ function mobileStudyMenuHome() {
     if (!isMobileViewport() || !activeCourse) return {};
     const a = active();
     const m = window.mobSubMode();
+    try { const r = document.documentElement; r.setAttribute('data-ls-boot-mode', a || 'all'); r.setAttribute('data-ls-boot-sort', a ? (m === 'rand' ? 'acak' : 'berurutan') : (isShuffled ? 'acak' : 'berurutan')); } catch (e) {}
     return {
       activeMode: a || 'all',
       searchedNumbers: a === 'cari-nomor' ? multiCmpPages.slice() : [],
@@ -9560,6 +9585,8 @@ function mobileStudyMenuHome() {
       sortOrder: a ? (m === 'rand' ? 'acak' : 'berurutan') : (isShuffled ? 'acak' : 'berurutan'),
       currentList: activeDeck.slice(),
       lastQuestionNumber: activeDeck.length ? (activeDeck[currentDeckIdx] || null) : null,
+      currentIndex: currentDeckIdx,
+      hdShuffled: a ? m === 'rand' : !!isShuffled,
       multiPrevIdx: multiCmpPrevIdx
     };
   };
