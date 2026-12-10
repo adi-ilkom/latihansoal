@@ -9569,6 +9569,49 @@ function mobileStudyMenuHome() {
       return prev.apply(this, arguments);
     };
   });
+  // Efek suara Soft Pop & Swish (Web Audio, tanpa file). Hanya HP (<=640px); gagal diam-diam bila audio diblokir.
+  function playModernRefreshSound() {
+    try {
+      if (window.innerWidth > 640) return;
+      if (document.documentElement.classList.contains('ls-booting')) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = window._lsAudioCtx = window._lsAudioCtx || new AC();
+      if (ctx.state === 'suspended') { ctx.resume(); }
+      const t0 = ctx.currentTime, master = ctx.createGain();
+      master.gain.value = 0.28; // ~28%
+      master.connect(ctx.destination);
+      // Lapisan 1: swish naik halus 320 -> 680 Hz (0-110 ms)
+      const o1 = ctx.createOscillator(), g1 = ctx.createGain();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(320, t0);
+      o1.frequency.exponentialRampToValueAtTime(680, t0 + 0.11);
+      g1.gain.setValueAtTime(0.001, t0);
+      g1.gain.exponentialRampToValueAtTime(0.16, t0 + 0.035);
+      g1.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+      o1.connect(g1); g1.connect(master);
+      o1.start(t0); o1.stop(t0 + 0.12);
+      // Lapisan 2: denting 880 -> 1046.5 Hz (65-150 ms)
+      const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(880, t0 + 0.065);
+      o2.frequency.exponentialRampToValueAtTime(1046.5, t0 + 0.15);
+      g2.gain.setValueAtTime(0.001, t0 + 0.065);
+      g2.gain.exponentialRampToValueAtTime(0.22, t0 + 0.08);
+      g2.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
+      o2.connect(g2); g2.connect(master);
+      o2.start(t0 + 0.065); o2.stop(t0 + 0.16);
+    } catch (e) {}
+  }
+  window.playModernRefreshSound = playModernRefreshSound;
+  ['setSequentialOrder', 'activateShuffleOrder'].forEach(function (name) {
+    const prev = window[name];
+    if (typeof prev !== 'function') return;
+    window[name] = function () {
+      if (window.innerWidth <= 640) playModernRefreshSound();
+      return prev.apply(this, arguments);
+    };
+  });
   window.mobSubMode = function () {
     const a = active();
     return (a && st && st.key === keyOf(a) && st.mode !== 'default') ? st.mode : null;
