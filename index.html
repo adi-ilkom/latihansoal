@@ -1380,6 +1380,14 @@
       .card-ms .cms-r { background: rgba(220, 38, 38, 0.10); } .card-ms .cms-r .cms-l, .card-ms .cms-r .cms-n { color: #dc2626; }
       .card-ms .cms-n0 { background: rgba(250, 204, 21, 0.18); } .card-ms .cms-n0 .cms-l, .card-ms .cms-n0 .cms-n { color: #a16207; }
       .card-ms .cms-h { background: rgba(22, 163, 74, 0.10); } .card-ms .cms-h .cms-l, .card-ms .cms-h .cms-n { color: #15803d; }
+      /* Dua kotak bawah Latihan Soal (HP): Catatan putih lembut + bingkai indigo; kotak status hanya bingkai & sekat indigo (border-box: tinggi tetap) */
+      #studyView #qnWrap #qnInput { box-sizing: border-box !important; background-color: #eef2f6 !important; color: #0f172a !important; caret-color: #0f172a !important; border: 1.5px solid #6366f1 !important; border-radius: 10px !important; }
+      #studyView #qnWrap #qnInput::placeholder { color: #64748b !important; opacity: 1 !important; }
+      #studyView #qnWrap #qnInput:focus { background-color: #f8fafc !important; border-color: #4f46e5 !important; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important; outline: none !important; }
+      #studyView #msBottomBar #msBotCap { box-sizing: border-box !important; border: 1.5px solid #6366f1 !important; border-radius: 10px !important; overflow: hidden !important; }
+      #studyView #msBottomBar #msBotCap .ms-sep { background: rgba(99, 102, 241, 0.45) !important; }
+      /* Panah ← / → pada tombol Sebelumnya & Berikutnya (HP): lebih besar & tebal; kotak span dikunci 20px agar tinggi tombol tidak berubah */
+      #btnPrevCard > span:first-child, #btnNextCard > span:last-child { display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 23px !important; font-weight: 800 !important; line-height: 1 !important; height: 20px !important; max-height: 20px !important; overflow: visible !important; -webkit-text-stroke: 0.6px currentColor; }
     }
   </style>
 </head>
