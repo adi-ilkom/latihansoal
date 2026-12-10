@@ -1388,6 +1388,9 @@
       #studyView #msBottomBar #msBotCap .ms-sep { background: rgba(99, 102, 241, 0.45) !important; }
       /* Panah ← / → pada tombol Sebelumnya & Berikutnya (HP): lebih besar & tebal; kotak span dikunci 20px agar tinggi tombol tidak berubah */
       #btnPrevCard > span:first-child, #btnNextCard > span:last-child { display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 23px !important; font-weight: 800 !important; line-height: 1 !important; height: 20px !important; max-height: 20px !important; overflow: visible !important; -webkit-text-stroke: 0.6px currentColor; }
+      /* Panah kiri = cermin persis dari glyph panah kanan (font, ukuran, ketebalan, stroke sama): glyph ← asli disembunyikan, ::before memakai → lalu dibalik horizontal */
+      #btnPrevCard > span:first-child { font-size: 0 !important; -webkit-text-stroke: 0 !important; }
+      #btnPrevCard > span:first-child::before { content: "\2192"; display: inline-flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 800; line-height: 1; -webkit-text-stroke: 0.6px currentColor; transform: scaleX(-1); }
     }
   </style>
 </head>
