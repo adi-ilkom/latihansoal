@@ -1215,6 +1215,45 @@
       } catch (e) {}
     })();
   </script>
+  <style id="ds-desktop-stage1">
+    /* ===== TAHAP 1 desktop/laptop (>=641px): kotak Hafal|Netral|Ragu atas & bawah, Layar Penuh, Catatan Ringkas. Default tersembunyi. ===== */
+    .ds-only { display: none; }
+    @media (min-width: 641px) {
+      #studyView #studyHeader #studyTopRow > #btnFilterSaved, #studyView #btnTriggerSave, #studyView #triggerDisplayWrap { display: none !important; }
+      .ds-cap { display: inline-flex; align-items: stretch; box-sizing: border-box; background: #020617; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+      .ds-cap .ds-sep { width: 1px; flex: 0 0 auto; background: #334155; align-self: stretch; }
+      .ds-cap .ds-btn { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0; padding: 0 9px; border: 0; border-radius: 0; background: transparent; color: #94a3b8; font-size: 10.5px; line-height: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; text-align: center; }
+      .ds-cap .ds-btn:hover { background: #1e293b; }
+      .ds-cap .ds-n { font-size: 11.5px; line-height: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .ds-cap .ds-btn.on, .ds-cap .ds-btn.on:hover { background: #facc15; color: #0f172a; font-weight: 800; }
+      #studyView #studyHeader #dsTopCap { display: inline-flex; order: 7; flex: 0 0 auto; height: 36px; }
+      #studyView #studyHeader #dsTopCap .ds-btn { min-width: 46px; }
+      #studyView #studyHeader:is([data-mact="notes"],[data-mact="search"],[data-mact="jump"]) #dsTopCap .ds-btn.on { background: transparent; color: #94a3b8; font-weight: 500; }
+      #btnDeskFs.ds-only { display: inline-flex; order: 2; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 28px; padding: 0 14px; border-radius: 9999px; font-size: 12px; line-height: 1; font-weight: 700; white-space: nowrap; flex: 0 0 auto; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; cursor: pointer; }
+      #btnDeskFs.ds-only:hover { background: #c7d2fe; }
+      #dsBottomBar.ds-only { display: flex; align-items: stretch; gap: 8px; flex: 0 0 auto; box-sizing: border-box; width: max(var(--ds-w, 56rem), 440px); max-width: 100%; margin: 6px auto 0 auto; height: 52px; }
+      #dsBottomBar #dsBotCap { flex: 0 0 auto; height: 52px; }
+      #dsBottomBar #dsBotCap .ds-btn { min-width: 70px; padding: 0 12px; color: #94a3b8; font-size: 11.5px; }
+      #dsBottomBar #dsBotCap .ds-n { font-size: 13px; line-height: 15px; }
+      #dsQnInput { flex: 1 1 0; min-width: 0; height: 52px; box-sizing: border-box; resize: none; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 13px; line-height: 1.3; outline: none; font-family: inherit; }
+      #dsQnInput:focus { border-color: #facc15; }
+      #dsQnInput::placeholder { color: #94a3b8; }
+      /* Anti kedip saat refresh: sorotan kuning dari penanda boot di <html> (sebelum JS utama) */
+      html.ls-booting .ds-btn, html.is-restoring-latihan .ds-btn { transition: none !important; }
+      html.ls-booting[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"], html.is-restoring-latihan[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"],
+      html.ls-booting[data-boot-filter="netral"] #dsTopCap [data-ms-top="netral"], html.is-restoring-latihan[data-boot-filter="netral"] #dsTopCap [data-ms-top="netral"],
+      html.ls-booting[data-boot-filter="ragu"] #dsTopCap [data-ms-top="ragu"], html.is-restoring-latihan[data-boot-filter="ragu"] #dsTopCap [data-ms-top="ragu"],
+      html.ls-booting[data-boot-status="hafal"] #dsBotCap [data-ms-cur="hafal"], html.is-restoring-latihan[data-boot-status="hafal"] #dsBotCap [data-ms-cur="hafal"],
+      html.ls-booting[data-boot-status="netral"] #dsBotCap [data-ms-cur="netral"], html.is-restoring-latihan[data-boot-status="netral"] #dsBotCap [data-ms-cur="netral"],
+      html.ls-booting[data-boot-status="ragu"] #dsBotCap [data-ms-cur="ragu"], html.is-restoring-latihan[data-boot-status="ragu"] #dsBotCap [data-ms-cur="ragu"] { background: #facc15 !important; color: #0f172a !important; font-weight: 800 !important; }
+      /* Latihan Soal padam saat boot di filter Hafal/Netral/Ragu */
+      html.ls-booting:not([data-boot-filter="all"])[data-boot-filter] #studyView #studyHeader #btnTopStudy { background: rgba(2, 44, 34, 0.9) !important; border-color: rgba(16, 185, 129, 0.6) !important; color: #a7f3d0 !important; font-weight: 600 !important; box-shadow: none !important; }
+    }
+    /* HP (Android & iPhone): seluruh elemen baru khusus desktop disembunyikan total */
+    @media (max-width: 640px) {
+      #dsTopCap, #dsBottomBar, #dsBotCap, #dsQnInput, #btnDeskFs, .ds-only { display: none !important; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- ==================== LOGIN TERTUTUP (INVITE-ONLY) ==================== -->
@@ -1381,6 +1420,13 @@
           <button id="btnFilterSaved" onclick="toggleSavedFilter()" class="shrink-0 whitespace-nowrap justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border transition inline-flex items-center gap-1 font-semibold bg-amber-950/90 border-amber-500/60 text-amber-200 hover:bg-amber-900" title="Lihat soal trigger tersimpan">
             <span>★ Trigger<span class="trigger-count-desktop"> (<span id="savedFilterCount">0</span>)</span></span>
           </button>
+          <div id="dsTopCap" class="ds-cap ds-only" role="group" aria-label="Filter Hafal / Netral / Ragu (desktop)">
+            <button type="button" class="ds-btn" data-ms-top="hafal" onmousedown="event.preventDefault()" onclick="msToggleFilter('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
+            <span class="ds-sep"></span>
+            <button type="button" class="ds-btn" data-ms-top="netral" onmousedown="event.preventDefault()" onclick="msToggleFilter('netral')"><span class="ds-l">Netral</span><span class="ds-n" data-ms-n="netral">0</span></button>
+            <span class="ds-sep"></span>
+            <button type="button" class="ds-btn" data-ms-top="ragu" onmousedown="event.preventDefault()" onclick="msToggleFilter('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
+          </div>
           <button id="btnTopNotesM" type="button" onclick="openNotesModal(activeCourse?.id)" class="mob-only shrink-0 whitespace-nowrap justify-center px-2 py-1.5 rounded-lg text-[11px] border transition items-center gap-1 font-semibold bg-blue-950/90 border-blue-500/60 text-blue-200" title="Catatan Mata Kuliah (N)">
             <span>📝 Catatan</span>
           </button>
@@ -1545,6 +1591,10 @@
         <span>⛶ Layar Penuh</span>
       </button>
 
+      <button id="btnDeskFs" type="button" onclick="dsToggleFullscreen()" class="ds-only" title="Layar Penuh (browser)">
+        <span id="btnDeskFsLabel">⛶ Layar Penuh</span>
+      </button>
+
       <div class="flex items-center gap-1.5 ml-auto md:ml-0 md:shrink-0 md:order-3">
         <!-- Bar Kontekstual Highlight (Hanya muncul saat ada draf stabilo yang belum disimpan) -->
         <div id="highlightDraftBar" class="hidden flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-xl p-1 shadow-sm">
@@ -1631,6 +1681,16 @@
       </div>
       <div id="qnWrap">
         <textarea id="qnInput" rows="3" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
+      </div>
+      <div id="dsBottomBar" class="ds-only">
+        <div id="dsBotCap" class="ds-cap" role="group" aria-label="Status soal ini (desktop)">
+          <button type="button" class="ds-btn" data-ms-cur="hafal" onmousedown="event.preventDefault()" onclick="msSetStatus('hafal')"><span class="ds-l">Hafal</span><span class="ds-n" data-ms-n="hafal">0</span></button>
+          <span class="ds-sep"></span>
+          <button type="button" class="ds-btn" data-ms-cur="netral" onmousedown="event.preventDefault()" onclick="msSetStatus('netral')"><span class="ds-l">Netral</span><span class="ds-n" data-ms-n="netral">0</span></button>
+          <span class="ds-sep"></span>
+          <button type="button" class="ds-btn" data-ms-cur="ragu" onmousedown="event.preventDefault()" onclick="msSetStatus('ragu')"><span class="ds-l">Ragu</span><span class="ds-n" data-ms-n="ragu">0</span></button>
+        </div>
+        <textarea id="dsQnInput" rows="2" maxlength="2000" placeholder="Catatan ringkas untuk soal ini..." autocomplete="off" oninput="msNoteInput(this)" onchange="msNoteInput(this)" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
       </div>
       <script>(function () { try { var s = JSON.parse(localStorage.getItem('latihansoal_active_session') || 'null'); if (!s || !s.courseId) return; var m = JSON.parse(localStorage.getItem('latihansoal_mastery_' + s.courseId) || '{}') || {}; var h = 0, r = 0; for (var k in m) { if (m[k] === 'h') h++; else if (m[k] === 'r') r++; } document.querySelectorAll('[data-ms-n="hafal"]').forEach(function (e) { e.textContent = h; }); document.querySelectorAll('[data-ms-n="ragu"]').forEach(function (e) { e.textContent = r; }); } catch (e) {} })();</script>
     </main>
@@ -5835,7 +5895,7 @@
             const ccs = getComputedStyle(cc);
             let used = (parseFloat(mcs.paddingTop) || 0) + (parseFloat(mcs.paddingBottom) || 0)
               + (parseFloat(ccs.paddingTop) || 0) + (parseFloat(ccs.paddingBottom) || 0) + 2;
-            ['tapHintText', 'multiCmpBanner', 'msBottomBar', 'qnWrap'].forEach(function (id) {
+            ['tapHintText', 'multiCmpBanner', 'msBottomBar', 'qnWrap', 'dsBottomBar'].forEach(function (id) {
               const e = document.getElementById(id);
               if (e && e.offsetParent !== null) { const s = getComputedStyle(e); used += e.offsetHeight + (parseFloat(s.marginTop) || 0) + (parseFloat(s.marginBottom) || 0); }
             });
@@ -7100,14 +7160,33 @@
       document.querySelectorAll('[data-ms-top]').forEach(el => el.classList.toggle('on', masteryFilter === el.getAttribute('data-ms-top')));
       document.querySelectorAll('[data-ms-cur]').forEach(el => el.classList.toggle('on', (cur || 'n') === ({ hafal: 'h', ragu: 'r', netral: 'n' })[el.getAttribute('data-ms-cur')]));
       const qn = document.getElementById('qnInput');
-      if (qn) {
+      const dsQn = document.getElementById('dsQnInput');
+      if (qn || dsQn) {
         const key = activeCourse.id + ':' + page;
         if (qnShownKey !== key) {
           qnShownKey = key; qnShownPage = page;
-          qn.value = m.notes[page] || '';
+          if (qn) qn.value = m.notes[page] || '';
+          if (dsQn) dsQn.value = m.notes[page] || '';
         }
       }
     }
+
+    // Desktop: Layar Penuh (browser) & lebar bilah bawah mengikuti lebar kartu PDF
+    function dsToggleFullscreen() {
+      const d = document, el = d.documentElement;
+      if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      const f = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (f) { try { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    }
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+      const l = document.getElementById('btnDeskFsLabel');
+      if (l) l.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '⛶ Keluar Layar Penuh' : '⛶ Layar Penuh';
+    }));
+    (function () {
+      const frame = document.getElementById('pdfFrame'), bar = document.getElementById('dsBottomBar');
+      if (!frame || !bar || typeof ResizeObserver === 'undefined') return;
+      new ResizeObserver(() => { const w = frame.offsetWidth; if (w > 0) bar.style.setProperty('--ds-w', w + 'px'); }).observe(frame);
+    })();
 
     function msSetStatus(kind) {
       if (!activeCourse || ed.on) return;
