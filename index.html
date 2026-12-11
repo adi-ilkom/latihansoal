@@ -1304,6 +1304,10 @@
       #studyView #studyHeader #studyTitleWrap { position: static !important; transform: none !important; flex: 1 1 0% !important; width: 0 !important; min-width: 0 !important; max-width: 100% !important; padding: 0 8px !important; text-align: center; }
       #studyView #studyHeader #studyCourseTitle, #studyView #studyHeader #studyTitleWrap > div { max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
       #studyView #studyHeader #studyBottomRow > div.hd-sec { margin-left: 0; }
+      /* Simetri header (desktop saja): judul + indikator dikunci di titik tengah geometris header (50%); grup kiri rata kiri, grup kanan rata kanan */
+      #studyView #studyHeader > div:first-child { position: relative; justify-content: flex-start !important; }
+      #studyView #studyHeader #studyTitleWrap { position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; flex: 0 0 auto !important; width: max(120px, calc(100% - 2 * var(--hd-side, 580px))) !important; max-width: none !important; margin: 0 !important; align-items: center !important; justify-content: center !important; text-align: center !important; z-index: 0; }
+      #studyView #studyHeader #dsTopCap { margin-left: auto !important; }
       /* Anti kedip saat refresh: sorotan kuning dari penanda boot di <html> (sebelum JS utama) */
       html.ls-booting .ds-btn, html.is-restoring-latihan .ds-btn { transition: none !important; }
       html.ls-booting[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"], html.is-restoring-latihan[data-boot-filter="hafal"] #dsTopCap [data-ms-top="hafal"],
