@@ -1294,6 +1294,8 @@
       /* Mode normal: Catatan (kiri) & status (kanan) di luar kartu, tepat di atas Sebelumnya/Berikutnya; kartu memanjang ke bawah */
       html:not(.ls-desktop-fullscreen) #studyView > main { padding-bottom: calc(var(--ds-nav-h, 56px) + 30px) !important; }
       html:not(.ls-desktop-fullscreen) #studyView > main #tapHintText { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--ds-nav-h, 56px) + 6px); margin: 0; width: max-content; max-width: 40vw; line-height: 16px; z-index: 29; pointer-events: none; }
+      /* Teks petunjuk: tepat di tengah antara tepi bawah kartu PDF (nav-h + 36px) dan garis atas bilah navigasi (nav-h): tinggi 16px => bawah 10px, atas 10px */
+      html:not(.ls-desktop-fullscreen) #studyView > main #tapHintText { bottom: calc(var(--ds-nav-h, 56px) + 10px); }
       /* Baris kontrol atas selebar kartu: MODE SOAL kiri, Layar Penuh tengah, Zoom kanan */
       html:not(.ls-desktop-fullscreen) #studyView > div.contents { display: grid !important; grid-template-columns: 1fr auto 1fr !important; grid-template-rows: auto !important; column-gap: 0 !important; row-gap: 0 !important; gap: 0 !important; justify-content: stretch !important; align-items: center !important; box-sizing: border-box !important; width: max(360px, min(880px, calc(100vw - 490px))) !important; min-width: 0 !important; max-width: 100% !important; margin: 0 auto !important; padding: 10px 0 !important; }
       /* Pil MODE SOAL / MODE JAWABAN: selebar teks + ikon saja, menempel di tepi kiri kartu */
