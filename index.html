@@ -22,6 +22,8 @@
     #studyTitleWrap > div { font-size: 11px; line-height: 1.25; font-weight: 500; margin: 0.125rem 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     #studyCourseTitle { text-overflow: ellipsis !important; line-height: 1.25 !important; letter-spacing: normal !important; font-weight: 700 !important; }
     @media (min-width: 640px) { #studyTitleWrap > div { font-size: 0.75rem; } }
+    /* Ikon rumah header Latihan Soal: tampil ~19px (dari 14px) via transform agar wadah tombol & tata letak tidak bergeser */
+    #studyView #studyHeader .hd-home-ico { display: inline-block; font-size: inherit; line-height: 1; transform: scale(1.357); transform-origin: center; pointer-events: none; }
     /* Indikator nomor soal (semua perangkat): kuning sama dengan tombol Latihan Soal aktif */
     #studyView #studyHeader #studyTitleWrap > div, #studyView #studyHeader #studyTitleWrap > div > span { color: #facc15 !important; }
     @media (max-width: 640px) { #studyTitleWrap, #studyCourseTitle { max-width: calc(100vw - 170px) !important; min-width: 0 !important; overflow: hidden !important; } #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
@@ -1588,7 +1590,7 @@
               </svg>
             </button>
             <button onclick="goHomeToDashboard()" style="flex: 0 0 auto; white-space: nowrap;" class="hd-sec p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition text-sm leading-none" title="Menu Utama (Daftar Mata Kuliah)">
-              🏠
+              <span class="hd-home-ico">🏠</span>
             </button>
             <div id="studyTitleWrap" class="min-w-0 flex-1 pl-1 flex flex-col justify-center" style="flex: 1 1 0%; width: 0; min-width: 0; max-width: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: center;"><h2 id="studyCourseTitle" class="truncate font-bold text-sm sm:text-base text-white leading-tight" style="display: block; width: 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></h2><script>(function () { var t = window.__initialStudyTitle; if (t) document.getElementById('studyCourseTitle').textContent = t; })();</script><div class="text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate" style="display: block; width: 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span id="studyCounterLabel"></span> <span id="studyCounterText"></span><span id="studyOrigPageCard"> • Hal <span id="studyOrigPageBadge">1</span></span></div><script>(function () { var t = window.__initialStudySubtitle; if (!t || !document.documentElement.classList.contains('is-restoring-latihan')) return; var m = /^(.*) (\d+\/\d+)(?: • Hal (\S+))?$/.exec(t); if (!m) return; document.getElementById('studyCounterLabel').textContent = m[1]; document.getElementById('studyCounterText').textContent = m[2]; if (m[3]) document.getElementById('studyOrigPageBadge').textContent = m[3]; })();</script></div>
           </div>
