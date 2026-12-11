@@ -22,6 +22,8 @@
     #studyTitleWrap > div { font-size: 11px; line-height: 1.25; font-weight: 500; margin: 0.125rem 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     #studyCourseTitle { text-overflow: ellipsis !important; line-height: 1.25 !important; letter-spacing: normal !important; font-weight: 700 !important; }
     @media (min-width: 640px) { #studyTitleWrap > div { font-size: 0.75rem; } }
+    /* Indikator nomor soal (semua perangkat): kuning sama dengan tombol Latihan Soal aktif */
+    #studyView #studyHeader #studyTitleWrap > div, #studyView #studyHeader #studyTitleWrap > div > span { color: #facc15 !important; }
     @media (max-width: 640px) { #studyTitleWrap, #studyCourseTitle { max-width: calc(100vw - 170px) !important; min-width: 0 !important; overflow: hidden !important; } #studyCourseTitle { height: 18px !important; max-height: 18px !important; line-height: 18px !important; } }
     /* ===== Status Penguasaan Hafal | Ragu + Catatan Ringkas: elemen khusus HP (default tersembunyi; desktop selalu display:none) ===== */
     .ms-cap, #msBottomBar, #qnWrap { display: none; }
@@ -765,7 +767,7 @@
       #studyView #studyHeader #studyCourseTitle { width: 100% !important; max-width: 100% !important; font-size: 13px !important; font-weight: 700 !important; line-height: 16px !important; height: 16px !important; max-height: 16px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
       #studyView #studyHeader #studyTitleWrap > div { display: block; width: 100% !important; max-width: 100% !important; height: 14px !important; padding: 0; border-radius: 0; background: none; font-size: 10.5px !important; line-height: 14px !important; margin: 2px 0 0 0 !important; opacity: 0.9; white-space: nowrap; overflow: hidden !important; text-overflow: ellipsis !important; }
       /* Indikator nomor soal di bawah judul (desktop saja): lebih besar, kuning lembut, sedikit renggang; tinggi header tetap */
-      #studyView #studyHeader #studyTitleWrap > div { font-family: inherit !important; font-size: 13.5px !important; font-weight: 500 !important; color: #fef08a !important; letter-spacing: 0.01em !important; line-height: 1.3 !important; height: 19px !important; max-height: 19px !important; margin: 2px 0 0 0 !important; opacity: 1 !important; }
+      #studyView #studyHeader #studyTitleWrap > div { font-family: inherit !important; font-size: 13.5px !important; font-weight: 500 !important; color: #facc15 !important; letter-spacing: 0.01em !important; line-height: 1.3 !important; height: 19px !important; max-height: 19px !important; margin: 2px 0 0 0 !important; opacity: 1 !important; }
       #studyView #studyHeader #studyTitleWrap > div > span { font-family: inherit !important; color: inherit !important; font-size: inherit !important; font-weight: inherit !important; letter-spacing: inherit !important; }
       /* Kanan: Berurutan|Acak, Catatan, Alat Edit, File */
       #studyView #studyHeader #studyBottomRow > div.hd-sec { order: 20; height: 28px; box-sizing: border-box; align-items: center; flex: 0 0 auto; }
