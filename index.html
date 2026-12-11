@@ -9794,5 +9794,999 @@ function mobileStudyMenuHome() {
   };
 })();
 </script>
+<!-- ==================== MODE PILIHAN GANDA (CBT) — modul terisolasi (#cbtView, .cbt-*) ==================== -->
+<style id="cbt-styles">
+  html.cbt-open, html.cbt-open body { overflow: hidden !important; }
+  html.cbt-open #dashboardView { display: none !important; }
+  html:not(.ls-auth-cached) #cbtView { visibility: hidden !important; }
+  .cbt-hidden { display: none !important; }
+  #cbtView, #cbtView *, .cbt-ov, .cbt-ov *, .cbt-up, .cbt-up *, .cbt-tabs, .cbt-tabs * { box-sizing: border-box; }
+  #cbtView { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: #e2e8f0; color: #0f172a; overscroll-behavior: none; font-family: inherit; }
+  #cbtView button, .cbt-ov button, .cbt-up button, .cbt-tabs button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+
+  /* Header */
+  .cbt-head { flex: 0 0 auto; background: #0f172a; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .cbt-home { flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 12px; background: #1e293b; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; cursor: pointer; }
+  .cbt-home:hover { background: #334155; }
+  .cbt-titlewrap { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .cbt-title { font-size: 14px; font-weight: 700; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cbt-sub { margin-top: 1px; font-size: 12.5px; font-weight: 600; line-height: 16px; color: #facc15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .cbt-ctrls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cbt-hact { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .cbt-seg { display: inline-flex; align-items: center; background: #020617; border: 1px solid #334155; border-radius: 9999px; padding: 2px; }
+  .cbt-seg button { border: 0; background: transparent; color: #94a3b8; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 6px 10px; border-radius: 9999px; cursor: pointer; white-space: nowrap; }
+  .cbt-seg button:hover { color: #e2e8f0; }
+  .cbt-seg button.on { background: #facc15; color: #0f172a; font-weight: 800; box-shadow: 0 0 10px rgba(250,204,21,.45); }
+  .cbt-hbtn { border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 7px 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .cbt-hbtn:hover { background: #334155; }
+  .cbt-progress { flex: 0 0 auto; height: 4px; background: #1e293b; }
+  .cbt-progress > div { height: 100%; width: 0; background: #6366f1; transition: width .25s; }
+
+  /* Baris kontrol: mode | Layar Penuh | zoom */
+  .cbt-tool { flex: 0 0 auto; width: 100%; max-width: 980px; margin: 0 auto; padding: 8px 10px 6px; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; }
+  .cbt-modebadge { justify-self: start; display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 9999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cbt-modebadge.sim { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .cbt-modebadge.rev { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .cbt-fsbtn { justify-self: center; height: 28px; padding: 0 12px; border-radius: 9999px; border: 1px solid #c7d2fe; background: #e0e7ff; color: #4338ca; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .cbt-fsbtn:hover { background: #c7d2fe; }
+  .cbt-zoom { justify-self: end; display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 2px; border-radius: 8px; background: #fff; border: 1px solid #cbd5e1; }
+  .cbt-zoom button { height: 22px; min-width: 24px; padding: 0 6px; border: 0; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .cbt-zoom button:hover { background: #e2e8f0; }
+  .cbt-zoom span { min-width: 38px; text-align: center; font-size: 11.5px; font-weight: 700; color: #334155; font-variant-numeric: tabular-nums; }
+
+  /* Area PDF */
+  .cbt-stage { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 980px; margin: 0 auto; padding: 0 10px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; position: relative; }
+  .cbt-paper { margin: 0 auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(15,23,42,.18); }
+  .cbt-paper canvas { display: block; }
+  .cbt-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: #475569; font-size: 13px; font-weight: 600; padding: 16px; }
+  .cbt-spin { width: 30px; height: 30px; border-radius: 9999px; border: 3px solid #cbd5e1; border-top-color: #6366f1; animation: cbtspin .8s linear infinite; }
+  @keyframes cbtspin { to { transform: rotate(360deg); } }
+
+  /* Bawah: umpan balik, pilihan jawaban, navigasi */
+  .cbt-bottom { flex: 0 0 auto; width: 100%; max-width: 980px; margin: 0 auto; padding: 6px 10px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+  .cbt-fb { min-height: 18px; text-align: center; font-size: 12.5px; font-weight: 700; line-height: 18px; color: #475569; }
+  .cbt-fb.ok { color: #15803d; } .cbt-fb.bad { color: #b91c1c; } .cbt-fb.warn { color: #a16207; }
+  .cbt-opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; }
+  .cbt-opt { height: 54px; border-radius: 14px; border: 2px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 21px; font-weight: 800; cursor: pointer; touch-action: manipulation; transition: transform .08s, background-color .15s, border-color .15s; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+  .cbt-opt:hover:not(:disabled) { border-color: #6366f1; }
+  .cbt-opt:active:not(:disabled) { transform: scale(.96); }
+  .cbt-opt:disabled { cursor: default; }
+  .cbt-opt.sel { background: #4f46e5; border-color: #3730a3; color: #fff; }
+  .cbt-opt.ok { background: #16a34a; border-color: #15803d; color: #fff; }
+  .cbt-opt.bad { background: #dc2626; border-color: #b91c1c; color: #fff; }
+  .cbt-opt.dim { opacity: .55; }
+  .cbt-nav { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 8px; align-items: stretch; }
+  .cbt-nbtn { height: 44px; border-radius: 12px; border: 2px solid #10b981; background: #d1fae5; color: #022c22; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; padding: 0 8px; }
+  .cbt-nbtn:hover:not(:disabled) { background: #a7f3d0; }
+  .cbt-nbtn:disabled { opacity: .45; cursor: default; }
+  .cbt-mid { display: flex; gap: 6px; }
+  .cbt-mbtn { height: 44px; padding: 0 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; border: 2px solid #ca8a04; background: #fef9c3; color: #713f12; }
+  .cbt-mbtn.on { background: #facc15; color: #0f172a; }
+  .cbt-mbtn.fin { border-color: #3730a3; background: #4f46e5; color: #fff; }
+  .cbt-mbtn.fin:hover { background: #4338ca; }
+
+  /* Layar Penuh */
+  #cbtView.cbt-fs .cbt-ctrls, #cbtView.cbt-fs .cbt-hact, #cbtView.cbt-fs .cbt-progress { display: none !important; }
+
+  @media (max-width: 640px) {
+    .cbt-ctrls { order: 5; width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+    .cbt-ic, .cbt-lg { display: none; }
+    .cbt-seg button { padding: 6px 8px; font-size: 11px; }
+    .cbt-hbtn { padding: 7px 8px; font-size: 11px; }
+    .cbt-stage { padding: 0 6px; }
+    .cbt-tool { padding: 6px 6px 4px; }
+    .cbt-bottom { padding-left: 6px; padding-right: 6px; gap: 6px; }
+    .cbt-nbtn { font-size: 12px; }
+    .cbt-mbtn { padding: 0 9px; font-size: 11.5px; }
+  }
+  @media (min-width: 641px) {
+    .cbt-head { flex-wrap: nowrap; padding: 8px 16px; }
+    .cbt-hact { order: 5; }
+    .cbt-title { font-size: 15px; }
+    .cbt-sub { font-size: 13.5px; }
+    .cbt-opt { height: 56px; }
+  }
+
+  /* Overlay (Daftar Nomor, Hasil, Konfirmasi, Edit Kunci) */
+  .cbt-ov { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15,23,42,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .cbt-card { width: 100%; max-width: 540px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; background: #fff; color: #0f172a; border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.35); }
+  .cbt-card-h { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 18px; background: #0f172a; color: #fff; }
+  .cbt-card-h b { font-size: 15px; } .cbt-card-h small { display: block; font-size: 11.5px; color: #94a3b8; font-weight: 500; margin-top: 2px; }
+  .cbt-x { border: 0; background: transparent; color: #cbd5e1; font-size: 16px; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+  .cbt-x:hover { background: #1e293b; }
+  .cbt-card-b { padding: 16px 18px; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .cbt-card-f { flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #e2e8f0; }
+  .cbt-btn { height: 40px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .cbt-btn:hover { background: #f1f5f9; }
+  .cbt-btn.pri { background: #4f46e5; border-color: #3730a3; color: #fff; } .cbt-btn.pri:hover { background: #4338ca; }
+  .cbt-btn.grn { background: #16a34a; border-color: #15803d; color: #fff; } .cbt-btn.grn:hover { background: #15803d; }
+  .cbt-btn.red { background: #dc2626; border-color: #b91c1c; color: #fff; } .cbt-btn.red:hover { background: #b91c1c; }
+  .cbt-btn:disabled { opacity: .45; cursor: default; }
+  .cbt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .cbt-cell { height: 40px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .cbt-cell.ans { background: #4f46e5; border-color: #3730a3; color: #fff; }
+  .cbt-cell.doubt { background: #facc15; border-color: #ca8a04; color: #0f172a; }
+  .cbt-cell.ok { background: #16a34a; border-color: #15803d; color: #fff; }
+  .cbt-cell.bad { background: #dc2626; border-color: #b91c1c; color: #fff; }
+  .cbt-cell.cur { outline: 2px solid #0f172a; outline-offset: 2px; }
+  .cbt-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; font-size: 11.5px; font-weight: 600; color: #475569; }
+  .cbt-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; border: 1.5px solid #cbd5e1; background: #fff; }
+  .cbt-legend i.ans { background: #4f46e5; border-color: #3730a3; } .cbt-legend i.doubt { background: #facc15; border-color: #ca8a04; }
+  .cbt-legend i.ok { background: #16a34a; border-color: #15803d; } .cbt-legend i.bad { background: #dc2626; border-color: #b91c1c; }
+  .cbt-score { text-align: center; padding: 6px 0 14px; }
+  .cbt-score .num { font-size: 56px; font-weight: 900; line-height: 1; color: #4f46e5; font-variant-numeric: tabular-nums; }
+  .cbt-score .lbl { margin-top: 6px; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+  .cbt-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 10px; }
+  .cbt-stat { border-radius: 14px; padding: 10px 6px; text-align: center; border: 1.5px solid; }
+  .cbt-stat b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; } .cbt-stat span { font-size: 11.5px; font-weight: 700; }
+  .cbt-stat.ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  .cbt-stat.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .cbt-stat.emp { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+  .cbt-note { font-size: 12px; color: #64748b; text-align: center; line-height: 1.45; }
+  .cbt-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .cbt-actions .cbt-btn { width: 100%; height: 44px; }
+  .cbt-confirm-msg { font-size: 14px; line-height: 1.5; color: #334155; }
+
+  /* Editor kunci jawaban (dipakai di modal unggah & modal Edit Kunci) */
+  .cbt-ke { display: flex; flex-direction: column; gap: 8px; }
+  .cbt-ke-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cbt-ke-lbl { font-size: 12px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: .04em; }
+  .cbt-ke-seg { display: inline-flex; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 2px; }
+  .cbt-ke-seg button { border: 0; background: transparent; color: #475569; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 9999px; cursor: pointer; white-space: nowrap; }
+  .cbt-ke-seg button.on { background: #4f46e5; color: #fff; }
+  .cbt-ke-ta { width: 100%; min-height: 64px; resize: vertical; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 13px; line-height: 1.4; font-family: inherit; color: #0f172a; background: #fff; outline: none; }
+  .cbt-ke-ta:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.2); }
+  .cbt-ke-prev { font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 10px; background: #f1f5f9; color: #334155; }
+  .cbt-ke-prev.ok { background: #ecfdf5; color: #065f46; } .cbt-ke-prev.warn { background: #fffbeb; color: #92400e; }
+  .cbt-ke-clear { border: 0; background: transparent; color: #dc2626; font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px; }
+  .cbt-ke-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 4px 10px; max-height: 260px; overflow: auto; padding: 8px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #f8fafc; -webkit-overflow-scrolling: touch; }
+  .cbt-ke-r { display: flex; align-items: center; gap: 3px; }
+  .cbt-ke-no { width: 32px; flex: 0 0 auto; text-align: right; padding-right: 4px; font-size: 12px; font-weight: 700; color: #64748b; font-variant-numeric: tabular-nums; }
+  .cbt-ke-r button { width: 26px; height: 26px; flex: 0 0 auto; border-radius: 7px; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; font-size: 12px; font-weight: 800; cursor: pointer; padding: 0; }
+  .cbt-ke-r button.on { background: #16a34a; border-color: #15803d; color: #fff; }
+  .cbt-ke-r.miss .cbt-ke-no { color: #dc2626; }
+  .cbt-ke-empty { grid-column: 1 / -1; font-size: 12px; color: #64748b; padding: 6px 2px; }
+
+  /* Modal unggah: pemilih mode */
+  .cbt-up-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cbt-up-mode button { text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid #e2e8f0; background: #f8fafc; color: #0f172a; cursor: pointer; }
+  .cbt-up-mode button b { display: block; font-size: 13px; } .cbt-up-mode button span { display: block; font-size: 11px; color: #64748b; margin-top: 2px; font-weight: 500; }
+  .cbt-up-mode button.on { border-color: #4f46e5; background: #eef2ff; box-shadow: 0 0 0 2px rgba(99,102,241,.15); }
+
+  /* Rak: tab filter & lencana */
+  .cbt-tabs { display: flex; gap: 6px; margin: 0 0 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cbt-tabs button { flex: 0 0 auto; height: 34px; padding: 0 14px; border-radius: 9999px; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .cbt-tabs button span { margin-left: 4px; font-size: 11px; font-weight: 800; color: #64748b; }
+  .cbt-tabs button.on { background: #0f172a; border-color: #0f172a; color: #fff; }
+  .cbt-tabs button.on span { color: #facc15; }
+  .cbt-shelf-empty { padding: 28px 16px; text-align: center; font-size: 13px; color: #64748b; background: #fff; border: 1px dashed #cbd5e1; border-radius: 18px; }
+  .cbt-bdg { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+  .cbt-bdg.fc { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+  .cbt-bdg.cbt { background: #f97316; color: #fff; border: 1px solid #ea580c; }
+  .cbt-chip { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #334155; white-space: nowrap; }
+  .cbt-chip.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .cbt-scorebox { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .cbt-scorebox > div { border-radius: 12px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+  .cbt-scorebox small { display: block; font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+  .cbt-scorebox b { font-size: 20px; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .cbt-scorebox b.best { color: #16a34a; }
+  .cbt-scorebox em { font-style: normal; font-size: 11px; color: #64748b; font-weight: 600; margin-left: 4px; }
+  .cbt-cardbtns { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  .cbt-cardbtns button { height: 42px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0 14px; }
+  .cbt-cardbtns .edit { background: #fff; border: 1.5px solid #cbd5e1; color: #334155; }
+  .cbt-cardbtns .edit:hover { background: #f1f5f9; }
+  .cbt-cardbtns .go { background: #f97316; border: 1.5px solid #ea580c; color: #fff; }
+  .cbt-cardbtns .go:hover { background: #ea580c; }
+  .cbt-run { font-size: 11.5px; font-weight: 600; color: #4338ca; margin: -4px 0 10px; }
+</style>
+
+<div id="cbtView" class="cbt-hidden" aria-hidden="true">
+  <header class="cbt-head">
+    <button type="button" class="cbt-home" id="cbtHome" title="Kembali ke Menu Utama" aria-label="Kembali ke Menu Utama">🏠</button>
+    <div class="cbt-titlewrap">
+      <div class="cbt-title" id="cbtTitle">Pilihan Ganda</div>
+      <div class="cbt-sub" id="cbtSub">Memuat...</div>
+    </div>
+    <div class="cbt-ctrls">
+      <div class="cbt-seg" role="group" aria-label="Urutan soal">
+        <button type="button" data-cbt-order="seq"><span class="cbt-ic">🔁 </span>Berurutan</button>
+        <button type="button" data-cbt-order="rand"><span class="cbt-ic">🔀 </span>Acak</button>
+      </div>
+      <div class="cbt-seg" role="group" aria-label="Mode ujian">
+        <button type="button" data-cbt-mode="check"><span class="cbt-ic">✓ </span>Cek Langsung</button>
+        <button type="button" data-cbt-mode="sim"><span class="cbt-ic">⏱ </span>Simulasi<span class="cbt-ic"> Ujian</span></button>
+      </div>
+    </div>
+    <div class="cbt-hact">
+      <button type="button" class="cbt-hbtn" id="cbtBtnList" title="Daftar Nomor">▦ <span class="cbt-lg">Daftar </span>Nomor</button>
+      <button type="button" class="cbt-hbtn" id="cbtBtnKey" title="Edit Kunci Jawaban">🔑<span class="cbt-lg"> Kunci</span></button>
+    </div>
+  </header>
+  <div class="cbt-progress"><div id="cbtProg"></div></div>
+  <div class="cbt-tool">
+    <span class="cbt-modebadge" id="cbtModeBadge">CEK LANGSUNG</span>
+    <button type="button" class="cbt-fsbtn" id="cbtBtnFs">⛶ Layar Penuh</button>
+    <div class="cbt-zoom">
+      <button type="button" data-cbt-zoom="-1" title="Perkecil">−</button>
+      <span id="cbtZoomLbl">100%</span>
+      <button type="button" data-cbt-zoom="1" title="Perbesar">+</button>
+      <button type="button" data-cbt-zoom="0" title="Pas di layar">Pas</button>
+    </div>
+  </div>
+  <div class="cbt-stage" id="cbtStage">
+    <div class="cbt-paper" id="cbtPaper"></div>
+    <div class="cbt-msg" id="cbtMsg"><div class="cbt-spin"></div><div id="cbtMsgText">Memuat PDF soal...</div></div>
+  </div>
+  <div class="cbt-bottom">
+    <div class="cbt-fb" id="cbtFb"></div>
+    <div class="cbt-opts" id="cbtOpts"></div>
+    <div class="cbt-nav">
+      <button type="button" class="cbt-nbtn" id="cbtPrev">← Sebelumnya</button>
+      <div class="cbt-mid">
+        <button type="button" class="cbt-mbtn" id="cbtDoubt">Ragu-ragu</button>
+        <button type="button" class="cbt-mbtn fin" id="cbtFinish">Selesai &amp; Nilai</button>
+      </div>
+      <button type="button" class="cbt-nbtn" id="cbtNext">Berikutnya →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  if (typeof coursesList === 'undefined') return;
+
+  const CBT_KEY = '__cbt__';
+  const LS_ACTIVE = 'latihansoal_cbt_active';
+  const LS_SESS = 'latihansoal_cbt_sess_';
+  const LS_SCORE = 'latihansoal_cbt_score_';
+  const LS_FILTER = 'latihansoal_shelf_filter';
+  const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+
+  // Metadata CBT disimpan di kolom JSON saved_pages yang sudah ada => tanpa SQL baru. Jangan dihitung sebagai Trigger.
+  try { RESERVED_META_KEYS.add(CBT_KEY); } catch (e) {}
+
+  function cbtMeta(course) {
+    const sp = course && course.saved_pages;
+    const m = sp && sp[CBT_KEY];
+    return (m && typeof m === 'object' && m.type === 'cbt') ? m : null;
+  }
+  function isCbt(course) { return !!cbtMeta(course); }
+  function keyCount(meta) { return (meta && Array.isArray(meta.keys)) ? meta.keys.filter(k => LETTERS.indexOf(k) >= 0).length : 0; }
+  function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+
+  // ==================== PARSER KUNCI JAWABAN ====================
+  function parseKeys(text, n) {
+    const t = String(text || '').toUpperCase();
+    const out = [];
+    let found = 0, hasE = false;
+    const re = /(\d{1,4})\s*[.):=\-]?\s*([A-E])(?![A-Z])/g;
+    let m, pairs = [];
+    while ((m = re.exec(t))) pairs.push([parseInt(m[1], 10), m[2]]);
+    if (pairs.length) {
+      pairs.forEach(([no, l]) => { if (no >= 1 && (!n || no <= n)) { if (!out[no - 1]) found++; out[no - 1] = l; if (l === 'E') hasE = true; } });
+    } else {
+      const tok = /(^|[^A-Z])([A-E])(?=[^A-Z]|$)/g;
+      let letters = [];
+      while ((m = tok.exec(t))) letters.push(m[2]);
+      if (!letters.length && /^[\sA-E,;|]+$/.test(t)) letters = t.replace(/[^A-E]/g, '').split('');
+      letters.forEach((l, i) => { if (!n || i < n) { out[i] = l; found++; if (l === 'E') hasE = true; } });
+    }
+    const len = n || out.length;
+    const keys = Array.from({ length: len }, (_, i) => out[i] || '');
+    return { keys, found, hasE };
+  }
+  function serializeKeys(keys) {
+    const parts = [];
+    keys.forEach((k, i) => { if (k) parts.push((i + 1) + k); });
+    const lines = [];
+    for (let i = 0; i < parts.length; i += 10) lines.push(parts.slice(i, i + 10).join(' '));
+    return lines.join('\n');
+  }
+
+  // ==================== KOMPONEN EDITOR KUNCI ====================
+  function makeKeyEditor(host) {
+    host.classList.add('cbt-ke');
+    host.innerHTML =
+      '<div class="cbt-ke-row1"><span class="cbt-ke-lbl">Kunci Jawaban</span>' +
+      '<div class="cbt-ke-seg" role="group" aria-label="Jumlah pilihan"><button type="button" data-o="4">4 Pilihan (A–D)</button><button type="button" data-o="5">5 Pilihan (A–E)</button></div></div>' +
+      '<label class="cbt-ke-lbl" style="text-transform:none;letter-spacing:0;font-weight:700">Tempel Teks Cepat</label>' +
+      '<textarea class="cbt-ke-ta" rows="3" spellcheck="false" placeholder="Contoh: 1. A, 2. C, 3. B   •   1A 2C 3B   •   A B C D   •   satu huruf per baris"></textarea>' +
+      '<div class="cbt-ke-prev"></div>' +
+      '<div class="cbt-ke-row1"><span class="cbt-ke-lbl" style="text-transform:none;letter-spacing:0;font-weight:700">Grid Ketuk Manual</span><button type="button" class="cbt-ke-clear">Kosongkan semua</button></div>' +
+      '<div class="cbt-ke-grid"></div>';
+    const ta = host.querySelector('.cbt-ke-ta'), prev = host.querySelector('.cbt-ke-prev'), grid = host.querySelector('.cbt-ke-grid');
+    const st = { n: 0, opts: 4, keys: [] };
+    function fit() { st.keys = Array.from({ length: st.n }, (_, i) => st.keys[i] || ''); }
+    function paintSeg() { host.querySelectorAll('.cbt-ke-seg button').forEach(b => b.classList.toggle('on', +b.dataset.o === st.opts)); }
+    function paintPrev() {
+      const f = st.keys.filter(Boolean).length;
+      if (!st.n) { prev.className = 'cbt-ke-prev'; prev.textContent = 'Pilih PDF soal dulu: jumlah soal terbaca otomatis (1 halaman = 1 soal).'; return; }
+      prev.className = 'cbt-ke-prev ' + (f === st.n ? 'ok' : (f ? 'warn' : ''));
+      prev.textContent = f === st.n ? `✓ ${f} dari ${st.n} kunci terbaca — lengkap.` : `${f} dari ${st.n} kunci terbaca${f ? ` • ${st.n - f} nomor belum diisi (ditandai merah)` : ''}.`;
+    }
+    function paintGrid() {
+      if (!st.n) { grid.innerHTML = '<div class="cbt-ke-empty">Grid nomor muncul setelah PDF soal dipilih.</div>'; return; }
+      let h = '';
+      for (let i = 0; i < st.n; i++) {
+        const k = st.keys[i];
+        h += `<div class="cbt-ke-r${k ? '' : ' miss'}" data-i="${i}"><span class="cbt-ke-no">${i + 1}</span>`;
+        for (let j = 0; j < st.opts; j++) h += `<button type="button" data-l="${LETTERS[j]}" class="${k === LETTERS[j] ? 'on' : ''}">${LETTERS[j]}</button>`;
+        h += '</div>';
+      }
+      grid.innerHTML = h;
+    }
+    function paintAll() { paintSeg(); paintPrev(); paintGrid(); }
+    host.querySelector('.cbt-ke-seg').addEventListener('click', e => {
+      const b = e.target.closest('button[data-o]'); if (!b) return;
+      st.opts = +b.dataset.o;
+      if (st.opts === 4) st.keys = st.keys.map(k => k === 'E' ? '' : k);
+      paintAll();
+    });
+    ta.addEventListener('input', () => {
+      if (!ta.value.trim()) { paintPrev(); return; }
+      const r = parseKeys(ta.value, st.n);
+      if (!st.n) { st.keys = r.keys; } else { st.keys = r.keys; fit(); }
+      if (r.hasE && st.opts === 4) st.opts = 5;
+      paintSeg(); paintGrid();
+      if (!st.n) { prev.className = 'cbt-ke-prev'; prev.textContent = `${r.found} kunci terbaca. Pilih PDF soal untuk mencocokkan jumlah soal.`; } else paintPrev();
+    });
+    grid.addEventListener('click', e => {
+      const b = e.target.closest('button[data-l]'); if (!b) return;
+      const row = b.closest('.cbt-ke-r'); const i = +row.dataset.i;
+      st.keys[i] = st.keys[i] === b.dataset.l ? '' : b.dataset.l;
+      row.classList.toggle('miss', !st.keys[i]);
+      row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.l === st.keys[i]));
+      ta.value = serializeKeys(st.keys);
+      paintPrev();
+    });
+    host.querySelector('.cbt-ke-clear').addEventListener('click', () => { st.keys = st.keys.map(() => ''); ta.value = ''; paintAll(); });
+    return {
+      setN(n) { st.n = Math.max(0, n | 0); if (ta.value.trim()) { const r = parseKeys(ta.value, st.n); st.keys = r.keys; if (r.hasE && st.opts === 4) st.opts = 5; } fit(); paintAll(); },
+      set(keys, opts) { st.opts = opts === 5 ? 5 : 4; st.keys = Array.isArray(keys) ? keys.map(k => LETTERS.indexOf(k) >= 0 ? k : '') : []; fit(); ta.value = serializeKeys(st.keys); paintAll(); },
+      reset() { st.n = 0; st.opts = 4; st.keys = []; ta.value = ''; paintAll(); },
+      get() { fit(); return { keys: st.keys.slice(), opts: st.opts }; },
+      filled() { return st.keys.filter(Boolean).length; },
+      n() { return st.n; }
+    };
+  }
+
+  // ==================== OVERLAY SEDERHANA ====================
+  const overlays = [];
+  function openOverlay(html, onClose) {
+    const ov = document.createElement('div');
+    ov.className = 'cbt-ov';
+    ov.innerHTML = html;
+    ov._onClose = onClose;
+    ov.addEventListener('mousedown', e => { if (e.target === ov) ov._backdrop = true; });
+    ov.addEventListener('click', e => { if (e.target === ov && ov._backdrop) closeOverlay(ov); ov._backdrop = false; });
+    ov.querySelectorAll('[data-cbt-close]').forEach(b => b.addEventListener('click', () => closeOverlay(ov)));
+    document.body.appendChild(ov);
+    overlays.push(ov);
+    return ov;
+  }
+  function closeOverlay(ov, silent) {
+    const i = overlays.indexOf(ov); if (i < 0) return;
+    overlays.splice(i, 1); ov.remove();
+    if (!silent && typeof ov._onClose === 'function') ov._onClose();
+  }
+  function closeTopOverlay() { if (overlays.length) { closeOverlay(overlays[overlays.length - 1]); return true; } return false; }
+  function cbtConfirm(title, msg, okLabel, tone) {
+    return new Promise(res => {
+      let done = false;
+      const ov = openOverlay(
+        `<div class="cbt-card" style="max-width:420px" role="alertdialog" aria-modal="true"><div class="cbt-card-h"><b>${esc(title)}</b><button type="button" class="cbt-x" data-cbt-close aria-label="Tutup">✕</button></div>` +
+        `<div class="cbt-card-b"><div class="cbt-confirm-msg">${msg}</div></div>` +
+        `<div class="cbt-card-f"><button type="button" class="cbt-btn" data-cbt-close>Batal</button><button type="button" class="cbt-btn ${tone || 'pri'}" data-ok>${esc(okLabel || 'Ya')}</button></div></div>`,
+        () => { if (!done) { done = true; res(false); } });
+      ov.querySelector('[data-ok]').addEventListener('click', () => { done = true; closeOverlay(ov, true); res(true); });
+    });
+  }
+
+  // ==================== SUARA (Web Audio API, terpisah dari fungsi suara aplikasi) ====================
+  let actx = null;
+  function tone(seq, type, vol) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t0 = actx.currentTime + 0.01;
+      seq.forEach(([f, at, dur]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t0 + at);
+        g.gain.setValueAtTime(0.0001, t0 + at);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
+      });
+    } catch (e) {}
+  }
+  const sndOk = () => tone([[659.25, 0, 0.14], [987.77, 0.09, 0.22]], 'sine', 0.07);
+  const sndBad = () => tone([[233.08, 0, 0.16], [174.61, 0.11, 0.24]], 'triangle', 0.06);
+
+  // ==================== STATE RUANG LATIHAN ====================
+  const S = { open: false, course: null, meta: null, doc: null, docUrl: null, sess: null, zoom: 1, tok: 0, fsReal: false, lastPage: 0 };
+  const keysOf = () => (S.meta && Array.isArray(S.meta.keys)) ? S.meta.keys : [];
+  const optsOf = () => (S.meta && S.meta.opts === 5) ? 5 : 4;
+  const curPage = () => (S.sess && S.sess.deck.length) ? S.sess.deck[Math.max(0, Math.min(S.sess.idx, S.sess.deck.length - 1))] : 0;
+  const keyOf = p => { const k = keysOf()[p - 1]; return LETTERS.indexOf(k) >= 0 ? k : ''; };
+
+  function newSession(pages, order, mode, scope) {
+    const base = pages.slice().sort((a, b) => a - b);
+    return { v: 1, order, mode, scope: scope || 'all', deck: order === 'rand' ? shuffle(base) : base, idx: 0, ans: {}, doubt: {}, done: false, review: false, result: null };
+  }
+  function allPages() { const n = (S.course && S.course.total_pages) || 0; return Array.from({ length: n }, (_, i) => i + 1); }
+  function saveSess() { if (S.course && S.sess) lsSet(LS_SESS + S.course.id, S.sess); }
+
+  // ==================== BUKA / TUTUP ====================
+  async function openCbt(courseId, opts) {
+    opts = opts || {};
+    const course = coursesList.find(c => c.id === courseId);
+    if (!course || !isCbt(course)) { if (opts.restore) closeCbt(true, true); return; }
+    S.course = course; S.meta = cbtMeta(course);
+    const n = course.total_pages || 0;
+    let sess = lsGet(LS_SESS + course.id, null);
+    if (!sess || !Array.isArray(sess.deck) || !sess.deck.length || sess.deck.some(p => !(p >= 1 && p <= n))) sess = newSession(allPages(), 'seq', 'check', 'all');
+    sess.idx = Math.max(0, Math.min(sess.idx | 0, sess.deck.length - 1));
+    sess.ans = sess.ans || {}; sess.doubt = sess.doubt || {};
+    S.sess = sess; S.zoom = 1;
+    try { if (typeof clearActiveSession === 'function') clearActiveSession(); } catch (e) {}
+    try { localStorage.setItem(LS_ACTIVE, course.id); localStorage.setItem('latihansoal_cbt_title', course.title || ''); } catch (e) {}
+    const v = $('cbtView');
+    v.classList.remove('cbt-hidden'); v.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('cbt-open');
+    if (!S.open) { S.open = true; try { history.pushState({ cbtView: true }, ''); } catch (e) {} }
+    $('cbtTitle').textContent = course.title || 'Pilihan Ganda';
+    paint();
+    if (sess.done && !sess.review && sess.result) showResult();
+    await loadDoc();
+  }
+  async function loadDoc() {
+    const url = S.course && S.course.soal_url;
+    if (!url) { showMsg('URL PDF soal tidak ditemukan.', false); return; }
+    if (S.doc && S.docUrl === url) { hideMsg(); renderPage(true); return; }
+    showMsg('Memuat PDF soal...', true);
+    S.doc = null; S.docUrl = url; $('cbtPaper').replaceChildren();
+    try {
+      const doc = await pdfjsLib.getDocument(url).promise;
+      if (S.docUrl !== url) return;
+      S.doc = doc; hideMsg(); renderPage(true);
+    } catch (e) {
+      console.error(e);
+      showMsg('Gagal memuat PDF: ' + (e && e.message ? e.message : e), false);
+    }
+  }
+  function showMsg(t, spin) { $('cbtMsg').classList.remove('cbt-hidden'); $('cbtMsg').querySelector('.cbt-spin').classList.toggle('cbt-hidden', !spin); $('cbtMsgText').textContent = t; }
+  function hideMsg() { $('cbtMsg').classList.add('cbt-hidden'); }
+  function closeCbt(fromPop, silent) {
+    while (overlays.length) closeOverlay(overlays[overlays.length - 1], true);
+    exitFs();
+    const v = $('cbtView');
+    v.classList.add('cbt-hidden'); v.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('cbt-open');
+    lsDel(LS_ACTIVE);
+    const wasOpen = S.open;
+    S.open = false; S.tok++;
+    if (wasOpen && !fromPop) { try { if (history.state && history.state.cbtView) history.back(); } catch (e) {} }
+    if (!silent) { try { renderCourseGrid(); } catch (e) {} }
+  }
+  window.addEventListener('popstate', () => {
+    if (!S.open) return;
+    if (history.state && history.state.cbtView) return;
+    if (overlays.length) { closeTopOverlay(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
+    if (S.fsOn) { exitFs(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
+    closeCbt(true);
+  });
+
+  // ==================== RENDER PDF ====================
+  async function renderPage(resetScroll) {
+    const page = curPage();
+    if (!S.open || !S.doc || !page) return;
+    const tok = ++S.tok;
+    try {
+      const pg = await S.doc.getPage(Math.min(page, S.doc.numPages));
+      if (tok !== S.tok) return;
+      const stage = $('cbtStage');
+      const base = pg.getViewport({ scale: 1 });
+      const sw = Math.max(120, stage.clientWidth - (window.innerWidth <= 640 ? 12 : 20));
+      const sh = Math.max(120, stage.clientHeight - 4);
+      const fit = Math.min(sw / base.width, sh / base.height);
+      const vp = pg.getViewport({ scale: Math.max(0.1, fit * S.zoom) });
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const cv = document.createElement('canvas');
+      cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
+      cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+      if (tok !== S.tok) return;
+      const paper = $('cbtPaper');
+      paper.style.width = Math.floor(vp.width) + 'px';
+      paper.replaceChildren(cv);
+      if (resetScroll || S.lastPage !== page) { stage.scrollTop = 0; stage.scrollLeft = 0; }
+      S.lastPage = page;
+    } catch (e) { if (tok === S.tok) console.warn('Render CBT gagal:', e); }
+  }
+  let roTimer = null;
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!S.open) return; clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120); }).observe($('cbtStage'));
+
+  // ==================== TAMPILAN ====================
+  function paint() {
+    const s = S.sess; if (!s) return;
+    const p = curPage(), total = s.deck.length;
+    $('cbtSub').textContent = (s.review ? 'Tinjau • ' : (s.scope === 'retry' ? 'Ulang Salah • ' : '')) + `Soal ${s.idx + 1}/${total} • Hal ${p}`;
+    $('cbtProg').style.width = total ? Math.round(((s.idx + 1) / total) * 100) + '%' : '0%';
+    document.querySelectorAll('[data-cbt-order]').forEach(b => b.classList.toggle('on', b.dataset.cbtOrder === s.order));
+    document.querySelectorAll('[data-cbt-mode]').forEach(b => b.classList.toggle('on', b.dataset.cbtMode === s.mode));
+    const badge = $('cbtModeBadge');
+    badge.className = 'cbt-modebadge' + (s.review ? ' rev' : (s.mode === 'sim' ? ' sim' : ''));
+    badge.textContent = s.review ? '🔍 TINJAU JAWABAN' : (s.mode === 'sim' ? '⏱ SIMULASI UJIAN' : '✓ CEK LANGSUNG');
+    $('cbtZoomLbl').textContent = Math.round(S.zoom * 100) + '%';
+    $('cbtBtnFs').textContent = S.fsOn ? '✕ Keluar Layar Penuh' : '⛶ Layar Penuh';
+
+    const opts = optsOf(), box = $('cbtOpts');
+    if (box.children.length !== opts) {
+      box.innerHTML = '';
+      for (let j = 0; j < opts; j++) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'cbt-opt'; b.dataset.l = LETTERS[j]; b.textContent = LETTERS[j];
+        b.addEventListener('click', () => select(LETTERS[j]));
+        box.appendChild(b);
+      }
+    }
+    const a = s.ans[p] || '', k = keyOf(p);
+    const reveal = s.review || (s.mode === 'check' && !!a);
+    box.querySelectorAll('.cbt-opt').forEach(b => {
+      const l = b.dataset.l; let c = 'cbt-opt';
+      if (reveal && k) { if (l === k) c += ' ok'; else if (l === a) c += ' bad'; else c += ' dim'; }
+      else if (l === a) c += ' sel';
+      b.className = c;
+      b.disabled = s.review || (s.mode === 'check' && !!a);
+      b.setAttribute('aria-pressed', l === a ? 'true' : 'false');
+    });
+    const fb = $('cbtFb');
+    let ft = '', fc = 'cbt-fb';
+    if (s.review) {
+      if (!k) { ft = 'Kunci untuk nomor ini belum diisi'; fc += ' warn'; }
+      else if (!a) { ft = `Tidak dijawab • Kunci: ${k}`; fc += ' warn'; }
+      else if (a === k) { ft = `✓ Jawabanmu ${a} — Benar`; fc += ' ok'; }
+      else { ft = `✗ Jawabanmu ${a} — Kunci: ${k}`; fc += ' bad'; }
+    } else if (s.mode === 'check' && a) {
+      if (!k) { ft = `Terjawab ${a} • Kunci nomor ini belum diisi`; fc += ' warn'; }
+      else if (a === k) { ft = '✓ Benar!'; fc += ' ok'; }
+      else { ft = `✗ Salah — jawaban benar: ${k}`; fc += ' bad'; }
+    } else if (s.mode === 'sim' && s.doubt[p]) { ft = 'Ditandai ragu-ragu'; fc += ' warn'; }
+    else if (!k) { ft = 'Kunci nomor ini belum diisi (bisa ditambah lewat 🔑 Kunci)'; fc += ' warn'; }
+    fb.className = fc; fb.textContent = ft;
+
+    $('cbtPrev').disabled = s.idx <= 0;
+    $('cbtNext').disabled = s.idx >= total - 1;
+    const dbt = $('cbtDoubt');
+    dbt.classList.toggle('cbt-hidden', s.review || s.mode !== 'sim');
+    dbt.classList.toggle('on', !!s.doubt[p]);
+    $('cbtFinish').textContent = s.review ? 'Lihat Hasil' : 'Selesai & Nilai';
+  }
+  function go(idx) {
+    const s = S.sess; if (!s) return;
+    const n = Math.max(0, Math.min(idx, s.deck.length - 1));
+    if (n === s.idx) return;
+    s.idx = n; saveSess(); paint(); renderPage(true);
+  }
+  function select(l) {
+    const s = S.sess; if (!s || s.review || l == null) return;
+    if (LETTERS.indexOf(l) >= optsOf()) return;
+    const p = curPage(); if (!p) return;
+    if (s.mode === 'check') {
+      if (s.ans[p]) return;
+      s.ans[p] = l;
+      const k = keyOf(p);
+      if (k) (l === k ? sndOk : sndBad)();
+    } else {
+      s.ans[p] = s.ans[p] === l ? '' : l;
+      if (!s.ans[p]) delete s.ans[p];
+    }
+    saveSess(); paint();
+  }
+
+  // ==================== PENILAIAN ====================
+  function computeResult() {
+    const s = S.sess; let ok = 0, bad = 0, emp = 0, nokey = 0;
+    s.deck.forEach(p => { const k = keyOf(p), a = s.ans[p]; if (!k) { nokey++; return; } if (!a) emp++; else if (a === k) ok++; else bad++; });
+    const scored = ok + bad + emp;
+    return { score: scored ? Math.round((ok / scored) * 100) : 0, correct: ok, wrong: bad, empty: emp, nokey, total: s.deck.length, scope: s.scope, at: new Date().toISOString() };
+  }
+  async function finish() {
+    const s = S.sess; if (!s) return;
+    if (s.review) { showResult(); return; }
+    const unans = s.deck.filter(p => !s.ans[p]).length;
+    const doubts = s.mode === 'sim' ? s.deck.filter(p => s.doubt[p] && s.ans[p]).length : 0;
+    let msg = 'Akhiri sesi ini dan hitung nilai sekarang?';
+    if (unans) msg = `Masih ada <b>${unans}</b> soal yang belum dijawab. ` + msg;
+    if (doubts) msg += `<br><span style="color:#a16207">${doubts} soal masih ditandai ragu-ragu.</span>`;
+    if (!(await cbtConfirm('Selesai & Nilai', msg, 'Ya, Nilai Sekarang', 'pri'))) return;
+    const r = computeResult();
+    s.done = true; s.review = false; s.result = r; saveSess();
+    saveScore(r);
+    paint(); showResult();
+  }
+  async function saveScore(r) {
+    const course = coursesList.find(c => c.id === S.course.id) || S.course;
+    const meta = { ...(cbtMeta(course) || S.meta) };
+    const rec = { score: r.score, correct: r.correct, wrong: r.wrong, empty: r.empty, total: r.total, scope: r.scope, at: r.at };
+    meta.last = rec;
+    if (r.scope === 'all' && (!meta.best || r.score >= meta.best.score)) meta.best = rec;
+    meta.attempts = (meta.attempts | 0) + 1;
+    const sp = { ...(course.saved_pages || {}), [CBT_KEY]: meta };
+    course.saved_pages = sp; S.course.saved_pages = sp; S.meta = meta;
+    lsSet(LS_SCORE + course.id, { last: meta.last, best: meta.best || null });
+    try {
+      const nowIso = new Date().toISOString();
+      const { error } = await coursesTbl().update({ saved_pages: sp, updated_at: nowIso }).eq('id', course.id);
+      if (error) throw error;
+      course.updated_at = nowIso;
+    } catch (e) { toast('Skor tersimpan di perangkat ini, sinkron cloud gagal: ' + (e.message || e), 'warning'); }
+  }
+  function showResult() {
+    const s = S.sess, r = s.result || computeResult();
+    const retryN = s.deck.filter(p => keyOf(p) && s.ans[p] !== keyOf(p)).length;
+    const col = r.score >= 80 ? '#16a34a' : (r.score >= 60 ? '#ca8a04' : '#dc2626');
+    const best = S.meta && S.meta.best;
+    const ov = openOverlay(
+      `<div class="cbt-card" style="max-width:440px" role="dialog" aria-modal="true"><div class="cbt-card-h"><div><b>Hasil ${r.scope === 'retry' ? 'Latihan Ulang' : 'Ujian'}</b><small>${esc(S.course.title || '')}</small></div><button type="button" class="cbt-x" data-cbt-close aria-label="Tutup">✕</button></div>` +
+      `<div class="cbt-card-b"><div class="cbt-score"><div class="num" style="color:${col}">${r.score}</div><div class="lbl">Nilai Akhir (0–100)</div></div>` +
+      `<div class="cbt-stats"><div class="cbt-stat ok"><b>${r.correct}</b><span>Benar</span></div><div class="cbt-stat bad"><b>${r.wrong}</b><span>Salah</span></div><div class="cbt-stat emp"><b>${r.empty}</b><span>Belum Dijawab</span></div></div>` +
+      `<div class="cbt-note">${r.total} soal dalam sesi ini${r.nokey ? ` • ${r.nokey} soal tanpa kunci tidak dinilai` : ''}${best && r.scope === 'all' ? ` • Skor terbaik: <b>${best.score}</b>` : ''}</div>` +
+      `<div class="cbt-actions"><button type="button" class="cbt-btn pri" data-a="review">🔍 Tinjau Jawaban</button>` +
+      `<button type="button" class="cbt-btn red" data-a="retry" ${retryN ? '' : 'disabled'}>↻ Latih Ulang yang Salah${retryN ? ` (${retryN})` : ''}</button>` +
+      `<button type="button" class="cbt-btn grn" data-a="all">⟲ Ulangi Semua</button>` +
+      `<button type="button" class="cbt-btn" data-a="home">🏠 Kembali ke Rak</button></div></div></div>`);
+    ov.querySelector('[data-a="review"]').addEventListener('click', () => { closeOverlay(ov, true); s.review = true; s.idx = 0; saveSess(); paint(); renderPage(true); });
+    ov.querySelector('[data-a="retry"]').addEventListener('click', () => {
+      const pages = s.deck.filter(p => keyOf(p) && s.ans[p] !== keyOf(p));
+      if (!pages.length) return;
+      closeOverlay(ov, true); S.sess = newSession(pages, s.order, s.mode, 'retry'); saveSess(); paint(); renderPage(true);
+      toast(`Latihan ulang ${pages.length} soal yang salah/kosong`, 'info');
+    });
+    ov.querySelector('[data-a="all"]').addEventListener('click', () => { closeOverlay(ov, true); S.sess = newSession(allPages(), s.order, s.mode, 'all'); saveSess(); paint(); renderPage(true); });
+    ov.querySelector('[data-a="home"]').addEventListener('click', () => { closeOverlay(ov, true); closeCbt(false); });
+  }
+
+  // ==================== DAFTAR NOMOR ====================
+  function showList() {
+    const s = S.sess; if (!s) return;
+    const reveal = s.review || s.mode === 'check';
+    let cells = '';
+    s.deck.forEach((p, i) => {
+      const a = s.ans[p], k = keyOf(p);
+      let c = 'cbt-cell';
+      if (reveal && a && k) c += a === k ? ' ok' : ' bad';
+      else if (reveal && s.review && !a && k) c += '';
+      else if (!reveal && s.doubt[p]) c += ' doubt';
+      else if (a) c += ' ans';
+      if (i === s.idx) c += ' cur';
+      cells += `<button type="button" class="${c}" data-i="${i}" title="Soal ${i + 1} • Hal ${p}">${i + 1}</button>`;
+    });
+    const answered = s.deck.filter(p => s.ans[p]).length;
+    const legend = reveal
+      ? '<span><i></i>Belum dijawab</span><span><i class="ok"></i>Benar</span><span><i class="bad"></i>Salah</span><span><i class="ans"></i>Dijawab (tanpa kunci)</span>'
+      : '<span><i></i>Belum dijawab</span><span><i class="ans"></i>Sudah dijawab</span><span><i class="doubt"></i>Ragu-ragu</span>';
+    const ov = openOverlay(
+      `<div class="cbt-card" role="dialog" aria-modal="true"><div class="cbt-card-h"><div><b>Daftar Nomor</b><small>${answered}/${s.deck.length} sudah dijawab</small></div><button type="button" class="cbt-x" data-cbt-close aria-label="Tutup">✕</button></div>` +
+      `<div class="cbt-card-b"><div class="cbt-legend">${legend}</div><div class="cbt-grid">${cells}</div></div></div>`);
+    ov.querySelector('.cbt-grid').addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      closeOverlay(ov, true); go(+b.dataset.i);
+    });
+    const cur = ov.querySelector('.cbt-cell.cur'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 0);
+  }
+
+  // ==================== URUTAN & MODE ====================
+  function setOrder(o) {
+    const s = S.sess; if (!s || s.order === o) return;
+    if (s.review) { toast('Urutan tidak bisa diubah saat meninjau jawaban', 'info'); return; }
+    s.order = o;
+    const base = s.deck.slice().sort((a, b) => a - b);
+    s.deck = o === 'rand' ? shuffle(base) : base;
+    s.idx = 0; saveSess(); paint(); renderPage(true);
+    toast(o === 'rand' ? 'Urutan soal diacak, mulai dari nomor 1' : 'Urutan berurutan, mulai dari nomor 1', 'info');
+  }
+  async function setMode(m) {
+    const s = S.sess; if (!s || s.mode === m) return;
+    const busy = Object.keys(s.ans).length > 0 || s.done;
+    if (busy && !(await cbtConfirm('Ganti Mode', `Beralih ke <b>${m === 'sim' ? 'Simulasi Ujian' : 'Cek Langsung'}</b> akan memulai sesi baru dari soal pertama. Jawaban sesi ini dihapus.`, 'Ya, Mulai Baru', 'pri'))) return;
+    S.sess = busy ? newSession(s.scope === 'retry' ? s.deck : allPages(), s.order, m, s.scope) : Object.assign(s, { mode: m });
+    saveSess(); paint(); renderPage(true);
+  }
+
+  // ==================== LAYAR PENUH & ZOOM ====================
+  function enterFs() {
+    S.fsOn = true; $('cbtView').classList.add('cbt-fs');
+    if (window.innerWidth > 640) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); S.fsReal = !!r; if (r && r.catch) r.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; } }
+    paint();
+  }
+  function exitFs() {
+    if (!S.fsOn) return;
+    S.fsOn = false; $('cbtView').classList.remove('cbt-fs');
+    if (S.fsReal) { S.fsReal = false; try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {} }
+    paint();
+  }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+    if (S.open && S.fsReal && !document.fullscreenElement && !document.webkitFullscreenElement) { S.fsReal = false; exitFs(); }
+  }));
+  function zoom(d) {
+    S.zoom = d === 0 ? 1 : Math.max(0.6, Math.min(2.6, +(S.zoom + d * 0.15).toFixed(2)));
+    paint(); renderPage(false);
+  }
+
+  // ==================== EDIT KUNCI (dari kartu rak atau dari ruang latihan) ====================
+  function openKeyEditor(courseId) {
+    const course = coursesList.find(c => c.id === courseId);
+    if (!course || !isCbt(course)) return;
+    const meta = cbtMeta(course);
+    const ov = openOverlay(
+      `<div class="cbt-card" style="max-width:600px" role="dialog" aria-modal="true"><div class="cbt-card-h"><div><b>Edit Kunci Jawaban</b><small>${esc(course.title)} • ${course.total_pages || 0} soal</small></div><button type="button" class="cbt-x" data-cbt-close aria-label="Tutup">✕</button></div>` +
+      `<div class="cbt-card-b"><div data-ke></div></div>` +
+      `<div class="cbt-card-f"><button type="button" class="cbt-btn" data-cbt-close>Batal</button><button type="button" class="cbt-btn pri" data-save>Simpan Kunci</button></div></div>`);
+    const ed = makeKeyEditor(ov.querySelector('[data-ke]'));
+    ed.setN(course.total_pages || 0);
+    ed.set(meta.keys, meta.opts);
+    const btn = ov.querySelector('[data-save]');
+    btn.addEventListener('click', async () => {
+      const v = ed.get();
+      const nm = { ...meta, keys: v.keys, opts: v.opts, keys_updated_at: new Date().toISOString() };
+      const sp = { ...(course.saved_pages || {}), [CBT_KEY]: nm };
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      try {
+        const nowIso = new Date().toISOString();
+        const { error } = await coursesTbl().update({ saved_pages: sp, updated_at: nowIso }).eq('id', course.id);
+        if (error) throw error;
+        course.saved_pages = sp; course.updated_at = nowIso;
+        if (S.course && S.course.id === course.id) { S.course.saved_pages = sp; S.meta = nm; if (S.open) paint(); }
+        closeOverlay(ov, true);
+        toast(`Kunci jawaban disimpan (${ed.filled()}/${ed.n()} terisi)`, 'success');
+        if (!S.open) { try { renderCourseGrid(); } catch (e) {} }
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'Simpan Kunci';
+        toast('Gagal menyimpan kunci: ' + (e.message || e), 'error');
+      }
+    });
+  }
+
+  // ==================== KONTROL & PINTASAN KEYBOARD ====================
+  $('cbtHome').addEventListener('click', () => closeCbt(false));
+  $('cbtPrev').addEventListener('click', () => go(S.sess.idx - 1));
+  $('cbtNext').addEventListener('click', () => go(S.sess.idx + 1));
+  $('cbtFinish').addEventListener('click', finish);
+  $('cbtDoubt').addEventListener('click', () => { const s = S.sess, p = curPage(); if (!s || !p) return; if (s.doubt[p]) delete s.doubt[p]; else s.doubt[p] = 1; saveSess(); paint(); });
+  $('cbtBtnList').addEventListener('click', showList);
+  $('cbtBtnKey').addEventListener('click', () => S.course && openKeyEditor(S.course.id));
+  $('cbtBtnFs').addEventListener('click', () => (S.fsOn ? exitFs() : enterFs()));
+  document.querySelectorAll('[data-cbt-order]').forEach(b => b.addEventListener('click', () => setOrder(b.dataset.cbtOrder)));
+  document.querySelectorAll('[data-cbt-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.cbtMode)));
+  document.querySelectorAll('[data-cbt-zoom]').forEach(b => b.addEventListener('click', () => zoom(+b.dataset.cbtZoom)));
+  document.addEventListener('keydown', e => {
+    if (!S.open && !overlays.length) return;
+    const t = e.target, tag = (t && t.tagName || '').toLowerCase();
+    if (overlays.length) {
+      if (e.key === 'Escape' && tag !== 'textarea') { e.preventDefault(); closeTopOverlay(); }
+      return;
+    }
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = (e.key || '').toUpperCase();
+    let i = LETTERS.indexOf(k);
+    if (i < 0 && /^[1-5]$/.test(e.key)) i = +e.key - 1;
+    if (i >= 0) { if (i < optsOf()) { e.preventDefault(); select(LETTERS[i]); } return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(S.sess.idx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(S.sess.idx - 1); }
+    else if (e.key === 'Escape' && S.fsOn) { e.preventDefault(); exitFs(); }
+  });
+
+  // ==================== RAK: TAB FILTER, LENCANA, KARTU CBT ====================
+  let shelfFilter = lsGet(LS_FILTER, 'all');
+  if (['all', 'flashcard', 'cbt'].indexOf(shelfFilter) < 0) shelfFilter = 'all';
+  const grid = $('courseGrid');
+  const tabs = document.createElement('div');
+  tabs.id = 'cbtShelfTabs'; tabs.className = 'cbt-tabs cbt-hidden'; tabs.setAttribute('role', 'tablist');
+  tabs.innerHTML = '<button type="button" data-f="all">Semua<span></span></button><button type="button" data-f="flashcard">Flashcard<span></span></button><button type="button" data-f="cbt">Pilihan Ganda<span></span></button>';
+  const shelfEmpty = document.createElement('div');
+  shelfEmpty.className = 'cbt-shelf-empty cbt-hidden';
+  if (grid && grid.parentNode) { grid.parentNode.insertBefore(tabs, grid); grid.parentNode.insertBefore(shelfEmpty, grid.nextSibling); }
+  tabs.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; shelfFilter = b.dataset.f; lsSet(LS_FILTER, shelfFilter); applyFilter(); });
+
+  function scoreOf(course) {
+    const meta = cbtMeta(course) || {}, loc = lsGet(LS_SCORE + course.id, null) || {};
+    const newer = (a, b) => (!a ? b : (!b ? a : ((a.at || '') >= (b.at || '') ? a : b)));
+    const last = newer(meta.last, loc.last);
+    const best = [meta.best, loc.best].filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
+    return { last, best };
+  }
+  function cbtCardHtml(course, rank) {
+    const meta = cbtMeta(course), n = course.total_pages || 0, kc = keyCount(meta);
+    const pinned = getPinOrder(course) > 0;
+    const sc = scoreOf(course);
+    const sess = lsGet(LS_SESS + course.id, null);
+    const run = sess && !sess.done && Array.isArray(sess.deck) && Object.keys(sess.ans || {}).length
+      ? `<div class="cbt-run">▶ Sesi berjalan: ${Object.keys(sess.ans).length}/${sess.deck.length} dijawab (${sess.mode === 'sim' ? 'Simulasi' : 'Cek Langsung'})</div>` : '';
+    return `
+      <div>
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2">${esc(course.title)}</h3>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="togglePinCourse('${course.id}')" title="${pinned ? `Disematkan urutan #${rank} (klik untuk lepas pin)` : 'Sematkan ke posisi teratas'}" class="px-2 py-1 rounded-lg text-xs font-bold transition ${pinned ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'}">📌${pinned ? ` #${rank}` : ''}</button>
+            <button onclick="deleteCourse('${course.id}')" title="Hapus mata kuliah" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="cbt-bdg cbt">PILIHAN GANDA • CBT</span>
+          <span class="cbt-chip">📝 ${n} Soal</span>
+          <span class="cbt-chip${kc < n ? ' warn' : ''}">🔑 ${kc}/${n} kunci</span>
+          <span class="cbt-chip">${(meta.opts === 5) ? 'A–E' : 'A–D'}</span>
+        </div>
+        <div class="cbt-scorebox">
+          <div><small>Skor Terakhir</small>${sc.last ? `<b>${sc.last.score}</b>${sc.last.scope === 'retry' ? '<em>(ulang salah)</em>' : ''}` : '<b style="color:#94a3b8">—</b>'}</div>
+          <div><small>Skor Terbaik</small>${sc.best ? `<b class="best">${sc.best.score}</b>` : '<b style="color:#94a3b8">—</b>'}</div>
+        </div>
+        ${run}
+      </div>
+      <div class="cbt-cardbtns">
+        <button type="button" class="edit" data-cbt-edit="${course.id}">🔑 Edit Kunci</button>
+        <button type="button" class="go" data-cbt-open="${course.id}">${run ? 'Lanjutkan Ujian →' : 'Mulai Ujian →'}</button>
+      </div>`;
+  }
+  function decorateShelf() {
+    if (!grid || grid.classList.contains('hidden') || !coursesList.length) { tabs.classList.add('cbt-hidden'); shelfEmpty.classList.add('cbt-hidden'); return; }
+    const sorted = getSortedCoursesList();
+    const cards = Array.from(grid.children);
+    if (cards.length !== sorted.length) return;
+    let pinRank = 0;
+    sorted.forEach((course, i) => {
+      const card = cards[i];
+      if (getPinOrder(course) > 0) pinRank++;
+      card.dataset.courseId = course.id;
+      if (isCbt(course)) {
+        card.dataset.kind = 'cbt';
+        card.innerHTML = cbtCardHtml(course, pinRank);
+      } else {
+        card.dataset.kind = 'flashcard';
+        const row = card.querySelector('.card-info-row');
+        if (row && !row.querySelector('.cbt-bdg')) {
+          const b = document.createElement('span');
+          b.className = 'cbt-bdg fc'; b.textContent = 'FLASHCARD';
+          row.insertBefore(b, row.firstChild);
+        }
+      }
+    });
+    tabs.classList.remove('cbt-hidden');
+    applyFilter();
+  }
+  function applyFilter() {
+    const cards = Array.from(grid.children);
+    const nC = cards.filter(c => c.dataset.kind === 'cbt').length, nF = cards.length - nC;
+    const cnt = { all: cards.length, flashcard: nF, cbt: nC };
+    tabs.querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === shelfFilter); b.setAttribute('aria-selected', b.dataset.f === shelfFilter ? 'true' : 'false'); b.querySelector('span').textContent = cnt[b.dataset.f]; });
+    let shown = 0;
+    cards.forEach(c => { const ok = shelfFilter === 'all' || c.dataset.kind === shelfFilter; c.style.display = ok ? '' : 'none'; if (ok) shown++; });
+    const empty = cards.length && !shown;
+    shelfEmpty.classList.toggle('cbt-hidden', !empty);
+    if (empty) shelfEmpty.textContent = shelfFilter === 'cbt' ? 'Belum ada mata kuliah Pilihan Ganda. Tambahkan lewat tombol + Tambah dan pilih mode "Pilihan Ganda (CBT)".' : 'Belum ada mata kuliah Flashcard.';
+  }
+  if (grid) grid.addEventListener('click', e => {
+    const o = e.target.closest('[data-cbt-open]'); if (o) { openCbt(o.dataset.cbtOpen); return; }
+    const ed = e.target.closest('[data-cbt-edit]'); if (ed) openKeyEditor(ed.dataset.cbtEdit);
+  });
+
+  let restoreTried = false;
+  const origRender = window.renderCourseGrid;
+  if (typeof origRender === 'function') {
+    window.renderCourseGrid = function () {
+      const r = origRender.apply(this, arguments);
+      try { decorateShelf(); } catch (e) { console.warn('Dekorasi rak CBT gagal:', e); }
+      if (!restoreTried) {
+        restoreTried = true;
+        const id = (function () { try { return localStorage.getItem(LS_ACTIVE); } catch (e) { return null; } })();
+        if (id) { const c = coursesList.find(x => x.id === id); if (c && isCbt(c)) openCbt(id, { restore: true }); else closeCbt(true, true); }
+      } else if (S.open && S.course) {
+        const c = coursesList.find(x => x.id === S.course.id);
+        if (c) { S.course = c; S.meta = cbtMeta(c) || S.meta; paint(); }
+      }
+      return r;
+    };
+  }
+  // Refresh saat ruang Pilihan Ganda terbuka: tampilkan wadahnya lebih dulu (tanpa kedip ke rak)
+  (function () {
+    let id = null; try { id = localStorage.getItem(LS_ACTIVE); } catch (e) {}
+    if (!id) return;
+    document.documentElement.classList.add('cbt-open');
+    $('cbtView').classList.remove('cbt-hidden');
+    try { $('cbtTitle').textContent = localStorage.getItem('latihansoal_cbt_title') || 'Pilihan Ganda'; } catch (e) {}
+    $('cbtSub').textContent = 'Memuat...';
+    showMsg('Memuat data dari cloud...', true);
+  })();
+
+  // ==================== MODAL TAMBAH SOAL: PEMILIH MODE + INPUT KUNCI ====================
+  const upModal = $('uploadModal');
+  const upBody = upModal && upModal.querySelector('.p-6.space-y-4');
+  let upMode = 'flashcard', upEditor = null, upKeySec = null;
+  if (upBody && $('dropzoneSoal') && $('dropzoneKunci')) {
+    const pick = document.createElement('div');
+    pick.className = 'cbt-up-mode cbt-up';
+    pick.innerHTML = '<button type="button" data-m="flashcard"><b>📇 Flashcard (2 PDF)</b><span>Soal polos + Jawaban highlight</span></button><button type="button" data-m="cbt"><b>📝 Pilihan Ganda (CBT)</b><span>1 PDF soal + kunci A/B/C/D</span></button>';
+    upBody.insertBefore(pick, upBody.firstChild);
+    pick.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setUpMode(b.dataset.m); });
+    upKeySec = document.createElement('div');
+    upKeySec.className = 'cbt-up cbt-hidden';
+    $('dropzoneSoal').parentElement.insertAdjacentElement('afterend', upKeySec);
+    upEditor = makeKeyEditor(upKeySec);
+    upEditor.reset();
+    const kunciWrap = $('dropzoneKunci').parentElement;
+    window.cbtSetUploadMode = setUpMode;
+    function setUpMode(m) {
+      upMode = m === 'cbt' ? 'cbt' : 'flashcard';
+      pick.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === upMode));
+      const isC = upMode === 'cbt';
+      kunciWrap.style.display = isC ? 'none' : '';
+      const pmi = $('pageMatchIndicator'); if (pmi) pmi.style.display = isC ? 'none' : '';
+      upKeySec.classList.toggle('cbt-hidden', !isC);
+      if (isC) upEditor.setN(typeof soalPageCount === 'number' ? soalPageCount : 0);
+    }
+    setUpMode('flashcard');
+    const origOpen = window.openUploadModal;
+    if (typeof origOpen === 'function') window.openUploadModal = function () { const r = origOpen.apply(this, arguments); upEditor.reset(); setUpMode('flashcard'); return r; };
+    const origPdf = window.handlePdfSelected;
+    if (typeof origPdf === 'function') window.handlePdfSelected = async function (kind) {
+      const r = await origPdf.apply(this, arguments);
+      if (kind === 'soal') { try { upEditor.setN(soalPageCount || 0); } catch (e) {} }
+      return r;
+    };
+    const origSubmit = window.submitNewCourse;
+    if (typeof origSubmit === 'function') window.submitNewCourse = function () { return upMode === 'cbt' ? submitCbt() : origSubmit.apply(this, arguments); };
+  }
+
+  async function submitCbt() {
+    const title = $('inputCourseTitle').value.trim();
+    if (!title) { toast('Isi nama mata kuliah terlebih dahulu', 'warning'); return; }
+    if (!selectedSoalFile || !soalPageCount) { toast('Unggah file PDF Soal (Polos) terlebih dahulu', 'warning'); return; }
+    const v = upEditor.get();
+    const filled = upEditor.filled();
+    const btnSubmit = $('btnSubmitUpload'), btnCancel = $('btnCancelUpload');
+    const progArea = $('uploadProgressArea'), progBar = $('uploadProgressBar'), progText = $('uploadProgressText'), progPct = $('uploadProgressPercent');
+    const setP = (p, l) => { progBar.style.width = p + '%'; progPct.textContent = p + '%'; progText.textContent = l; };
+    btnSubmit.disabled = true; btnCancel.disabled = true; progArea.classList.remove('hidden');
+    try {
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 35) || 'matkul';
+      const stamp = Date.now();
+      const soalPath = `${authUserId}/${stamp}_${slug}_cbt_soal.pdf`;
+      setP(30, 'Mengunggah PDF Soal...');
+      const up = await sb.storage.from(STORAGE_BUCKET).upload(soalPath, selectedSoalFile, { contentType: 'application/pdf', upsert: false });
+      if (up.error) throw up.error;
+      const soalUrl = sb.storage.from(STORAGE_BUCKET).getPublicUrl(soalPath).data.publicUrl;
+      setP(85, 'Menyimpan data & kunci jawaban...');
+      const meta = { type: 'cbt', v: 1, opts: v.opts, keys: Array.from({ length: soalPageCount }, (_, i) => v.keys[i] || ''), created_at: new Date().toISOString() };
+      const { error } = await coursesTbl().insert([{
+        title, total_pages: soalPageCount, soal_path: soalPath, soal_url: soalUrl, kunci_path: '', kunci_url: soalUrl,
+        current_index: 0, shuffled_order: [], saved_pages: { [CBT_KEY]: meta }
+      }]);
+      if (error) throw error;
+      setP(100, 'Selesai!');
+      toast(`"${title}" (Pilihan Ganda) tersimpan${filled < soalPageCount ? ` • ${soalPageCount - filled} kunci belum diisi, lengkapi lewat Edit Kunci` : ''}`, filled < soalPageCount ? 'warning' : 'success');
+      setTimeout(() => { closeUploadModal(false); loadCourses(false); }, 400);
+    } catch (e) {
+      console.error(e);
+      toast('Gagal mengunggah: ' + (e.message || e), 'error');
+      btnSubmit.disabled = false; btnCancel.disabled = false;
+    }
+  }
+
+  window.cbtOpenCourse = openCbt;
+  window.cbtEditKeys = openKeyEditor;
+})();
+</script>
 </body>
 </html>
