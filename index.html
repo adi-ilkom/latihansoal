@@ -5632,10 +5632,9 @@
         if (!isDetourRestored && restore.courseId === activeCourse.id && ['hafal', 'netral', 'ragu'].includes(restore.activeFilter)) {
           masteryFilter = restore.activeFilter;
           masteryFilterCourseId = activeCourse.id;
-          if (msFilteredPages(masteryFilter).length) {
-            masteryPrevIdx = Math.max(0, Math.min(typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : cloudIdx, Math.max(0, cardOrder.length - 1)));
-            mfRestored = true;
-          } else { masteryFilter = null; }
+          // Validasi ulang sisa soal nyata: daftar kosong => Layar Selesai; menyusut => deck dibangun ulang dari sisa
+          masteryPrevIdx = Math.max(0, Math.min(typeof restore.currentDeckIdx === 'number' ? restore.currentDeckIdx : cloudIdx, Math.max(0, cardOrder.length - 1)));
+          mfRestored = true;
         }
 
         let mobSubRestored = false;
@@ -5810,8 +5809,8 @@
       } else if (isJumpDetourOn && isJumpOrigMode) {
         const total = (activeCourse && activeCourse.total_pages) || cardOrder.length || 1;
         activeDeck = Array.from({ length: total }, (_, i) => i + 1);
-      } else if (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id && msFilteredPages(masteryFilter).length) {
-        activeDeck = msFilteredPages(masteryFilter);
+      } else if (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id) {
+        activeDeck = msFilteredPages(masteryFilter); // bisa kosong => Layar Selesai Tab Status
       } else {
         activeDeck = [...cardOrder];
       }
@@ -5855,9 +5854,11 @@
         counterLabelEl.textContent = 'Soal';
         counterValueEl.textContent = `${currentDeckIdx + 1}/${total}`;
       }
+      const msDone = msDoneActive();
+      if (msDone) { counterLabelEl.textContent = '0 Soal'; counterValueEl.textContent = '\u2022 Selesai'; }
 
       document.getElementById('studyOrigPageBadge').textContent = origPage;
-      document.getElementById('studyOrigPageCard').classList.toggle('hidden', !userPrefs.showOrigPage);
+      document.getElementById('studyOrigPageCard').classList.toggle('hidden', !userPrefs.showOrigPage || msDone);
       // Penjaga keras: selama restore Mode Trigger / mode Trigger aktif, tolak penulisan berawalan "Soal "
       const rejectSoal = holdSub && counterLabelEl.textContent.indexOf('Soal') === 0 && (window.__restoringTriggerMode || isSavedFilterOn);
       if (holdSub && (!window.__restoringTriggerMode || rejectSoal || window.__lockStudyHeader)) {
@@ -5865,14 +5866,14 @@
         document.getElementById('studyOrigPageBadge').textContent = prevSub[2];
       } else if (activeCourse) {
         try {
-          const subTxt = `${counterLabelEl.textContent} ${counterValueEl.textContent}` + (userPrefs.showOrigPage ? ` • Hal ${origPage}` : '');
+          const subTxt = `${counterLabelEl.textContent} ${counterValueEl.textContent}` + (userPrefs.showOrigPage && !msDone ? ` • Hal ${origPage}` : '');
           const subKey = counterLabelEl.textContent === 'Trigger' ? 'ls_trigger_subtitle' : 'ls_study_subtitle';
           if (localStorage.getItem(subKey) !== subTxt) localStorage.setItem(subKey, subTxt);
         } catch (e) {}
       }
       const HD_ON = 'ring-2 ring-yellow-300 shadow-[0_0_12px_rgba(250,204,21,0.65)] bg-yellow-400 text-slate-900 font-bold border-yellow-300';
 
-      document.getElementById('studyProgressBar').style.width = total > 0
+      document.getElementById('studyProgressBar').style.width = (total > 0 && !msDone)
         ? `${Math.round(((currentDeckIdx + 1) / total) * 100)}%`
         : '0%';
 
@@ -5958,6 +5959,7 @@
       }
 
       try { msRender(origPage); } catch (e) {}
+      try { msDoneSync(); } catch (e) {}
       // Tombol filter trigger
       const sfc = document.getElementById('savedFilterCount'); if (!hdLock && sfc.textContent !== String(savedCount)) sfc.textContent = savedCount;
       const btnFilter = document.getElementById('btnFilterSaved');
@@ -5984,6 +5986,7 @@
       const bPrev = document.getElementById('btnPrevCard'), bNext = document.getElementById('btnNextCard');
       if (bPrev) bPrev.className = currentDeckIdx > 0 ? NAV_ON : NAV_OFF;
       if (bNext) bNext.className = currentDeckIdx < total - 1 ? NAV_ON : NAV_OFF;
+      [bPrev, bNext, document.getElementById('dsFsPrev'), document.getElementById('dsFsNext')].forEach(b => { if (b && b.disabled !== msDone) b.disabled = msDone; });
       // Mode Soal vs Jawaban
       const modeBadge = document.getElementById('modeBadge');
       const btnFlip = document.getElementById('btnFlipMode');
@@ -6297,6 +6300,21 @@
       if (currentDeckIdx < activeDeck.length - 1) {
         hideEdgeToast();
         gotoDeckIdx(currentDeckIdx + 1);
+      } else if (masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id) {
+        // Ragu/Netral/Hafal: hitung ulang sisa soal nyata dari status terbaru
+        const freshNow = msFilteredPages(masteryFilter);
+        if (!freshNow.length) { hideEdgeToast(); msEnterDone(); return; }
+        showEdgeToast(`Sudah di soal terakhir (No. ${activeDeck.length})`, `Ulangi ${freshNow.length} soal yang tersisa ↺`, async () => {
+          const fresh = msFilteredPages(masteryFilter || '');
+          if (!masteryFilter) return;
+          if (!fresh.length) { msEnterDone(); return; }
+          if (!hasCountedCompletionThisPass) {
+            hasCountedCompletionThisPass = true;
+            await incrementCourseCompletion();
+          }
+          activeDeck = fresh;
+          gotoDeckIdx(0);
+        });
       } else {
         showEdgeToast(`Sudah di soal terakhir (No. ${activeDeck.length})`, 'Ulangi No. 1 ↺', async () => {
           if (!isInDetourMode() && !hasCountedCompletionThisPass) {
@@ -7372,6 +7390,53 @@
       return cardOrder.filter(n => (m.map[String(n)] || null) === code);
     }
 
+    // ===== Layar Selesai Tab Status (Ragu / Netral / Hafal dengan 0 soal) =====
+    function msDoneActive() {
+      return !!(masteryFilter && activeCourse && masteryFilterCourseId === activeCourse.id && !activeDeck.length && !msFilteredPages(masteryFilter).length);
+    }
+    function msEnterDone() {
+      activeDeck = [];
+      currentDeckIdx = 0;
+      isAnswerMode = false;
+      saveActiveSession();
+      updateStudyUI();
+    }
+    function msDoneSync() {
+      const frame = document.getElementById('pdfFrame');
+      if (!frame) return;
+      let ov = document.getElementById('msDoneScreen');
+      if (!msDoneActive()) { if (ov) ov.remove(); return; }
+      const NAMES = { ragu: 'Ragu', netral: 'Netral', hafal: 'Hafal' };
+      const cur = masteryFilter;
+      const others = ['ragu', 'netral', 'hafal'].filter(k => k !== cur).map(k => ({ k: k, n: msFilteredPages(k).length })).filter(o => o.n > 0);
+      const sig = cur + '|' + others.map(o => o.k + o.n).join(',');
+      if (ov && ov.dataset.sig === sig) return;
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'msDoneScreen';
+        ov.style.cssText = 'position:absolute;inset:0;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box;text-align:center;background:#fff;color:#0f172a;overflow:auto;';
+        frame.appendChild(ov);
+      }
+      ov.dataset.sig = sig;
+      ov.innerHTML = '';
+      const mk = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css; if (txt) e.textContent = txt; return e; };
+      const ic = mk('div', 'width:56px;height:56px;border-radius:9999px;background:#d1fae5;border:2px solid #10b981;display:flex;align-items:center;justify-content:center;flex:0 0 auto;');
+      ic.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      ov.appendChild(ic);
+      ov.appendChild(mk('div', 'font-size:17px;font-weight:800;line-height:1.25;', 'Semua Soal di Menu ' + NAMES[cur] + ' Selesai!'));
+      ov.appendChild(mk('div', 'font-size:12.5px;color:#64748b;line-height:1.4;max-width:300px;', 'Seluruh soal pada kategori ini sudah dikelompokkan ke status lainnya.'));
+      const row = mk('div', 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;');
+      const pill = (label, fn, primary) => {
+        const b = mk('button', 'padding:8px 14px;border-radius:9999px;font-size:12.5px;font-weight:700;cursor:pointer;border:2px solid ' + (primary ? '#10b981;background:#10b981;color:#fff;' : '#cbd5e1;background:#f8fafc;color:#0f172a;'), label);
+        b.type = 'button';
+        b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+        row.appendChild(b);
+      };
+      pill('Latihan Soal', () => msClearFilter(true), true);
+      others.forEach(o => pill('Lihat ' + NAMES[o.k] + ' (' + o.n + ')', () => msToggleFilter(o.k), false));
+      ov.appendChild(row);
+    }
+
     function msPersist() {
       if (!activeCourse) return;
       const m = msLoad();
@@ -7513,7 +7578,7 @@
     })();
 
     function msSetStatus(kind) {
-      if (!activeCourse || ed.on) return;
+      if (!activeCourse || ed.on || msDoneActive()) return;
       const page = String(getCurrentOrigPage());
       const m = msLoad();
       if (kind === 'netral') delete m.map[page];
@@ -7526,7 +7591,7 @@
     }
 
     function msNoteInput(el) {
-      if (!activeCourse) return;
+      if (!activeCourse || msDoneActive()) return;
       const m = msLoad();
       const page = qnShownPage || String(getCurrentOrigPage());
       if (el.value.trim()) m.notes[page] = el.value; else delete m.notes[page];
@@ -7549,11 +7614,7 @@
     function msToggleFilter(kind) {
       if (!activeCourse || ed.on) return;
       if (masteryFilter === kind) { msClearFilter(true); return; }
-      const pages = msFilteredPages(kind);
-      if (!pages.length) {
-        showToast(kind === 'hafal' ? 'Belum ada soal yang ditandai Hafal' : (kind === 'ragu' ? 'Belum ada soal yang ditandai Ragu' : 'Tidak ada soal berstatus Netral'), 'info');
-        return;
-      }
+      const pages = msFilteredPages(kind); // kosong => Layar Selesai Tab Status
       if (!masteryFilter) {
         if (isInDetourMode()) returnToMainTraining(); // keluar dulu dari Trigger/Cari Kata/Cari Nomor
         masteryPrevIdx = currentDeckIdx;
@@ -7566,7 +7627,7 @@
       saveActiveSession();
       updateStudyUI();
       renderCurrentPage();
-      showToast(`Menampilkan ${activeDeck.length} soal ${kind === 'hafal' ? 'Hafal' : (kind === 'ragu' ? 'Ragu' : 'Netral')}`, 'info');
+      if (activeDeck.length) showToast(`Menampilkan ${activeDeck.length} soal ${kind === 'hafal' ? 'Hafal' : (kind === 'ragu' ? 'Ragu' : 'Netral')}`, 'info');
     }
 
     // Fitur lain yang bekerja pada daftar utama: matikan filter Hafal/Ragu lebih dulu
