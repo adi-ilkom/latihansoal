@@ -1051,7 +1051,8 @@
     /* Tinggi, sudut & garis tepi seragam untuk semua tombol header */
     #editHeader #edGrpL > button, #editHeader #edGrpR > button, #editHeader #edDraftBar > button { height: 32px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; line-height: 1; border-radius: 8px; border-width: 1px; border-style: solid; }
     #editHeader #edGrpR > div.ed-sec { height: 32px; box-sizing: border-box; border-radius: 8px; padding: 0 2px; }
-    @media (min-width: 641px) and (max-width: 1399px) {
+    @media (min-width: 641px) and (max-width: 1023px) {
+      #editHeader .ed-row { justify-content: center; }
       #editHeader #edGrpR { flex: 1 1 100%; justify-content: center; }
     }
     /* Anti-kedip: saat refresh di Editor PDF, sembunyikan Menu Utama & tampilkan layar tunggu */
@@ -1989,7 +1990,7 @@
   </div>
 
   <!-- ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU, GAYA PDF-XCHANGE) ==================== -->
-  <div id="editView" class="hidden fixed inset-0 z-20 flex flex-col bg-slate-300">
+  <div id="editView" class="hidden fixed inset-0 z-20 flex flex-col bg-slate-300" style="height:100dvh;overflow:hidden">
     <div id="editHeader" class="shrink-0 bg-slate-900 text-white shadow-md">
       <div class="ed-row px-2.5">
         <div id="edGrpL" class="ed-grp">
@@ -2029,6 +2030,9 @@
       </div>
     </div>
 
+    <!-- Zona 2: sub-bilah alat aktif (MODE TEKS / FOTO / HIGHLIGHT) dipindah ke sini saat Editor PDF terbuka -->
+    <div id="edToolZone"></div>
+
     <div class="flex-1 flex min-h-0 relative">
       <aside id="edThumbs" class="hidden relative w-24 sm:w-36 shrink-0 overflow-y-auto bg-slate-800 border-r border-slate-700 p-1.5">
         <div id="edThumbList" class="flex flex-col gap-1"></div>
@@ -2042,22 +2046,23 @@
       </div>
     </div>
 
-    <div id="edLocalBar" class="hidden shrink-0 bg-slate-900 border-t border-slate-700 px-2 py-1.5 gap-1.5">
-      <button type="button" id="edLocalDl" onclick="edLocalDownload()" class="edl-btn bg-emerald-600 hover:bg-emerald-500 border-emerald-500 text-white">⬇ <span>Unduh PDF</span></button>
-      <button type="button" id="edLocalCbt" onclick="edLocalHandoff('cbt')" class="edl-btn bg-orange-500 hover:bg-orange-400 border-orange-400 text-white">+ <span>Pilihan Ganda</span></button>
-      <button type="button" id="edLocalFc" onclick="edLocalHandoff('fc')" class="edl-btn bg-indigo-600 hover:bg-indigo-500 border-indigo-500 text-white">+ <span>Flashcard</span></button>
-    </div>
-
-    <div class="shrink-0 bg-white border-t border-slate-200 shadow-[0_-4px_15px_rgba(15,23,42,0.08)]">
-      <div class="max-w-3xl mx-auto px-2 py-2 gap-1.5" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;">
-        <button type="button" id="edBtnPrev" onclick="edPrevPage()" style="justify-self:start" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">◀ Sebelumnya</button>
-        <div class="text-xs sm:text-sm font-semibold text-slate-700 whitespace-nowrap" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;justify-self:center;">
-          <input id="edPageInput" type="text" inputmode="numeric" autocomplete="off" value="1" onfocus="this.select()" onclick="this.select()" onkeydown="edPageKey(event)" onblur="edPageBlur()" class="w-12 sm:w-14 text-center px-1 py-1.5 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold" />
-          <span>/ <span id="edTotalLabel">0</span></span>
-          <button type="button" id="qpdfAddPage" class="qpdf-pgbtn" onclick="window.QuickPdf && QuickPdf.addPage()" title="Sisipkan halaman kosong setelah halaman ini">+<span class="qpdf-pglong">&nbsp;Hal</span></button>
-          <button type="button" id="qpdfDelPage" class="qpdf-pgbtn qpdf-pgdel" onclick="window.QuickPdf && QuickPdf.deletePage()" title="Hapus halaman ini">🗑<span class="qpdf-pglong">&nbsp;Hapus Hal</span></button>
+    <!-- Zona 4: footer terpadu (navigasi + kelola halaman | tombol keluaran mode mandiri) -->
+    <div id="edFooter">
+      <div id="edNav">
+        <button type="button" id="edBtnPrev" onclick="edPrevPage()" class="ed-navbtn" title="Halaman sebelumnya">◀<span class="ed-navlong">&nbsp;Sebelumnya</span></button>
+        <div id="edPageBox">
+          <input id="edPageInput" type="text" inputmode="numeric" autocomplete="off" value="1" onfocus="this.select()" onclick="this.select()" onkeydown="edPageKey(event)" onblur="edPageBlur()" />
+          <span class="ed-pagetot">/ <span id="edTotalLabel">0</span></span>
         </div>
-        <button type="button" id="edBtnNext" onclick="edNextPage()" style="justify-self:end" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">Berikutnya ▶</button>
+        <button type="button" id="edBtnNext" onclick="edNextPage()" class="ed-navbtn" title="Halaman berikutnya"><span class="ed-navlong">Berikutnya&nbsp;</span>▶</button>
+        <span class="ed-navsep" aria-hidden="true"></span>
+        <button type="button" id="qpdfAddPage" class="qpdf-pgbtn" onclick="window.QuickPdf && QuickPdf.addPage()" title="Sisipkan halaman kosong setelah halaman ini">+<span class="qpdf-pglong">&nbsp;Hal</span></button>
+        <button type="button" id="qpdfDelPage" class="qpdf-pgbtn qpdf-pgdel" onclick="window.QuickPdf && QuickPdf.deletePage()" title="Hapus halaman ini">🗑<span class="qpdf-pglong">&nbsp;Hapus Hal</span></button>
+      </div>
+      <div id="edLocalBar" class="hidden">
+        <button type="button" id="edLocalDl" onclick="edLocalDownload()" class="edl-btn">⬇ <span>Unduh PDF</span></button>
+        <button type="button" id="edLocalCbt" onclick="edLocalHandoff('cbt')" class="edl-btn">+ <span>Pilihan Ganda</span></button>
+        <button type="button" id="edLocalFc" onclick="edLocalHandoff('fc')" class="edl-btn">+ <span>Flashcard</span></button>
       </div>
     </div>
   </div>
@@ -13309,6 +13314,119 @@ function mobileStudyMenuHome() {
       } catch (e) { console.warn('Auto-Recover: pemulihan editor rak', e); }
     }
   };
+})();
+</script>
+<!-- ==================== TATA LETAK EDITOR PDF: 4 ZONA (header | sub-bilah alat | kanvas | footer) ==================== -->
+<style>
+  /* Zona 1: header 1 baris lurus di laptop/PC */
+  @media (min-width: 1024px) {
+    #editHeader .ed-row { flex-wrap: nowrap; gap: 8px; padding: 5px 10px; }
+    #editHeader .ed-grp { gap: 5px; }
+    #editHeader #edGrpL { gap: 8px; }
+    #editHeader #edGrpR { flex: 0 0 auto; flex-wrap: nowrap; }
+    #editHeader #edTitle { max-width: clamp(90px, 13vw, 200px); }
+    #editHeader #edGrpL > button, #editHeader #edGrpR > button { height: 32px; padding: 0 9px; font-size: 12px; gap: 5px; white-space: nowrap; }
+    #editHeader #edDraftBar { gap: 5px; }
+    #editHeader #edBtnSave { padding: 0 10px; }
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    #editHeader #edGrpR > button > span:first-child { display: none; }
+    #editHeader #edGrpL > button, #editHeader #edGrpR > button { padding: 0 8px; font-size: 11.5px; }
+    #editHeader #edGrpR > div.ed-sec > span { min-width: 36px; }
+  }
+
+  /* Zona 2: sub-bilah alat aktif dalam alur flex (tanpa position: fixed) */
+  #edToolZone { flex: 0 0 auto; }
+  #edToolZone #annToolbar { position: static; inset: auto; z-index: auto; padding: 0; pointer-events: auto; }
+  #edToolZone #annToolbar:not(.hidden) { display: block; }
+  #edToolZone #annToolbar > div { max-width: none; width: 100%; box-sizing: border-box; margin: 0; border-radius: 0; border: 0; border-bottom: 1px solid rgba(148, 163, 184, 0.18); box-shadow: none; background: #0f172a !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
+  #edToolZone #annTextGroup:not(.hidden) { display: flex; flex-wrap: nowrap; gap: 8px; }
+  #edToolZone #annToolbar .ann-sep { background: rgba(255, 255, 255, 0.12); }
+  #edToolZone #annToolbar .ann-btn { background: #1e293b; border-color: rgba(148, 163, 184, 0.28); color: #e2e8f0; }
+  #edToolZone #annToolbar .ann-btn:hover { background: #334155; }
+  #edToolZone #annToolbar .ann-btn.on { background: #4f46e5; border-color: #6366f1; color: #fff; }
+  #edToolZone #annToolbar .ann-dot { border-color: #0f172a; box-shadow: 0 0 0 1px #64748b; }
+  #edToolZone #annToolbar .ann-dot.on { box-shadow: 0 0 0 2.5px #818cf8; }
+  #edToolZone #annSizeLabel { color: #e2e8f0 !important; }
+  #edToolZone #annHint { color: #94a3b8 !important; }
+  #edToolZone #annToolbar .ann-btn[onclick^="annFinishEditing"] { background: #16a34a !important; border-color: #22c55e !important; color: #fff !important; box-shadow: none !important; }
+  #edToolZone #annToolbar .ann-btn[onclick^="annFinishEditing"]:hover { background: #15803d !important; }
+  @media (max-width: 1023px) {
+    #edToolZone #annToolbar > div { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 6px 10px; }
+    #edToolZone #annToolbar > div::-webkit-scrollbar { display: none; }
+    #edToolZone #annToolbar > div > * { flex: 0 0 auto; }
+    #edToolZone #annHint { white-space: nowrap; }
+    #edToolZone #annModeBadge { white-space: nowrap; }
+  }
+
+  /* Zona 3: kanvas mengisi ruang tengah, jarak napas atas kertas */
+  #editView #edPages { padding-top: 20px; }
+
+  /* Zona 4: footer gelap terpadu */
+  #edFooter { flex: 0 0 auto; background: #0b1120; border-top: 1px solid rgba(148, 163, 184, 0.18); padding: 8px 16px; padding-bottom: max(8px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: stretch; gap: 8px; color: #e2e8f0; }
+  #edNav { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  #edFooter .ed-navbtn { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.28); background: #1e293b; color: #e2e8f0; font-size: 12.5px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s; }
+  #edFooter .ed-navbtn:hover:not(:disabled) { background: #334155; }
+  #edFooter .ed-navbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #edPageBox { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
+  #edFooter #edPageInput { width: 48px; height: 34px; box-sizing: border-box; text-align: center; padding: 0 4px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35) !important; background: #0f172a !important; color: #f8fafc !important; font-size: 13px; font-weight: 800; outline: none; }
+  #edFooter #edPageInput:focus { border-color: #818cf8 !important; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.35); }
+  #edFooter .ed-navsep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; flex: 0 0 auto; }
+  #editView:not(.ed-local) #edFooter .ed-navsep { display: none; }
+  #edFooter .qpdf-pgbtn { height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.28); background: #1e293b; color: #e2e8f0; font-size: 12.5px; font-weight: 700; margin-left: 0; }
+  #edFooter .qpdf-pgbtn:hover:not(:disabled) { background: #334155; }
+  #edFooter .qpdf-pgdel { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); background: rgba(239, 68, 68, 0.12); }
+  #edFooter .qpdf-pgdel:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); }
+  #edFooter #edLocalBar { padding: 0; border: 0; background: transparent; }
+  #edFooter #edLocalBar.ed-on { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+  #edFooter #edLocalBar .edl-btn { flex: none; min-width: 0; height: 34px; border-radius: 8px; border-width: 1px; border-style: solid; font-size: 12.5px; font-weight: 600; padding: 0 8px; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+  #edFooter #edLocalDl { background: #059669; border-color: #10b981; }
+  #edFooter #edLocalDl:hover:not(:disabled) { background: #10b981; }
+  #edFooter #edLocalCbt { background: #ea580c; border-color: #f97316; }
+  #edFooter #edLocalCbt:hover:not(:disabled) { background: #f97316; }
+  #edFooter #edLocalFc { background: #2563eb; border-color: #3b82f6; }
+  #edFooter #edLocalFc:hover:not(:disabled) { background: #3b82f6; }
+  #edFooter #edLocalBar .splitpdf-undo { grid-column: 1 / -1; }
+  @media (min-width: 960px) {
+    #edFooter { flex-direction: row; align-items: center; justify-content: center; gap: 12px; }
+    #editView.ed-local #edFooter { justify-content: space-between; }
+    #edFooter #edLocalBar.ed-on { display: flex; width: auto; gap: 8px; flex: 0 1 auto; min-width: 0; }
+    #edFooter #edLocalBar .edl-btn { flex: 0 0 auto; padding: 0 12px; }
+    #edFooter #edLocalBar .splitpdf-undo { grid-column: auto; }
+  }
+  @media (max-width: 640px) {
+    #edFooter { padding: 6px 8px; padding-bottom: max(6px, env(safe-area-inset-bottom)); gap: 6px; }
+    #edNav { gap: 5px; }
+    #edFooter .ed-navbtn { padding: 0 10px; font-size: 12px; }
+    #edFooter .qpdf-pgbtn { padding: 0 9px; }
+    #edFooter .ed-navsep { margin: 0 1px; }
+    #edFooter #edLocalBar .edl-btn { font-size: 12px; padding: 0 4px; }
+  }
+  @media (max-width: 440px) {
+    #edFooter .ed-navlong { display: none; }
+    #edFooter .ed-navbtn { min-width: 40px; padding: 0 8px; }
+    #edFooter #edLocalBar .edl-btn { font-size: 11.5px; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  // Sub-bilah alat aktif: di dalam Zona 2 saat Editor PDF tampil, kembali ke tempat asalnya untuk Latihan Soal
+  const bar = document.getElementById('annToolbar');
+  const view = document.getElementById('editView');
+  const zone = document.getElementById('edToolZone');
+  if (!bar || !view || !zone) return;
+  const home = document.createComment('annToolbar-home');
+  bar.parentNode.insertBefore(home, bar);
+  function place() {
+    const inEd = !view.classList.contains('hidden');
+    if (inEd) { if (bar.parentNode !== zone) zone.appendChild(bar); }
+    else if (bar.parentNode === zone && home.parentNode) home.parentNode.insertBefore(bar, home.nextSibling);
+  }
+  const orig = window.updateAnnToolbar;
+  if (typeof orig === 'function') window.updateAnnToolbar = function () { place(); return orig.apply(this, arguments); };
+  try { new MutationObserver(place).observe(view, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+  place();
 })();
 </script>
 </body>
