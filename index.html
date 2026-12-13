@@ -11225,7 +11225,7 @@ function mobileStudyMenuHome() {
   .cbt-cardbtns .cbt-row1 .edit { font-size: 12px; padding: 0 4px; }
   html.dark-mode .rk-cbtn-edit, html.dark-mode .rk-cbtn-dl { background: #334155; border-color: #475569; color: #f1f5f9; }
 </style>
-<!-- ==================== PECAH SOAL (1 HALAMAN = 1 SOAL) — modul terisolasi ==================== -->
+<!-- ==================== PECAH SOAL (1 HALAMAN = 1 SOAL) — modul terisolasi (gulir vertikal hemat memori) ==================== -->
 <style id="splitPdfStyle">
   #splitSoalOverlay { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #140526; color: #f5f3ff; }
   #splitSoalOverlay[hidden] { display: none; }
@@ -11274,6 +11274,22 @@ function mobileStudyMenuHome() {
   @keyframes splitpdfSpin { to { transform: rotate(360deg); } }
   #edLocalBar .splitpdf-undo { background: #334155; border-color: #64748b; color: #fff; }
   #edLocalBar .splitpdf-undo:hover { background: #475569; }
+  #splitSoalOverlay .splitpdf-scroll { position: relative; }
+  #splitSoalOverlay .splitpdf-list { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  #splitSoalOverlay .splitpdf-pagewrap { display: flex; flex-direction: column; flex: 0 0 auto; }
+  #splitSoalOverlay .splitpdf-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 30px; padding: 0 8px; box-sizing: border-box; background: #1e0b3a; border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 0; border-radius: 8px 8px 0 0; font-size: 11.5px; font-weight: 700; color: #ddd6fe; }
+  #splitSoalOverlay .splitpdf-strip-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #splitSoalOverlay .splitpdf-strip-info em { font-style: normal; color: #86efac; font-weight: 800; }
+  #splitSoalOverlay .splitpdf-rst { flex: 0 0 auto; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #f5f3ff; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #splitSoalOverlay .splitpdf-rst:hover { background: rgba(255, 255, 255, 0.2); }
+  #splitSoalOverlay .splitpdf-stage::before { content: attr(data-ph); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; font-weight: 700; }
+  #splitSoalOverlay .splitpdf-stage canvas { position: relative; }
+  #splitSoalOverlay .splitpdf-hfwrap { position: relative; }
+  #splitSoalOverlay .splitpdf-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 7; width: 270px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 12px; border-radius: 12px; background: #1e0b3a; border: 1px solid rgba(255, 255, 255, 0.25); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+  #splitSoalOverlay .splitpdf-pop[hidden] { display: none; }
+  #splitSoalOverlay .splitpdf-pop-t { color: #c4b5fd; font-weight: 600; line-height: 1.4; }
+  #splitSoalOverlay .splitpdf-pop label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+  #splitSoalOverlay .splitpdf-pop input { width: 64px; height: 28px; box-sizing: border-box; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3); background: #0f0520; color: #fff; text-align: center; font-weight: 700; }
   @media (max-width: 640px) {
     #splitSoalOverlay .splitpdf-top { padding: 5px 8px; gap: 5px 6px; }
     #splitSoalOverlay .splitpdf-title { order: 1; flex: 1 1 calc(100% - 110px); }
@@ -11292,9 +11308,10 @@ function mobileStudyMenuHome() {
   'use strict';
   const THIN = 0.015;        // potongan < 1.5% tinggi halaman dilewati
   const PAD = 24, GAP = 8;   // margin putih & jarak antar-potongan sambungan (pt)
+  const BUF = 2;             // kanvas dirender untuk halaman tampak + 2 di atas & 2 di bawah
   const S = {
     open: false, busy: false, doc: null, srcBytes: null, name: '', fromLocal: false,
-    n: 0, page: 1, zoom: 1, size: 'card', pages: {}, rtok: 0, renderTask: null,
+    n: 0, cur: 1, zoom: 1, size: 'card', pages: {}, dims: [], slots: [], tops: [], hts: [], live: new Set(), cssScale: 1, gen: 0,
     snapshot: null, swapping: false
   };
   let ov = null;
@@ -11324,8 +11341,16 @@ function mobileStudyMenuHome() {
       <div class="splitpdf-tools">
         <div class="splitpdf-hint">Ketuk di sela antar-soal untuk menaruh garis potong • Tarik garis untuk menggeser • Klik ✕ pada area header/footer untuk membuang.</div>
         <div class="splitpdf-grp">
-          <button type="button" class="splitpdf-btn" data-sp="reset">Reset Halaman Ini</button>
           <button type="button" class="splitpdf-btn" data-sp="clear">Hapus Semua Garis</button>
+          <div class="splitpdf-hfwrap">
+            <button type="button" class="splitpdf-btn" data-sp="hfbtn" title="Abaikan strip atas & bawah di semua halaman (berguna untuk PDF scan)">✂ Potong Header/Footer Semua Hal</button>
+            <div class="splitpdf-pop" data-sp="hfpop" hidden>
+              <div class="splitpdf-pop-t">Abaikan strip atas &amp; bawah di semua halaman. Garis potong soal di tengah halaman tidak dihapus.</div>
+              <label>Abaikan Atas <span><input type="number" data-sp="hfTop" value="7" min="0" max="40" step="0.5"> %</span></label>
+              <label>Abaikan Bawah <span><input type="number" data-sp="hfBot" value="6" min="0" max="40" step="0.5"> %</span></label>
+              <button type="button" class="splitpdf-btn splitpdf-go" data-sp="hfApply">Terapkan ke Semua Halaman</button>
+            </div>
+          </div>
         </div>
         <div class="splitpdf-grp">
           <button type="button" class="splitpdf-btn" data-sp="prev">◄ Sebelumnya</button>
@@ -11340,9 +11365,7 @@ function mobileStudyMenuHome() {
         </div>
       </div>
       <div class="splitpdf-note" data-sp="note"></div>
-      <div class="splitpdf-scroll" data-sp="scroll">
-        <div class="splitpdf-stage" data-sp="stage"><canvas data-sp="cv"></canvas><div class="splitpdf-layer" data-sp="layer"></div></div>
-      </div>
+      <div class="splitpdf-scroll" data-sp="scroll"><div class="splitpdf-list" data-sp="list"></div></div>
       <div class="splitpdf-busy" data-sp="busy"><div class="splitpdf-spin"></div><div data-sp="busyTxt">Memproses...</div></div>`;
     document.body.appendChild(ov);
     ov.querySelectorAll('[data-sp]').forEach(el => { E[el.dataset.sp] = el; });
@@ -11351,27 +11374,44 @@ function mobileStudyMenuHome() {
     E.auto.onclick = autoDetect;
     E.size.onchange = () => { S.size = E.size.value; };
     E.go.onclick = processSplit;
-    E.reset.onclick = () => { S.pages[S.page] = { cuts: [], flags: [{}] }; drawLayer(); };
     E.clear.onclick = async () => {
       if (!Object.keys(S.pages).length) return;
       const ok = await showConfirmDialog({ title: 'Hapus Semua Garis?', icon: '✂', tone: 'warn', message: 'Semua garis potong, tanda Abaikan, dan Sambung di seluruh halaman akan dihapus.', confirmLabel: 'Hapus Semua', cancelLabel: 'Batal' });
       if (!ok) return;
-      S.pages = {}; drawLayer();
+      S.pages = {}; refresh();
     };
-    E.prev.onclick = () => goPage(S.page - 1);
-    E.next.onclick = () => goPage(S.page + 1);
+    E.hfbtn.onclick = e => { e.stopPropagation(); E.hfpop.hidden = !E.hfpop.hidden; };
+    E.hfpop.addEventListener('click', e => e.stopPropagation());
+    ov.addEventListener('click', () => { if (!E.hfpop.hidden) E.hfpop.hidden = true; });
+    E.hfApply.onclick = () => {
+      const t = Math.min(40, Math.max(0, parseFloat(E.hfTop.value) || 0));
+      const b = Math.min(40, Math.max(0, parseFloat(E.hfBot.value) || 0));
+      applyBands(t / 100, b / 100);
+      E.hfpop.hidden = true;
+      toast(`Strip atas ${t}% & bawah ${b}% diabaikan di ${S.n} halaman`, 'success');
+    };
+    E.prev.onclick = () => goPage(S.cur - 1);
+    E.next.onclick = () => goPage(S.cur + 1);
     E.pg.onfocus = () => E.pg.select();
-    E.pg.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); goPage(parseInt(E.pg.value, 10) || S.page); E.pg.blur(); } };
-    E.pg.onblur = () => { const n = parseInt(E.pg.value, 10); if (n && n !== S.page) goPage(n); else E.pg.value = S.page; };
+    E.pg.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); goPage(parseInt(E.pg.value, 10) || S.cur); E.pg.blur(); } };
+    E.pg.onblur = () => { E.pg.value = S.cur; };
     E.zout.onclick = () => setZoom(S.zoom - 0.25);
     E.zin.onclick = () => setZoom(S.zoom + 0.25);
     E.fit.onclick = () => setZoom(1);
 
-    E.layer.addEventListener('click', onLayerClick);
-    E.layer.addEventListener('pointerdown', onHandleDown);
+    E.scroll.addEventListener('scroll', () => {
+      if (S.scrollRaf) return;
+      const run = () => { if (!S.scrollRaf) return; S.scrollRaf = 0; updateView(); };
+      S.scrollRaf = requestAnimationFrame(run) || 1;
+      setTimeout(run, 120); // cadangan bila rAF tertahan
+    }, { passive: true });
+    E.list.addEventListener('pointerdown', onPointerDown);
+    E.list.addEventListener('pointerup', onPointerUp);
+    E.list.addEventListener('pointercancel', () => { S.tap = null; });
+    E.list.addEventListener('click', onListClick);
 
     let rt = null;
-    window.addEventListener('resize', () => { if (!S.open) return; clearTimeout(rt); rt = setTimeout(renderPage, 200); });
+    window.addEventListener('resize', () => { if (!S.open || !S.slots.length) return; clearTimeout(rt); rt = setTimeout(() => relayoutKeep(S.zoom), 200); });
   }
 
   function showBusy(t) { E.busyTxt.textContent = t; E.busy.classList.add('on'); }
@@ -11382,7 +11422,8 @@ function mobileStudyMenuHome() {
   // ---------- Buka / tutup ----------
   function annotationsExist() {
     if (draftHighlights.length) return true;
-    if (Object.keys(getSavedHighlightsMap(activeCourse)).some(k => Array.isArray(getSavedHighlightsMap(activeCourse)[k]) && getSavedHighlightsMap(activeCourse)[k].length)) return true;
+    const hm = getSavedHighlightsMap(activeCourse);
+    if (Object.keys(hm).some(k => Array.isArray(hm[k]) && hm[k].length)) return true;
     for (const kind of ['text', 'image']) {
       const m = annWork[kind] || {};
       if (Object.keys(m).some(k => Array.isArray(m[k]) && m[k].length)) return true;
@@ -11408,6 +11449,7 @@ function mobileStudyMenuHome() {
     S.name = String(activeCourse.title || 'dokumen').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '').trim() || 'dokumen';
     S.pages = {}; S.zoom = 1; S.size = 'card'; E.size.value = 'card';
     S.open = true; S.busy = true;
+    E.hfpop.hidden = true;
     ov.hidden = false;
     setNote('');
     showBusy('Menyiapkan PDF...');
@@ -11428,19 +11470,34 @@ function mobileStudyMenuHome() {
       S.doc = await pdfjsLib.getDocument({ data: src.slice(0) }).promise;
       if (!S.open) { try { S.doc.destroy(); } catch (e) {} S.doc = null; return; }
       S.n = S.doc.numPages;
-      S.page = Math.min(Math.max(1, ed.curPage || 1), S.n);
+      // Ukuran semua halaman dibaca dulu: kerangka gulir akurat, scrollbar tidak loncat
+      S.dims = new Array(S.n + 1);
+      for (let s = 1; s <= S.n; s += 20) {
+        setBusyText(`Membaca ukuran halaman ${Math.min(S.n, s + 19)} / ${S.n}...`);
+        const batch = [];
+        for (let p = s; p < Math.min(S.n + 1, s + 20); p++) {
+          batch.push(S.doc.getPage(p).then(pg => { const v = pg.getViewport({ scale: 1 }); S.dims[p] = { w: v.width, h: v.height }; }));
+        }
+        await Promise.all(batch);
+        if (!S.open) return;
+      }
       const notes = [];
       if (withAnn) notes.push(unsaved
         ? 'Pemecahan bekerja pada halaman PDF aktif saat ini: highlight/teks/foto (termasuk yang belum disimpan) ikut tercetak permanen pada hasil pecahan.'
         : 'Highlight/teks/foto yang sudah ada ikut tercetak permanen pada hasil pecahan.');
       if (!S.fromLocal) notes.push('Hasil akan dibuka sebagai PDF Mandiri Baru; mata kuliah di rak tidak diubah.');
       setNote(notes.join(' '));
+      buildList();
       S.busy = false;
       hideBusy();
-      await renderPage();
-      // Cek cepat lapisan teks halaman aktif untuk memberi tahu PDF scan sejak awal
+      layout();
+      refresh();
+      const start = Math.min(Math.max(1, ed.curPage || 1), S.n);
+      goPage(start, false);
+      updateView();
+      // Cek cepat lapisan teks halaman awal untuk memberi tahu PDF scan sejak awal
       try {
-        const pg = await S.doc.getPage(S.page);
+        const pg = await S.doc.getPage(start);
         const tc = await pg.getTextContent();
         const chars = tc.items.reduce((a, it) => a + String(it.str || '').replace(/\s+/g, '').length, 0);
         if (chars < 20 && S.open) setNote(scanMsg() + (notes.length ? ' ' + notes.join(' ') : ''));
@@ -11457,56 +11514,159 @@ function mobileStudyMenuHome() {
   function close() {
     if (!ov) return;
     S.open = false;
-    S.rtok++;
-    if (S.renderTask) { try { S.renderTask.cancel(); } catch (e) {} S.renderTask = null; }
+    S.gen++;
+    for (let p = 1; p < S.slots.length; p++) if (S.slots[p]) release(p);
     if (S.doc) { try { S.doc.destroy(); } catch (e) {} }
-    S.doc = null; S.srcBytes = null; S.pages = {};
-    E.cv.width = 1; E.cv.height = 1;
-    E.layer.innerHTML = '';
+    S.doc = null; S.srcBytes = null; S.pages = {}; S.dims = []; S.slots = []; S.tops = []; S.hts = [];
+    S.live = new Set(); S.tap = null;
+    E.list.innerHTML = '';
     hideBusy();
     ov.hidden = true;
   }
 
-  // ---------- Render halaman (1 kanvas saja: hemat RAM) ----------
-  function goPage(n) {
-    n = Math.min(Math.max(1, n | 0), S.n);
-    if (n === S.page) { E.pg.value = S.page; return; }
-    S.page = n;
-    E.scroll.scrollTop = 0;
-    renderPage();
-  }
-  function setZoom(z) {
-    S.zoom = Math.min(3, Math.max(0.5, Math.round(z * 100) / 100));
-    renderPage();
-  }
-  async function renderPage() {
-    if (!S.open || !S.doc) return;
-    const p = S.page, token = ++S.rtok;
-    E.pg.value = p;
+  // ---------- Daftar halaman vertikal + lazy render ----------
+  function buildList() {
+    E.list.innerHTML = '';
+    S.slots = [null];
+    S.live = new Set();
+    const frag = document.createDocumentFragment();
+    for (let p = 1; p <= S.n; p++) {
+      const wrap = document.createElement('div');
+      wrap.className = 'splitpdf-pagewrap';
+      wrap.dataset.p = p;
+      wrap.innerHTML = `<div class="splitpdf-strip"><span class="splitpdf-strip-info"></span><button type="button" class="splitpdf-rst" data-reset="${p}" title="Reset garis potong, Abaikan & Sambung halaman ini saja">↺ Reset Hal ${p}</button></div>`
+        + `<div class="splitpdf-stage" data-ph="Halaman ${p}"><canvas></canvas><div class="splitpdf-layer" data-p="${p}"></div></div>`;
+      frag.appendChild(wrap);
+      const cv = wrap.querySelector('canvas');
+      cv.width = 0; cv.height = 0; // kanvas kosong sampai halaman masuk jendela render
+      S.slots.push({ wrap, info: wrap.querySelector('.splitpdf-strip-info'), stage: wrap.querySelector('.splitpdf-stage'), cv, layer: wrap.querySelector('.splitpdf-layer'), task: null, scale: 0 });
+    }
+    E.list.appendChild(frag);
     E.tot.textContent = '/ ' + S.n;
+  }
+  function layout() {
+    const avail = Math.max(220, E.scroll.clientWidth - 24);
+    let maxW = 1;
+    for (let p = 1; p <= S.n; p++) maxW = Math.max(maxW, S.dims[p].w);
+    S.cssScale = (Math.min(avail, 1000) / maxW) * S.zoom;
+    for (let p = 1; p <= S.n; p++) {
+      const sl = S.slots[p], d = S.dims[p];
+      const w = Math.round(d.w * S.cssScale), h = Math.round(d.h * S.cssScale);
+      sl.stage.style.width = w + 'px';
+      sl.stage.style.height = h + 'px';
+      sl.wrap.style.width = w + 'px';
+    }
+    S.tops = [0]; S.hts = [0];
+    for (let p = 1; p <= S.n; p++) { S.tops.push(S.slots[p].wrap.offsetTop); S.hts.push(S.slots[p].wrap.offsetHeight); }
+    E.zl.textContent = Math.round(S.zoom * 100) + '%';
+  }
+  function targetScale(p) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let rs = S.cssScale * dpr;
+    if (S.dims[p].w * rs > 4096) rs = 4096 / S.dims[p].w;
+    return Math.round(rs * 1000) / 1000;
+  }
+  function release(p) {
+    const sl = S.slots[p];
+    if (!sl) return;
+    if (sl.task) { try { sl.task.cancel(); } catch (e) {} sl.task = null; }
+    sl.cv.width = 0; sl.cv.height = 0;
+    sl.scale = 0;
+    sl.layer.innerHTML = '';
+  }
+  function pageAt(y) {
+    let lo = 1, hi = S.n;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (S.tops[mid] <= y) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+  function setLive(from, to) {
+    const next = new Set();
+    for (let p = Math.max(1, from); p <= Math.min(S.n, to); p++) next.add(p);
+    for (const p of S.live) if (!next.has(p)) release(p);
+    for (const p of next) if (!S.live.has(p)) drawLayer(p);
+    S.live = next;
+    pump();
+  }
+  function updateView() {
+    if (!S.open || !S.slots.length || S.busy) return;
+    const st = E.scroll.scrollTop, vh = E.scroll.clientHeight;
+    const first = pageAt(st), last = pageAt(st + vh);
+    let best = first, bestVis = -1;
+    for (let p = first; p <= last; p++) {
+      const vis = Math.min(S.tops[p] + S.hts[p], st + vh) - Math.max(S.tops[p], st);
+      if (vis > bestVis) { bestVis = vis; best = p; }
+    }
+    if (Date.now() > (S.navUntil || 0)) setCur(best);
+    setLive(first - BUF, last + BUF);
+  }
+  function setCur(p) {
+    S.cur = p;
+    if (document.activeElement !== E.pg) E.pg.value = p;
     E.prev.disabled = p <= 1;
     E.next.disabled = p >= S.n;
-    E.zl.textContent = Math.round(S.zoom * 100) + '%';
+  }
+  function goPage(n, smooth = true) {
+    if (!S.slots.length) return;
+    n = Math.min(Math.max(1, n | 0), S.n);
+    setCur(n);
+    S.navUntil = smooth ? Date.now() + 900 : 0;
+    const top = S.tops[n] - 8;
+    if (smooth && E.scroll.scrollTo) E.scroll.scrollTo({ top, behavior: 'smooth' });
+    else E.scroll.scrollTop = top;
+    setLive(n - BUF, n + BUF); // tujuan langsung dirender tanpa menunggu gulir selesai
+  }
+  function relayoutKeep(z) {
+    const p = S.cur || 1;
+    const frac = S.hts[p] ? (E.scroll.scrollTop - S.tops[p]) / S.hts[p] : 0;
+    S.zoom = z;
+    S.gen++;
+    for (const q of S.live) { const sl = S.slots[q]; if (sl.task) { try { sl.task.cancel(); } catch (e) {} sl.task = null; } sl.scale = 0; }
+    layout();
+    E.scroll.scrollTop = S.tops[p] + frac * S.hts[p];
+    for (const q of S.live) drawLayer(q);
+    updateView();
+    pump();
+  }
+  function setZoom(z) {
+    z = Math.min(3, Math.max(0.5, Math.round(z * 100) / 100));
+    if (!S.slots.length) { S.zoom = z; return; }
+    relayoutKeep(z);
+  }
+  async function pump() {
+    if (S.pumping || !S.open || S.busy) return;
+    S.pumping = true;
+    try {
+      while (S.open && !S.busy) {
+        let pick = 0, dist = Infinity;
+        for (const p of S.live) {
+          if (S.slots[p].scale === targetScale(p)) continue;
+          const d = Math.abs(p - S.cur);
+          if (d < dist) { dist = d; pick = p; }
+        }
+        if (!pick) break;
+        await renderSlot(pick);
+      }
+    } finally { S.pumping = false; }
+  }
+  async function renderSlot(p) {
+    const sl = S.slots[p], gen = S.gen, rs = targetScale(p);
     let page;
-    try { page = await S.doc.getPage(p); } catch (e) { return; }
-    if (token !== S.rtok) return;
-    const vp1 = page.getViewport({ scale: 1 });
-    const avail = Math.max(220, E.scroll.clientWidth - 24);
-    const cssScale = (Math.min(avail, 1000) / vp1.width) * S.zoom;
-    E.stage.style.width = Math.round(vp1.width * cssScale) + 'px';
-    E.stage.style.height = Math.round(vp1.height * cssScale) + 'px';
-    drawLayer();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let rs = cssScale * dpr;
-    if (vp1.width * rs > 4096) rs = 4096 / vp1.width;
+    try { page = await S.doc.getPage(p); } catch (e) { sl.scale = rs; return; }
+    if (!S.open || gen !== S.gen || !S.live.has(p)) return;
     const vp = page.getViewport({ scale: rs });
-    if (S.renderTask) { try { S.renderTask.cancel(); } catch (e) {} S.renderTask = null; }
-    E.cv.width = Math.floor(vp.width);
-    E.cv.height = Math.floor(vp.height);
-    const task = page.render({ canvasContext: E.cv.getContext('2d'), viewport: vp });
-    S.renderTask = task;
-    try { await task.promise; } catch (e) { if (!(e && e.name === 'RenderingCancelledException')) console.error(e); }
-    if (S.renderTask === task) S.renderTask = null;
+    if (sl.task) { try { sl.task.cancel(); } catch (e) {} }
+    sl.cv.width = Math.floor(vp.width);
+    sl.cv.height = Math.floor(vp.height);
+    const task = page.render({ canvasContext: sl.cv.getContext('2d'), viewport: vp });
+    sl.task = task;
+    try {
+      await task.promise;
+      if (sl.task === task && S.live.has(p)) sl.scale = rs;
+    } catch (e) {
+      if (!(e && e.name === 'RenderingCancelledException')) { console.error(e); sl.scale = rs; }
+    } finally {
+      if (sl.task === task) sl.task = null;
+    }
   }
 
   // ---------- Model potongan ----------
@@ -11537,16 +11697,28 @@ function mobileStudyMenuHome() {
     }
     return { groups, labels };
   }
-  function updateCounts(x) {
+  // Perbarui nomor soal lintas halaman, penghitung, strip tiap halaman & lapisan halaman yang tampil
+  function refresh() {
+    if (!S.open || !S.slots.length) return;
+    const { groups, labels } = computeAll();
+    S.labels = labels;
+    const x = groups.length;
     E.est.textContent = `Estimasi hasil: ${x} soal (dari ${S.n} halaman)`;
     E.go.textContent = `Proses & Pecah (${x} Soal) →`;
     E.go.disabled = x === 0;
+    for (let p = 1; p <= S.n; p++) {
+      const st = S.pages[p] || { cuts: [] };
+      let k = 0, j = 0;
+      for (let i = 0; i <= st.cuts.length; i++) { const l = labels[p + ':' + i]; if (l && l.kind === 'soal') k++; if (l && l.kind === 'join') j++; }
+      const txt = `Halaman ${p} dari ${S.n} • ` + (k || j ? `<em>${k} soal</em>${j ? ' + sambungan' : ''}` : 'tidak ada soal');
+      if (S.slots[p].info.innerHTML !== txt) S.slots[p].info.innerHTML = txt;
+    }
+    for (const p of S.live) drawLayer(p);
   }
-  function drawLayer() {
-    if (!S.open) return;
-    const p = S.page, st = pst(p);
-    const { groups, labels } = computeAll();
-    updateCounts(groups.length);
+  function drawLayer(p) {
+    if (!S.open || !S.slots[p]) return;
+    const st = S.pages[p] || { cuts: [], flags: [{}] };
+    const labels = S.labels || {};
     const b = [0, ...st.cuts, 1];
     let html = '';
     for (let i = 0; i < b.length - 1; i++) {
@@ -11558,58 +11730,95 @@ function mobileStudyMenuHome() {
       html += `<div class="splitpdf-slice${cls}" style="top:${(b[i] * 100).toFixed(3)}%;height:${((b[i + 1] - b[i]) * 100).toFixed(3)}%"><div class="splitpdf-badges"><span class="splitpdf-lbl">${txt}</span><span class="splitpdf-acts">${acts}</span></div></div>`;
     }
     st.cuts.forEach((y, j) => {
-      html += `<div class="splitpdf-cut" data-cut="${j}" style="top:${(y * 100).toFixed(3)}%"><div class="splitpdf-handle" data-h="${j}" title="Tarik untuk menggeser">≡</div><button type="button" class="splitpdf-del" data-del="${j}" title="Hapus garis potong">×</button></div>`;
+      html += `<div class="splitpdf-cut" style="top:${(y * 100).toFixed(3)}%"><div class="splitpdf-handle" data-h="${j}" title="Tarik untuk menggeser">≡</div><button type="button" class="splitpdf-del" data-del="${j}" title="Hapus garis potong">×</button></div>`;
     });
-    E.layer.innerHTML = html;
+    S.slots[p].layer.innerHTML = html;
   }
-  function addCut(y) {
-    if (y <= 0.005 || y >= 0.995) return;
-    const st = pst(S.page);
-    if (st.cuts.some(c => Math.abs(c - y) < 0.006)) return;
+  function addCutP(p, y) {
+    if (y <= 0.005 || y >= 0.995) return false;
+    const st = pst(p);
+    if (st.cuts.some(c => Math.abs(c - y) < 0.006)) return false;
     let k = 0;
     while (k < st.cuts.length && st.cuts[k] < y) k++;
     st.cuts.splice(k, 0, y);
     const base = st.flags[k] || {};
     st.flags.splice(k + 1, 0, { ignore: !!base.ignore });
-    drawLayer();
+    return true;
   }
-  function removeCut(j) {
-    const st = pst(S.page);
+  function removeCutP(p, j) {
+    const st = pst(p);
     st.cuts.splice(j, 1);
     st.flags.splice(j + 1, 1);
     if (!st.flags.length) st.flags = [{}];
-    drawLayer();
   }
-  function onLayerClick(e) {
+  // Sapu jagat: strip atas & bawah tiap halaman diabaikan, garis soal di tengah tetap
+  function applyBands(top, bot) {
+    for (let p = 1; p <= S.n; p++) {
+      const st = pst(p);
+      if (top > 0.005) {
+        while (st.cuts.length && st.cuts[0] <= top + 0.006) removeCutP(p, 0);
+        const old = st.flags[0] || {};
+        st.cuts.unshift(top);
+        st.flags.splice(0, 1, { ignore: true }, { ignore: !!old.ignore, join: !!old.join });
+      }
+      if (bot > 0.005) {
+        const yb = 1 - bot;
+        while (st.cuts.length && st.cuts[st.cuts.length - 1] >= yb - 0.006) removeCutP(p, st.cuts.length - 1);
+        if (yb > (st.cuts.length ? st.cuts[st.cuts.length - 1] : 0) + 0.006) { st.cuts.push(yb); st.flags.push({ ignore: true }); }
+      }
+    }
+    refresh();
+  }
+
+  // ---------- Interaksi: ketuk vs gulir, geser garis, tombol potongan ----------
+  function onListClick(e) {
+    const rst = e.target.closest('[data-reset]');
+    if (rst) { const p = +rst.dataset.reset; delete S.pages[p]; refresh(); return; }
+    const layer = e.target.closest('.splitpdf-layer');
+    if (!layer) return;
+    const p = +layer.dataset.p;
     const act = e.target.closest('[data-act]');
     if (act) {
-      e.stopPropagation();
-      const st = pst(S.page), i = +act.dataset.i;
+      const st = pst(p), i = +act.dataset.i;
       const f = st.flags[i] || (st.flags[i] = {});
       if (act.dataset.act === 'ign') { f.ignore = !f.ignore; if (f.ignore) f.join = false; }
       else f.join = !f.join;
-      drawLayer();
+      refresh();
       return;
     }
     const del = e.target.closest('[data-del]');
-    if (del) { e.stopPropagation(); removeCut(+del.dataset.del); return; }
-    if (e.target.closest('.splitpdf-handle')) return;
-    const r = E.layer.getBoundingClientRect();
-    if (!r.height) return;
-    addCut((e.clientY - r.top) / r.height);
+    if (del) { removeCutP(p, +del.dataset.del); refresh(); }
   }
-  function onHandleDown(e) {
+  function onPointerDown(e) {
     const h = e.target.closest('.splitpdf-handle');
-    if (!h) return;
+    if (h) { startDrag(e, h); return; }
+    S.tap = null;
+    if (e.button && e.button !== 0) return;
+    const layer = e.target.closest('.splitpdf-layer');
+    if (!layer || e.target.closest('.splitpdf-act, .splitpdf-del')) return;
+    S.tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), layer };
+  }
+  function onPointerUp(e) {
+    const tp = S.tap;
+    S.tap = null;
+    if (!tp || tp.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - tp.x, e.clientY - tp.y) >= 8 || Date.now() - tp.t > 1000) return; // usapan/gulir, bukan ketukan
+    const r = tp.layer.getBoundingClientRect();
+    if (!r.height) return;
+    if (addCutP(+tp.layer.dataset.p, (e.clientY - r.top) / r.height)) refresh();
+  }
+  function startDrag(e, h) {
     e.preventDefault();
     e.stopPropagation();
-    const j = +h.dataset.h, st = pst(S.page), line = h.parentNode;
+    S.tap = null;
+    const layer = h.closest('.splitpdf-layer');
+    const p = +layer.dataset.p, j = +h.dataset.h, st = pst(p), line = h.parentNode;
     const lo = (j > 0 ? st.cuts[j - 1] : 0) + 0.006, hi = (j < st.cuts.length - 1 ? st.cuts[j + 1] : 1) - 0.006;
     try { h.setPointerCapture(e.pointerId); } catch (x) {}
     line.classList.add('dragging');
     let y = st.cuts[j];
     const move = ev => {
-      const r = E.layer.getBoundingClientRect();
+      const r = layer.getBoundingClientRect();
       y = Math.min(hi, Math.max(lo, (ev.clientY - r.top) / r.height));
       line.style.top = (y * 100).toFixed(3) + '%';
     };
@@ -11618,7 +11827,7 @@ function mobileStudyMenuHome() {
       h.removeEventListener('pointerup', up);
       h.removeEventListener('pointercancel', up);
       st.cuts[j] = y;
-      drawLayer();
+      refresh();
     };
     h.addEventListener('pointermove', move);
     h.addEventListener('pointerup', up);
@@ -11626,7 +11835,14 @@ function mobileStudyMenuHome() {
   }
 
   // ---------- Auto Deteksi (PDF teks) ----------
-  const PAGE_NO_RE = /^(?:hal(?:aman)?\.?|page|[-–])?\s*\d{1,4}\s*[-–]?\s*(?:(?:\/|dari|of)\s*\d{1,4})?$/i;
+  const PAGE_NO_RE = /^(?:(?:hal(?:aman)?|page|pg)\.?\s*)?[-–]?\s*\d{1,4}\s*[-–]?\s*(?:(?:\/|dari|of)\s*\d{1,4})?$/i;
+  const DATE_RE = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/;
+  const TIME_RE = /\b\d{1,2}[:.]\d{2}(?::\d{2})?\s*(?:AM|PM|WIB|WITA|WIT)?\b/i;
+  const URL_RE = /(?:https?:\/\/|file:\/\/\/?|about:blank|www\.)\S*/i;
+  const OPT_RE = /^\(?[A-Ea-e][.)]\s/;
+  function isArtifact(t) {
+    return PAGE_NO_RE.test(t) || URL_RE.test(t) || (DATE_RE.test(t) && (TIME_RE.test(t) || t.length < 40)) || (/^\d{1,2}[:.]\d{2}\s*(AM|PM)?$/i.test(t));
+  }
   function toLines(items, vp) {
     const arr = [];
     for (const it of items) {
@@ -11642,7 +11858,7 @@ function mobileStudyMenuHome() {
       const L = lines[lines.length - 1];
       if (L && Math.abs(a.base - L.base) < Math.max(2, Math.min(a.fs, L.fs) * 0.45)) {
         L.items.push(a); L.x = Math.min(L.x, a.x); L.top = Math.min(L.top, a.top); L.base = Math.max(L.base, a.base);
-      } else lines.push({ base: a.base, x: a.x, top: a.top, items: [a] });
+      } else lines.push({ base: a.base, x: a.x, top: a.top, fs: a.fs, items: [a] });
     }
     for (const L of lines) {
       L.items.sort((a, b) => a.x - b.x);
@@ -11651,18 +11867,27 @@ function mobileStudyMenuHome() {
         if (endX !== null && a.x - endX > a.fs * 0.2 && !/\s$/.test(t)) t += ' ';
         t += a.str; endX = a.x + a.w;
       }
-      L.text = t.trim();
+      L.text = t.replace(/\s+/g, ' ').trim();
       L.chars = L.text.replace(/\s+/g, '').length;
     }
+    lines.sort((a, b) => a.top - b.top || a.x - b.x);
     return lines;
   }
+  // Pola awal soal: Soal #1, Soal No. 1, No. #1, No 1, Pertanyaan 1, #1, 1., 01., 1), (1)
   function matchNum(t) {
-    let m = /^(?:no(?:mor)?|soal)\.?\s*(\d{1,3})\b/i.exec(t);
+    let m = /^(?:soal|pertanyaan|question)\s*(?:no(?:mor)?\.?\s*)?#?\s*(\d{1,3})(?![\d\/:.,]\d)(?!\d)/i.exec(t);
+    if (m) return { num: +m[1], style: 'kw' };
+    m = /^no(?:mor)?\.?\s*#?\s*(\d{1,3})(?!\d)(?!\s*[\/:]\d)/i.exec(t);
     if (m) return { num: +m[1], style: 'no' };
-    m = /^(\d{1,3})\s*([.)])(?!\d)/.exec(t);
+    m = /^#\s*(\d{1,3})(?!\d)/.exec(t);
+    if (m) return { num: +m[1], style: 'hash' };
+    m = /^\((\d{1,3})\)/.exec(t);
+    if (m) return { num: +m[1], style: '()' };
+    m = /^(\d{1,3})\s*([.)])(?![\d\/])/.exec(t);
     if (m) { const n = +m[1]; if (n < 1 || n > 500) return null; return { num: n, style: m[2] }; }
     return null;
   }
+  const STYLE_RANK = { kw: 5, hash: 4, no: 3, '.': 2, '()': 1, ')': 0 };
   const sumChars = ls => ls.reduce((a, l) => a + l.chars, 0);
 
   async function autoDetect() {
@@ -11686,89 +11911,147 @@ function mobileStudyMenuHome() {
         const lines = toLines(tc.items, vp);
         const chars = sumChars(lines);
         if (chars < 20) textless++;
-        info.push({ p, W: vp.width, H: vp.height, lines, chars });
-        try { page.cleanup(); } catch (e) {}
+        const ls = lines.filter(l => l.chars > 1);
+        info.push({ p, W: vp.width, H: vp.height, lines, chars, minX: ls.length ? Math.min(...ls.map(l => l.x)) : 0 });
         if (p % 4 === 0) await tick();
       }
-      // 1) Kandidat nomor soal di margin kiri halaman
+      const textPages = info.filter(pi => pi.chars >= 20);
+
+      // 1) Header/footer cetak: teks berulang (angka dinormalkan) di zona atas 12% / bawah 12% pada >= 35% halaman, atau artefak cetak
+      const zoneOf = (l, H) => (l.top < H * 0.12 ? 'T' : l.top > H * 0.88 ? 'B' : '');
+      const hKey = l => l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').toLowerCase();
+      const rep = {};
+      for (const pi of textPages) {
+        const seen = new Set();
+        for (const l of pi.lines) { const z = zoneOf(l, pi.H); if (z && !matchNum(l.text)) seen.add(z + '|' + hKey(l)); }
+        seen.forEach(k => { rep[k] = (rep[k] || 0) + 1; });
+      }
+      const repMin = Math.max(2, Math.ceil(textPages.length * 0.35));
+      // Baris berpola nomor soal (Soal #5 ...) tidak pernah dianggap header/footer berulang
+      const isHF = (l, H) => { const z = zoneOf(l, H); if (!z) return false; if (isArtifact(l.text)) return true; return !matchNum(l.text) && (rep[z + '|' + hKey(l)] || 0) >= repMin; };
+
+      // 2) Kandidat nomor soal (bukan header/footer, bukan opsi jawaban)
       const cands = [];
       for (const pi of info) {
-        const ls = pi.lines.filter(l => l.chars > 1);
-        if (!ls.length) continue;
-        const minX = Math.min(...ls.map(l => l.x));
-        const tol = Math.max(18, pi.W * 0.035);
         for (const l of pi.lines) {
-          if (l.x > minX + tol) continue; // penomoran rincian yang menjorok ke kanan ditolak
+          if (OPT_RE.test(l.text) || isHF(l, pi.H)) continue;
           const m = matchNum(l.text);
-          if (m) cands.push({ p: pi.p, top: l.top, num: m.num, style: m.style });
+          if (m) cands.push({ p: pi.p, top: l.top, num: m.num, style: m.style, rel: l.x - pi.minX, line: l });
         }
       }
-      // 2) Gaya penomoran dominan + urutan menaik yang masuk akal
+      // 3) Pola dominan (pola eksplisit Soal #/No/# diutamakan)
       const cnt = {};
       cands.forEach(c => { cnt[c.style] = (cnt[c.style] || 0) + 1; });
-      const dom = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      const styles = Object.keys(cnt);
+      const explicit = styles.filter(s => STYLE_RANK[s] >= 3 && cnt[s] >= 2).sort((a, b) => cnt[b] - cnt[a] || STYLE_RANK[b] - STYLE_RANK[a]);
+      const dom = explicit[0] || styles.sort((a, b) => cnt[b] - cnt[a] || STYLE_RANK[b] - STYLE_RANK[a])[0];
+      let dc = cands.filter(c => c.style === dom);
+      // 4) Margin kiri dominan: kluster X terkiri (relatif tepi teks halaman); sub-poin yang menjorok > 18 pt ditolak
+      if (dc.length) {
+        const xs = dc.map(c => c.rel).sort((a, b) => a - b);
+        const need = Math.max(2, Math.ceil(xs.length * 0.25));
+        let margin = xs[0];
+        for (const x0 of xs) { if (xs.filter(x => x >= x0 && x <= x0 + 18).length >= need) { margin = x0; break; } }
+        dc = dc.filter(c => c.rel <= margin + 18);
+      }
+      // 5) Urutan nomor menaik yang masuk akal
       const acc = [];
       let last = null;
-      for (const c of cands) {
-        if (c.style !== dom) continue;
+      for (const c of dc) {
         if (last === null) { acc.push(c); last = c.num; continue; }
         if (c.num > last && c.num <= last + 5) { acc.push(c); last = c.num; }
         else if (c.num === 1 && last >= 2) { acc.push(c); last = 1; }
       }
       if (!acc.length) {
         S.busy = false; hideBusy();
-        setNote(textless > S.n / 2 ? scanMsg() : 'Pola nomor soal (1. / 1) / No. 1 / Soal 1) tidak ditemukan. Silakan ketuk di sela antar-soal untuk memasang garis potong secara manual.');
+        setNote(textless > S.n / 2 ? scanMsg() : 'Pola nomor soal (Soal #1 / No. 1 / #1 / 1. / 1) / (1)) tidak ditemukan. Silakan ketuk di sela antar-soal untuk memasang garis potong secara manual.');
         return;
       }
-      // 3) Susun garis potong per halaman
-      // Header berjalan = teks di 8% atas yang berulang di >= 2 halaman (angka diabaikan)
-      const hKey = l => l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').toLowerCase();
-      const hCount = {};
-      for (const pi of info) {
-        const seen = new Set(pi.lines.filter(l => l.top < pi.H * 0.08).map(hKey));
-        seen.forEach(k => { hCount[k] = (hCount[k] || 0) + 1; });
-      }
-      const isRunHdr = (l, H) => l.top < H * 0.08 && hCount[hKey(l)] >= 2;
-      let hasGroup = false;
+
+      // 6) Susun garis potong per halaman
+      let hasGroup = false, hfCount = 0;
       for (const pi of info) {
         if (pi.chars < 20) continue; // halaman scan/gambar: garis manual dipertahankan
-        const H = pi.H;
+        const H = pi.H, L = pi.lines;
         const pc = acc.filter(c => c.p === pi.p);
+        const hf = new Set(L.filter(l => isHF(l, H) && !pc.some(c => c.line === l)));
         const firstTop = pc.length ? pc[0].top : Infinity;
-        const foot = pi.lines.filter(l => l.top > H * 0.9 && PAGE_NO_RE.test(l.text)).sort((a, b) => a.top - b.top)[0] || null;
-        const hdr = pi.lines.filter(l => l.top < firstTop - 2 && (isRunHdr(l, H) || (l.top < H * 0.08 && PAGE_NO_RE.test(l.text))));
-        const bodyAbove = pi.lines.filter(l => l !== foot && l.top < firstTop - 2 && !hdr.includes(l) && !PAGE_NO_RE.test(l.text));
-        const bodyChars = sumChars(bodyAbove);
-        const cuts = [], flags = [{}];
-        const push = (y, f) => { if (y <= 0.005 || y >= 0.995) return false; if (cuts.length && y - cuts[cuts.length - 1] < 0.01) return false; cuts.push(y); flags.push(f || {}); return true; };
-        let regionIdx = 0;
-        if (hdr.length && bodyChars >= 20) {
-          const hy = (Math.max(...hdr.map(l => l.base)) + 4) / H;
-          if (hy < (pc.length ? (firstTop - 8) / H : 1) - 0.01 && push(hy, {})) { flags[0].ignore = true; regionIdx = 1; }
+        const body = L.filter(l => !hf.has(l));
+        // Header atas (di atas soal pertama) & footer bawah (terpisah jelas di bawah teks terakhir)
+        const hdr = L.filter(l => hf.has(l) && zoneOf(l, H) === 'T' && l.top < firstTop - 2);
+        let hY = null, fY = null;
+        if (hdr.length) {
+          const hb = Math.max(...hdr.map(l => l.base));
+          const nxt = body.filter(l => l.top > hb).map(l => l.top);
+          const nt = nxt.length ? Math.min(...nxt) : null;
+          hY = (nt !== null ? Math.min((hb + nt) / 2, nt - 3) : hb + 6) / H;
         }
-        let firstPushed = false;
-        pc.forEach((c, ix) => { const y = (c.top - 8) / H; const ok = y >= 0.012 && push(y, {}); if (ix === 0) firstPushed = ok; });
-        if (!(pc.length && !firstPushed)) {
-          // Wilayah di atas soal pertama: sambungan soal halaman sebelumnya, atau kop/header yang dibuang
-          if (pi.p > 1 && hasGroup && bodyChars >= 20) flags[regionIdx].join = true;
-          else flags[regionIdx].ignore = true;
+        const ftr = L.filter(l => hf.has(l) && zoneOf(l, H) === 'B');
+        if (ftr.length) {
+          const ft = Math.min(...ftr.map(l => l.top));
+          const above = body.filter(l => l.base < ft + 1);
+          const lb = above.length ? Math.max(...above.map(l => l.base)) : 0;
+          if (ft - lb > 4) fY = Math.max((lb + ft) / 2, ft - 8) / H;
         }
-        if (foot) {
-          const fy = (foot.top - 4) / H;
-          if (fy > (cuts.length ? cuts[cuts.length - 1] : 0) + 0.02) { if (push(fy, { ignore: true })) {} }
+        // Garis soal: ~8 pt di atas teks soal, tidak mengiris baris di atasnya
+        const qYs = [];
+        for (const c of pc) {
+          const prev = L.filter(l => l.base < c.top + 1 && l !== c.line).map(l => l.base);
+          const pb = prev.length ? Math.max(...prev) : -Infinity;
+          qYs.push(Math.max(c.top - 8, (pb + c.top) / 2, 0) / H);
         }
+        // Titik potong berurutan: h (header) | q (soal) | f (footer)
+        let pts = [];
+        if (hY !== null) pts.push({ y: hY, k: 'h' });
+        qYs.forEach(y => pts.push({ y, k: 'q' }));
+        if (fY !== null) pts.push({ y: fY, k: 'f' });
+        pts.sort((a, b) => a.y - b.y);
+        const merged = [];
+        let hdrMerged = false;
+        for (const pt of pts) {
+          if (pt.y < 0.012 || pt.y > 0.988) continue;
+          const prev = merged[merged.length - 1];
+          if (prev && pt.y - prev.y < 0.01) {
+            if (prev.k === 'h' && pt.k === 'q') { merged[merged.length - 1] = pt; hdrMerged = true; }
+            continue;
+          }
+          merged.push(pt);
+        }
+        const firstAtTop = qYs.length > 0 && qYs[0] < 0.012;
+        const cuts = merged.map(pt => pt.y);
+        const flags = [];
+        const region = (y0, y1) => {
+          const bodyChars = sumChars(body.filter(l => l.top >= y0 * H - 2 && l.base <= y1 * H + 2 && !isArtifact(l.text)));
+          if (bodyChars >= 3 && pi.p > 1 && hasGroup) return { join: true };   // Kasus B: sambungan soal halaman sebelumnya
+          return { ignore: true };                                              // Kasus A / kop halaman 1: dibuang
+        };
+        for (let i = 0; i <= merged.length; i++) {
+          const startPt = i === 0 ? null : merged[i - 1];
+          const y0 = startPt ? startPt.y : 0, y1 = i < merged.length ? merged[i].y : 1;
+          if (i === 0) {
+            const k0 = merged.length ? merged[0].k : null;
+            if (k0 === 'h' || (k0 === 'q' && hdrMerged)) flags.push({ ignore: true }); // strip header cetak
+            else if (firstAtTop) flags.push({});                                      // soal mulai tepat di atas
+            else flags.push(region(y0, y1));
+          } else if (startPt.k === 'f') flags.push({ ignore: true });
+          else if (startPt.k === 'q') flags.push({});
+          else flags.push(region(y0, y1)); // potongan tepat di bawah header
+        }
+        hfCount += hdr.length || ftr.length ? 1 : 0;
         S.pages[pi.p] = { cuts, flags };
-        if (pc.length || flags.some(f => !f.ignore)) hasGroup = true;
+        if (pc.length || flags.some(f => f.join)) hasGroup = true;
       }
       S.busy = false; hideBusy();
-      drawLayer();
+      refresh();
       const total = computeAll().groups.length;
       if (textless > S.n / 2) setNote(scanMsg());
-      else setNote(`⚡ Auto Deteksi menemukan ${acc.length} nomor soal → ${total} soal. Periksa tiap halaman; geser garis, ✕ Abaikan, atau ↑ Sambung bila perlu.`);
+      else setNote(`⚡ Auto Deteksi menemukan ${acc.length} nomor soal → ${total} soal` + (hfCount ? `, header/footer cetak diabaikan otomatis di ${hfCount} halaman` : '') + '. Gulir & periksa tiap halaman; geser garis, ✕ Abaikan, atau ↑ Sambung bila perlu.');
+      pump();
     } catch (err) {
       console.error('Auto Deteksi:', err);
       S.busy = false; hideBusy();
       toast('Auto Deteksi gagal: ' + (err && err.message || err), 'error');
+      pump();
     }
   }
 
@@ -11822,8 +12105,9 @@ function mobileStudyMenuHome() {
       try { rot = ((sp.getRotation().angle % 360) + 360) % 360; } catch (e) {}
       if (rot === 0) {
         try {
-          if (!copied[part.page]) copied[part.page] = (await dst.copyPages(src, [part.page - 1]))[0];
           const box = visibleBox(sp);
+          if (!sp.node.Contents()) return { kind: 'blank', w: box.width, h: box.height * (part.b - part.t) }; // halaman tanpa isi: cukup ruang putih
+          if (!copied[part.page]) copied[part.page] = (await dst.copyPages(src, [part.page - 1]))[0];
           const top = box.y + box.height * (1 - part.t);
           const bottom = box.y + box.height * (1 - part.b);
           const emb = await dst.embedPage(copied[part.page], { left: box.x, right: box.x + box.width, bottom, top });
@@ -11862,7 +12146,7 @@ function mobileStudyMenuHome() {
         const w = it.w * scale, h = it.h * scale, x = (W - w) / 2;
         cursor -= h;
         if (it.kind === 'page') pg.drawPage(it.obj, { x, y: cursor, width: w, height: h });
-        else pg.drawImage(it.obj, { x, y: cursor, width: w, height: h });
+        else if (it.kind === 'img') pg.drawImage(it.obj, { x, y: cursor, width: w, height: h });
         cursor -= GAP * scale;
       }
     }
@@ -11998,8 +12282,8 @@ function mobileStudyMenuHome() {
     if (tag === 'input' || tag === 'select' || tag === 'textarea') { e.stopImmediatePropagation(); return; }
     e.stopImmediatePropagation();
     if (S.busy) return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goPage(S.page + 1); }
-    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goPage(S.page - 1); }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goPage(S.cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goPage(S.cur - 1); }
   }, true);
 
   window.PdfQuestionSplitter = { open, close, _state: S };
