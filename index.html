@@ -915,12 +915,12 @@
       #dashboardHeader > div > div > div { display: contents; }
       #dashboardHeader div.hd-home-accent { order: 0; margin-right: 2px; }
       #dashboardHeader > div > div > div:first-child > div:nth-child(2) { order: 1; }
-      #dashboardHeader button[onclick="openFilesModal()"] { order: 2; margin-left: auto; }
+      #dashboardHeader #btnHeaderEditPdf { order: 2; margin-left: auto; }
       #dashboardHeader button[onclick="openUploadModal()"] { order: 3; }
       #dashboardHeader #btnProfile { order: 4; margin-left: 0; position: relative; }
       #dashboardHeader #btnProfile::before { content: ""; position: absolute; left: -6px; top: 50%; width: 0; height: 22px; transform: translateY(-50%); border-left: 1px solid rgba(255, 255, 255, 0.25); pointer-events: none; }
       #dashboardHeader button[onclick="openSettingsModal()"] { order: 5; }
-      #dashboardHeader button[onclick="openFilesModal()"],
+      #dashboardHeader #btnHeaderEditPdf,
       #dashboardHeader button[onclick="openUploadModal()"],
       #dashboardHeader #btnProfile,
       #dashboardHeader button[onclick="openSettingsModal()"] { box-sizing: border-box; height: 40px; align-items: center; justify-content: center; }
@@ -1508,9 +1508,9 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button onclick="openFilesModal()" class="hd-home-sec inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-sm transition" title="Unduh file PDF versi Highlight">
+            <button id="btnHeaderEditPdf" onclick="edLocalPick()" class="hd-home-sec inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-sm transition" title="Edit PDF dari perangkat (stabilo, teks, foto)">
               <span style="white-space:nowrap">✏️</span>
-              <span style="white-space:nowrap">Edit File</span>
+              <span style="white-space:nowrap">Edit PDF</span>
             </button>
             <button onclick="openUploadModal()" class="hd-home-accent inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
               <span>+ Tambah Mata Kuliah</span>
@@ -2006,6 +2006,12 @@
       </div>
     </div>
 
+    <div id="edLocalBar" class="hidden shrink-0 bg-slate-900 border-t border-slate-700 px-2 py-1.5 gap-1.5">
+      <button type="button" id="edLocalDl" onclick="edLocalDownload()" class="edl-btn bg-emerald-600 hover:bg-emerald-500 border-emerald-500 text-white">⬇ <span>Unduh PDF</span></button>
+      <button type="button" id="edLocalCbt" onclick="edLocalHandoff('cbt')" class="edl-btn bg-orange-500 hover:bg-orange-400 border-orange-400 text-white">+ <span>Pilihan Ganda</span></button>
+      <button type="button" id="edLocalFc" onclick="edLocalHandoff('fc')" class="edl-btn bg-indigo-600 hover:bg-indigo-500 border-indigo-500 text-white">+ <span>Flashcard</span></button>
+    </div>
+
     <div class="shrink-0 bg-white border-t border-slate-200 shadow-[0_-4px_15px_rgba(15,23,42,0.08)]">
       <div class="max-w-3xl mx-auto px-2 py-2 gap-1.5" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;">
         <button type="button" id="edBtnPrev" onclick="edPrevPage()" style="justify-self:start" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">◀ Sebelumnya</button>
@@ -2014,6 +2020,20 @@
           <span>/ <span id="edTotalLabel">0</span></span>
         </div>
         <button type="button" id="edBtnNext" onclick="edNextPage()" style="justify-self:end" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">Berikutnya ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT PDF LOKAL: pemilih file + pilihan slot Flashcard ==================== -->
+  <input id="edLocalPdfInput" type="file" accept="application/pdf,.pdf" class="hidden" onchange="edLocalOnPicked(this)" />
+  <div id="edLocalFcModal" class="hidden fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4" style="z-index:70">
+    <div class="bg-slate-900 text-slate-100 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 class="font-bold text-base mb-1">Pasang sebagai apa?</h3>
+      <p class="text-xs text-slate-400 mb-4">PDF hasil edit akan dipasang otomatis ke modal Tambah Mata Kuliah (Flashcard).</p>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="edLocalPickSlot('soal')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Pasang sebagai PDF Soal Polos</button>
+        <button type="button" onclick="edLocalPickSlot('kunci')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Pasang sebagai PDF Jawaban Highlight</button>
+        <button type="button" onclick="edLocalPickSlot(null)" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-semibold">Batal</button>
       </div>
     </div>
   </div>
@@ -2767,7 +2787,7 @@
     }
 
     function saveDraftHighlightsLocally() {
-      if (!activeCourse) return;
+      if (!activeCourse || activeCourse.isLocal) return;
       try {
         if (draftHighlights.length > 0) {
           localStorage.setItem(getDraftStorageKey(activeCourse.id), JSON.stringify(draftHighlights));
@@ -3085,7 +3105,7 @@
     const SS_EDITOR_KEY = 'activePdfEditorState';
     let isEditorDirty = false;
     function edPersistState(pageNumber) {
-      if (!activeCourse || !ed.on) return;
+      if (!activeCourse || !ed.on || activeCourse.isLocal) return;
       try {
         sessionStorage.setItem(SS_EDITOR_KEY, JSON.stringify({
           courseId: activeCourse.id, pageNumber: pageNumber || 1,
@@ -4427,6 +4447,7 @@
     }
 
     async function saveDraftHighlights() {
+      if (activeCourse && activeCourse.isLocal) { showToast('Mode PDF lokal tidak disimpan ke cloud. Gunakan Unduh PDF atau + Pilihan Ganda / + Flashcard.', 'info'); return; }
       const hasHlDraft = draftHighlights.length > 0;
       const hasAnnDraft = annIsDirty();
       if (!activeCourse || (!hasHlDraft && !hasAnnDraft)) return;
@@ -4450,6 +4471,10 @@
       }
 
       const updatedSavedPages = { ...(activeCourse.saved_pages || {}) };
+      { // Lindungi metadata CBT (kunci jawaban & skor): selalu pakai versi terbaru dari daftar mata kuliah
+        const liveCbt = (coursesList.find(c => c.id === activeCourse.id) || {}).saved_pages;
+        if (liveCbt && liveCbt['__cbt__']) updatedSavedPages['__cbt__'] = liveCbt['__cbt__'];
+      }
       if (hasHlDraft) updatedSavedPages[COURSE_HIGHLIGHTS_KEY] = existingMap;
       if (hasAnnDraft) {
         annCleanup();
@@ -4568,6 +4593,154 @@
       }
     }
 
+    // ==================== EDIT PDF LOKAL / MANDIRI (memakai ulang editor ✏️ EDIT FILE) ====================
+    // PDF dari perangkat dibuka di ruang editor yang sama dengan edit mata kuliah rak, tetapi hanya di memori browser:
+    // tanpa unggah ke Supabase, tanpa entri rak, tanpa draf localStorage.
+    let isStandaloneLocalPdf = false;
+    const EDL_ID = '__local_pdf__';
+    let edLocalPdf = null;      // { name, bytes }
+    let edLocalSig = null;      // tanda state saat terakhir diunduh / diteruskan
+    let edLocalBusy = false;
+    let edLocalSlotResolve = null;
+    const edLocalBlobUrls = [];
+
+    function edLocalPick() {
+      const inp = document.getElementById('edLocalPdfInput');
+      inp.value = '';
+      inp.click();
+    }
+    function edLocalOnPicked(input) {
+      const f = input.files && input.files[0];
+      input.value = '';
+      if (f) edLocalOpen(f);
+    }
+    async function edLocalOpen(file) {
+      if (ed.on || activeCourse) return;
+      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+        showToast('Harap pilih file berformat PDF (.pdf)', 'error');
+        return;
+      }
+      try {
+        showToast('Membuka PDF...', 'info');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const probe = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        const n = probe.numPages;
+        try { probe.destroy(); } catch (e) {}
+        try { localStorage.removeItem(getDraftStorageKey(EDL_ID)); localStorage.removeItem(annDraftKey(EDL_ID)); } catch (e) {}
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        edLocalBlobUrls.push(url);
+        edLocalPdf = { name: file.name, bytes };
+        edLocalSig = null;
+        await openCourseEdit(EDL_ID, { id: EDL_ID, isLocal: true, title: file.name, total_pages: n, current_index: 0, soal_url: url, kunci_url: url, saved_pages: {} });
+      } catch (err) {
+        console.error('Edit PDF lokal:', err);
+        showToast(err && err.name === 'PasswordException' ? 'PDF terkunci kata sandi, tidak bisa dibuka' : 'File PDF tidak bisa dibaca', 'error');
+        if (!ed.on) edLocalCleanup();
+      }
+    }
+    function edLocalCurSig() { return annSerialize(annWork) + '|' + JSON.stringify(draftHighlights); }
+    function edLocalDirty() { return hasAnyDraft() && edLocalCurSig() !== edLocalSig; }
+    function edLocalCleanup() {
+      isStandaloneLocalPdf = false;
+      edLocalPdf = null;
+      edLocalSig = null;
+      edLocalBusy = false;
+      if (edLocalSlotResolve) { const r = edLocalSlotResolve; edLocalSlotResolve = null; r(null); }
+      edLocalBlobUrls.splice(0).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+      const v = document.getElementById('editView');
+      if (v) v.classList.remove('ed-local');
+      const bar = document.getElementById('edLocalBar');
+      if (bar) { bar.classList.add('hidden'); bar.classList.remove('ed-on'); }
+      const m = document.getElementById('edLocalFcModal');
+      if (m) m.classList.add('hidden');
+      ['edLocalDl', 'edLocalCbt', 'edLocalFc'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+    }
+    function edLocalBaseName() {
+      return ((edLocalPdf && edLocalPdf.name || '').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '').trim()) || 'dokumen';
+    }
+    function edLocalSetBusy(on, msg) {
+      edLocalBusy = on;
+      ['edLocalDl', 'edLocalCbt', 'edLocalFc'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = on; });
+      const loader = document.getElementById('edLoader');
+      if (loader) {
+        if (on) { document.getElementById('edLoaderText').textContent = msg || 'Memproses...'; loader.classList.remove('hidden'); }
+        else loader.classList.add('hidden');
+      }
+    }
+    async function edLocalBuild() {
+      annCleanup();
+      const hl = {};
+      draftHighlights.forEach(it => {
+        const k = String(it.page);
+        if (!Array.isArray(hl[k])) hl[k] = [];
+        hl[k].push({ id: it.id, rects: it.rects, text: it.text || '' });
+      });
+      const built = await buildHighlightedPdfBytes(edLocalPdf.bytes.slice(0).buffer, hl, annClone(annWork), { ignoreEncryption: true });
+      if (built.failedImages > 0) showToast(`${built.failedImages} foto sisipan gagal dimuat dan dilewati`, 'warning');
+      return built.bytes;
+    }
+    async function edLocalDownload() {
+      if (!isStandaloneLocalPdf || edLocalBusy) return;
+      edLocalSetBusy(true, 'Menggabungkan editan ke PDF...');
+      try {
+        await new Promise(r => setTimeout(r, 30));
+        const bytes = await edLocalBuild();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        a.download = `${edLocalBaseName()}_edited.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        edLocalSig = edLocalCurSig();
+        showToast('PDF berhasil diunduh', 'success');
+      } catch (err) {
+        console.error('Unduh PDF lokal gagal:', err);
+        showToast('Gagal membuat PDF: ' + (err && err.message || err), 'error');
+      } finally {
+        edLocalSetBusy(false);
+      }
+    }
+    function edLocalAskSlot() {
+      return new Promise(res => {
+        edLocalSlotResolve = res;
+        document.getElementById('edLocalFcModal').classList.remove('hidden');
+      });
+    }
+    function edLocalPickSlot(v) {
+      document.getElementById('edLocalFcModal').classList.add('hidden');
+      if (edLocalSlotResolve) { const r = edLocalSlotResolve; edLocalSlotResolve = null; r(v); }
+    }
+    async function edLocalHandoff(kind) {
+      if (!isStandaloneLocalPdf || edLocalBusy) return;
+      let file = null, slot = 'soal';
+      edLocalSetBusy(true, 'Menyiapkan PDF hasil edit...');
+      try {
+        await new Promise(r => setTimeout(r, 30));
+        const bytes = await edLocalBuild();
+        file = new File([bytes], `${edLocalBaseName()}.pdf`, { type: 'application/pdf' });
+      } catch (err) {
+        console.error('Menyiapkan PDF lokal gagal:', err);
+        showToast('Gagal memproses PDF: ' + (err && err.message || err), 'error');
+      } finally {
+        edLocalSetBusy(false);
+      }
+      if (!file) return;
+      if (kind === 'fc') {
+        slot = await edLocalAskSlot();
+        if (!slot || !isStandaloneLocalPdf) return;
+      }
+      // Tutup editor lewat jalur normal (tanpa konfirmasi: PDF sedang diteruskan), jebakan riwayat dipertahankan untuk modal berikutnya
+      exitStudyMode(true);
+      try {
+        openUploadModal();
+        if (typeof window.cbtSetUploadMode === 'function') window.cbtSetUploadMode(kind === 'cbt' ? 'cbt' : 'flashcard');
+        await handlePdfSelected(slot, file);
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memasang PDF ke modal: ' + (err && err.message || err), 'error');
+      }
+    }
+
     // ==================== MODAL FILE PDF HIGHLIGHT & UNDUH PDF UNTUK WA ====================
     function openFilesModal() {
       renderFilesModalList();
@@ -4618,29 +4791,11 @@
       });
     }
 
-    async function downloadHighlightedPdf(courseId) {
-      const course = coursesList.find(c => c.id === courseId);
-      if (!course) return;
-
-      const btn = document.getElementById(`btnDlPdf_${courseId}`);
-      const originalHtml = btn ? btn.innerHTML : '';
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<span>Memproses...</span>';
-      }
-
-      try {
-        showToast('Menyiapkan file PDF Highlight...', 'info');
-        const baseUrl = course.kunci_url || course.soal_url;
-        const response = await fetch(baseUrl);
-        if (!response.ok) throw new Error('Gagal mengunduh file dasar dari cloud');
-        const arrayBuffer = await response.arrayBuffer();
-
-        const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
-        const pages = pdfDoc.getPages();
-        const hlMap = getSavedHighlightsMap(course);
-        const annMapForPdf = getSavedAnnotations(course);
-        const annPdfCtx = { fonts: {}, images: {}, failedImages: 0 };
+    // Mesin ekspor pdf-lib bersama: dipakai Unduh PDF rak dan Edit PDF lokal (highlight + teks + foto)
+    async function buildHighlightedPdfBytes(arrayBuffer, hlMap, annMapForPdf, loadOpts) {
+      const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, loadOpts || {});
+      const pages = pdfDoc.getPages();
+      const annPdfCtx = { fonts: {}, images: {}, failedImages: 0 };
 
         for (let i = 0; i < pages.length; i++) {
           const pageNum = i + 1;
@@ -4673,11 +4828,34 @@
 
           await drawAnnotationsOnPdfPage(pdfDoc, page, pageNum, width, height, annMapForPdf, annPdfCtx);
         }
-        if (annPdfCtx.failedImages > 0) {
-          showToast(`${annPdfCtx.failedImages} foto sisipan gagal dimuat dan dilewati`, 'warning');
+      const bytes = await pdfDoc.save();
+      return { bytes, failedImages: annPdfCtx.failedImages };
+    }
+
+    async function downloadHighlightedPdf(courseId) {
+      const course = coursesList.find(c => c.id === courseId);
+      if (!course) return;
+
+      const btn = document.getElementById(`btnDlPdf_${courseId}`);
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Memproses...</span>';
+      }
+
+      try {
+        showToast('Menyiapkan file PDF Highlight...', 'info');
+        const baseUrl = course.kunci_url || course.soal_url;
+        const response = await fetch(baseUrl);
+        if (!response.ok) throw new Error('Gagal mengunduh file dasar dari cloud');
+        const arrayBuffer = await response.arrayBuffer();
+
+        const built = await buildHighlightedPdfBytes(arrayBuffer, getSavedHighlightsMap(course), getSavedAnnotations(course));
+        const pdfBytes = built.bytes;
+        if (built.failedImages > 0) {
+          showToast(`${built.failedImages} foto sisipan gagal dimuat dan dilewati`, 'warning');
         }
 
-        const pdfBytes = await pdfDoc.save();
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const safeName = course.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Kisi-Kisi';
         const a = document.createElement('a');
@@ -5106,9 +5284,11 @@
             </div>
           </div>
 
-          <button onclick="openCourseStudy('${course.id}')" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
-            Mulai Latihan →
-          </button>
+          <div class="rk-cardrow">
+            <button type="button" id="btnEdit_${course.id}" onclick="openCourseEdit('${course.id}')" class="rk-cbtn rk-cbtn-edit" title="Edit PDF mata kuliah ini (stabilo, teks, foto)">✏️ Edit PDF</button>
+            <button type="button" id="btnDlPdf_${course.id}" onclick="downloadHighlightedPdf('${course.id}')" class="rk-cbtn rk-cbtn-dl" title="Unduh PDF versi highlight siap kirim" aria-label="Unduh PDF versi highlight siap kirim">↓</button>
+            <button onclick="openCourseStudy('${course.id}')" class="rk-cbtn rk-cbtn-go">Mulai Latihan →</button>
+          </div>
         `;
         grid.appendChild(card);
       });
@@ -7823,7 +8003,7 @@
 
     function annDraftKey(courseId) { return `${LS_DRAFT_ANN_PREFIX}${courseId}`; }
     function annPersistLocal() {
-      if (!activeCourse) return;
+      if (!activeCourse || activeCourse.isLocal) return;
       try {
         if (annIsDirty()) localStorage.setItem(annDraftKey(activeCourse.id), annSerialize(annWork));
         else localStorage.removeItem(annDraftKey(activeCourse.id));
@@ -8620,14 +8800,21 @@
         showToast('Format foto harus JPG, PNG, atau WEBP', 'warning');
         return;
       }
-      if (!sb) { showToast('Koneksi cloud belum siap', 'error'); return; }
-      showToast('Mengunggah foto...', 'info');
+      const isLocalPhoto = !!activeCourse.isLocal;
+      if (!isLocalPhoto && !sb) { showToast('Koneksi cloud belum siap', 'error'); return; }
+      showToast(isLocalPhoto ? 'Memuat foto...' : 'Mengunggah foto...', 'info');
       try {
         const prep = await annPrepareImage(file);
-        const path = `${authUserId}/annotations/${activeCourse.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${prep.ext}`;
-        const up = await sb.storage.from(STORAGE_BUCKET).upload(path, prep.blob, { contentType: prep.type, upsert: false });
-        if (up.error) throw up.error;
-        const url = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+        let url;
+        if (isLocalPhoto) {
+          url = URL.createObjectURL(prep.blob); // Mode PDF lokal: foto hanya di memori browser, tidak diunggah
+          edLocalBlobUrls.push(url);
+        } else {
+          const path = `${authUserId}/annotations/${activeCourse.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${prep.ext}`;
+          const up = await sb.storage.from(STORAGE_BUCKET).upload(path, prep.blob, { contentType: prep.type, upsert: false });
+          if (up.error) throw up.error;
+          url = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+        }
 
         if (!activeCourse) return;
         const page = ed.on ? (ed.curPage || 1) : getCurrentOrigPage();
@@ -8650,7 +8837,7 @@
         if (!annotMode || annKind !== 'photo') setAnnotMode(true, 'photo');
         annSel = { kind: 'image', id: item.id };
         renderAnnotLayer();
-        showToast('Foto disisipkan — geser, ubah ukuran, lalu klik Simpan', 'success');
+        showToast(isLocalPhoto ? 'Foto disisipkan — geser dan ubah ukuran sesuai kebutuhan' : 'Foto disisipkan — geser, ubah ukuran, lalu klik Simpan', 'success');
       } catch (err) {
         console.error('Upload foto error:', err);
         showToast('Gagal menyisipkan foto: ' + (err.message || err), 'error');
@@ -8877,10 +9064,11 @@
       });
     }
 
-    async function openCourseEdit(courseId) {
-      const course = coursesList.find(c => c.id === courseId);
+    async function openCourseEdit(courseId, localCourse) {
+      const course = localCourse || coursesList.find(c => c.id === courseId);
       if (!course || ed.on || activeCourse) return;
       closeFilesModal(true);
+      isStandaloneLocalPdf = !!course.isLocal; // Mode PDF Lokal / Mandiri: tanpa cloud, tanpa entri rak
 
       activeCourse = JSON.parse(JSON.stringify(course));
       if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
@@ -8928,12 +9116,15 @@
       $ed('editView').classList.remove('hidden');
       try { $ed('edScroll').focus({ preventScroll: true }); } catch (e) {}
       $ed('edTitle').textContent = activeCourse.title;
+      $ed('editView').classList.toggle('ed-local', isStandaloneLocalPdf);
+      $ed('edLocalBar').classList.toggle('hidden', !isStandaloneLocalPdf);
+      $ed('edLocalBar').classList.toggle('ed-on', isStandaloneLocalPdf);
       $ed('edPages').innerHTML = '';
       $ed('edThumbList').innerHTML = '';
       $ed('edThumbs').classList.add('hidden');
       $ed('edBtnPreview').classList.remove('mode-on-photo');
       $ed('edLoader').classList.remove('hidden');
-      $ed('edLoaderText').textContent = 'Mengunduh PDF...';
+      $ed('edLoaderText').textContent = isStandaloneLocalPdf ? 'Membuka PDF...' : 'Mengunduh PDF...';
       $ed('edZoomLabel').textContent = '100%';
       $ed('edTotalLabel').textContent = String(total0);
       ensureHistoryTrap();
@@ -9476,8 +9667,13 @@
 
     // ----- Keluar, sinkron cloud, teardown -----
     async function edBack(fromPopstate = false) {
-      if (hasAnyDraft()) {
-        const ok = await showConfirmDialog({
+      if (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft()) {
+        const ok = await showConfirmDialog(isStandaloneLocalPdf ? {
+          title: 'Perubahan Belum Diunduh', icon: '⚠️', tone: 'warn',
+          message: 'Masih ada perubahan yang belum diunduh atau diteruskan ke Pilihan Ganda / Flashcard. Keluar sekarang?',
+          warning: 'PDF lokal tidak disimpan di mana pun. Jika keluar, seluruh editan akan hilang.',
+          confirmLabel: 'Keluar Tanpa Simpan', cancelLabel: 'Tetap di Sini'
+        } : {
           title: 'Perubahan Belum Disimpan', icon: '⚠️', tone: 'warn',
           message: 'Masih ada perubahan yang belum disimpan (highlight / teks / foto). Keluar sekarang?',
           warning: 'Draf tetap tersimpan di perangkat ini, tetapi belum dikirim ke cloud. Pilih "Tetap di Sini" lalu tekan 💾 Simpan bila ingin menyimpannya.',
@@ -9520,10 +9716,11 @@
       $ed('edThumbs').classList.add('hidden');
       $ed('editView').classList.add('hidden');
       $ed('edPageInput').dataset.init = '';
+      if (isStandaloneLocalPdf) edLocalCleanup();
     }
 
     async function edSyncFromCloud() {
-      if (!activeCourse || !sb || isSyncingFromCloud) return;
+      if (!activeCourse || activeCourse.isLocal || !sb || isSyncingFromCloud) return;
       isSyncingFromCloud = true;
       const id = activeCourse.id;
       try {
@@ -9971,7 +10168,11 @@ function mobileStudyMenuHome() {
   .cbt-scorebox b { font-size: 20px; color: #0f172a; font-variant-numeric: tabular-nums; }
   .cbt-scorebox b.best { color: #16a34a; }
   .cbt-scorebox em { font-style: normal; font-size: 11px; color: #64748b; font-weight: 600; margin-left: 4px; }
-  .cbt-cardbtns { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  .cbt-cardbtns { display: flex; flex-direction: column; gap: 8px; }
+  .cbt-cardbtns .cbt-row1 { display: flex; gap: 8px; }
+  .cbt-cardbtns .cbt-row1 .edit { flex: 1 1 0; min-width: 0; padding: 0 8px; white-space: nowrap; }
+  .cbt-cardbtns .cbt-row1 .edit.dl { flex: 0 0 auto; width: 42px; padding: 0; font-size: 17px; }
+  .cbt-cardbtns .go { width: 100%; }
   .cbt-cardbtns button { height: 42px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0 14px; }
   .cbt-cardbtns .edit { background: #fff; border: 1.5px solid #cbd5e1; color: #334155; }
   .cbt-cardbtns .edit:hover { background: #f1f5f9; }
@@ -10636,7 +10837,11 @@ function mobileStudyMenuHome() {
         ${run}
       </div>
       <div class="cbt-cardbtns">
-        <button type="button" class="edit" data-cbt-edit="${course.id}">🔑 Edit Kunci</button>
+        <div class="cbt-row1">
+          <button type="button" class="edit" id="btnEdit_${course.id}" onclick="openCourseEdit('${course.id}')" title="Edit PDF soal (stabilo, teks, foto). Kunci jawaban & skor tidak berubah">✏️ Edit PDF</button>
+          <button type="button" class="edit" data-cbt-edit="${course.id}">🔑 Edit Kunci</button>
+          <button type="button" class="edit dl" id="btnDlPdf_${course.id}" onclick="downloadHighlightedPdf('${course.id}')" title="Unduh PDF versi highlight siap kirim" aria-label="Unduh PDF versi highlight siap kirim">↓</button>
+        </div>
         <button type="button" class="go" data-cbt-open="${course.id}">${run ? 'Lanjutkan Ujian →' : 'Mulai Ujian →'}</button>
       </div>`;
   }
@@ -10788,5 +10993,27 @@ function mobileStudyMenuHome() {
   window.cbtEditKeys = openKeyEditor;
 })();
 </script>
+<style id="edLocalStyle">
+  #edLocalBar.ed-on { display: flex; }
+  #edLocalBar .edl-btn { flex: 1 1 0; min-width: 0; height: 36px; border-width: 1px; border-style: solid; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; transition: transform .1s; }
+  #edLocalBar .edl-btn:active { transform: scale(.97); }
+  #edLocalBar .edl-btn:disabled { opacity: .55; }
+  #editView.ed-local #edBtnSave { display: none; }
+  @media (min-width: 641px) { #edLocalBar { justify-content: center; } #edLocalBar .edl-btn { flex: 0 1 190px; font-size: 13px; } }
+</style>
+<style id="rkCardStyle">
+  /* Baris aksi kartu Flashcard: Edit PDF + ↓ + Mulai Latihan */
+  .rk-cardrow { display: flex; gap: 6px; align-items: stretch; }
+  .rk-cbtn { height: 42px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; font-family: inherit; transition: background .15s, transform .1s; }
+  .rk-cbtn:active { transform: scale(.97); }
+  .rk-cbtn-edit, .rk-cbtn-dl { background: #fff; border: 1.5px solid #cbd5e1; color: #334155; }
+  .rk-cbtn-edit:hover, .rk-cbtn-dl:hover { background: #f1f5f9; }
+  .rk-cbtn-edit { flex: 0 0 auto; padding: 0 10px; font-size: 12.5px; }
+  .rk-cbtn-dl { flex: 0 0 42px; width: 42px; padding: 0; font-size: 17px; }
+  .rk-cbtn-go { flex: 1 1 0; min-width: 0; padding: 0 6px; background: #4f46e5; border: 1.5px solid #4338ca; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .rk-cbtn-go:hover { background: #4338ca; }
+  .cbt-cardbtns .cbt-row1 .edit { font-size: 12px; padding: 0 4px; }
+  html.dark-mode .rk-cbtn-edit, html.dark-mode .rk-cbtn-dl { background: #334155; border-color: #475569; color: #f1f5f9; }
+</style>
 </body>
 </html>
