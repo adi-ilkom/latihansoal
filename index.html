@@ -3137,12 +3137,20 @@
       try { st = JSON.parse(sessionStorage.getItem(SS_EDITOR_KEY) || 'null'); } catch (e) { st = null; }
       if (!st || !st.courseId) return false;
       if (!coursesList.find(c => c.id === st.courseId)) { edClearPersistedState(); return false; }
-      // Refresh = buang draf yang belum disimpan manual: kembali ke versi simpanan terakhir
-      try {
-        localStorage.removeItem(getDraftStorageKey(st.courseId));
-        localStorage.removeItem(annDraftKey(st.courseId));
-      } catch (e) {}
-      await openCourseEdit(st.courseId);
+      // Auto-Recover: bila tab ini punya potret sesi, coretan/teks/foto yang belum disimpan ikut dipulihkan
+      let rec = null;
+      try { rec = window.LsRecovery ? await window.LsRecovery.rackMeta(st.courseId) : null; } catch (e) { rec = null; }
+      if (!rec) {
+        // Tanpa potret sesi = buang draf yang belum disimpan manual: kembali ke versi simpanan terakhir
+        try {
+          localStorage.removeItem(getDraftStorageKey(st.courseId));
+          localStorage.removeItem(annDraftKey(st.courseId));
+        } catch (e) {}
+      }
+      const opening = openCourseEdit(st.courseId);
+      if (rec) window.LsRecovery.applyEditorAnn(rec); // dipasang sebelum halaman dibangun
+      await opening;
+      if (rec) { await window.LsRecovery.afterEditorOpen(rec); return true; }
       if (ed.on && ed.pages[1] && st.pageNumber > 1) edGoToPage(Number(st.pageNumber) || 1);
       return true;
     }
@@ -10693,8 +10701,23 @@ function mobileStudyMenuHome() {
     if (history.state && history.state.cbtView) return;
     if (overlays.length) { closeTopOverlay(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     if (S.fsOn) { exitFs(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
+    // Ujian sedang berjalan: tahan dulu, minta konfirmasi (jawaban tetap tersimpan di perangkat)
+    if (cbtInProgress()) {
+      try { history.pushState({ cbtView: true }, ''); } catch (e) {}
+      if (S.asking) return;
+      S.asking = true;
+      cbtConfirm('Keluar dari Ujian?', 'Ada pekerjaan yang belum disimpan. Yakin ingin kembali? Ujian belum dikumpulkan; jawaban yang sudah dipilih tetap tersimpan di perangkat ini.', 'Ya, Kembali', 'red')
+        .then(ok => { S.asking = false; if (ok && S.open) closeCbt(false); })
+        .catch(() => { S.asking = false; });
+      return;
+    }
     closeCbt(true);
   });
+  function cbtInProgress() {
+    return !!(S.open && S.sess && !S.sess.done && !S.sess.review && S.sess.ans && Object.keys(S.sess.ans).length > 0);
+  }
+  window.cbtInProgress = cbtInProgress;
+  window.cbtRecoveryInfo = () => (S.open && S.course ? { courseId: S.course.id, idx: S.sess ? S.sess.idx : 0, answered: S.sess && S.sess.ans ? Object.keys(S.sess.ans).length : 0 } : null);
 
   // ==================== RENDER PDF ====================
   async function renderPage(resetScroll) {
@@ -11314,8 +11337,11 @@ function mobileStudyMenuHome() {
   const S = {
     open: false, busy: false, doc: null, srcBytes: null, name: '', fromLocal: false,
     n: 0, cur: 1, zoom: 1, size: 'card', pages: {}, before: [], idSeq: 0, dims: [], slots: [], tops: [], hts: [], live: new Set(), cssScale: 1, gen: 0,
-    snapshot: null, swapping: false
+    snapshot: null, swapping: false, hist: false, ignorePop: 0, asking: false
   };
+  // Kait Auto-Recover sesi (checkpoint ringan, di-debounce oleh LsRecovery)
+  const notifyRec = () => { try { if (window.LsRecovery) window.LsRecovery.touch(); } catch (e) {} };
+  const hasCuts = () => Object.values(S.pages).some(st => st && st.cuts && st.cuts.length);
   let ov = null;
   const E = {};
 
@@ -11374,7 +11400,7 @@ function mobileStudyMenuHome() {
 
     E.close.onclick = () => { if (!S.busy) close(); };
     E.auto.onclick = autoDetect;
-    E.size.onchange = () => { S.size = E.size.value; };
+    E.size.onchange = () => { S.size = E.size.value; notifyRec(); };
     E.go.onclick = processSplit;
     E.clear.onclick = async () => {
       if (!Object.values(S.pages).some(st => st.cuts.length)) return;
@@ -11451,6 +11477,8 @@ function mobileStudyMenuHome() {
     S.name = String(activeCourse.title || 'dokumen').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '').trim() || 'dokumen';
     S.pages = {}; S.zoom = 1; S.size = 'card'; E.size.value = 'card';
     S.open = true; S.busy = true;
+    // Penjaga tombol Back browser / usap-kembali HP: Back menutup Pecah Soal, bukan keluar dari Editor
+    try { history.pushState({ lsGuard: true, view: 'split_soal' }, ''); S.hist = true; } catch (e) { S.hist = false; }
     E.hfpop.hidden = true;
     ov.hidden = false;
     setNote('');
@@ -11513,8 +11541,16 @@ function mobileStudyMenuHome() {
   }
   function scanMsg() { return 'PDF terdeteksi sebagai scan/gambar (tanpa teks). Silakan ketuk tepat di atas setiap soal untuk mulai menandai Soal #1, #2, dst. (area di atas garis pertama otomatis terbuang).'; }
 
-  function close() {
+  // viaPop: entri riwayat sudah dilepas browser; keepHist: entri penjaga dijadikan jebakan Editor (dipakai saat hasil dibuka)
+  function close(viaPop, keepHist) {
     if (!ov) return;
+    if (S.hist) {
+      S.hist = false;
+      if (!viaPop) {
+        if (keepHist) { try { history.replaceState({ latihansoalTrap: true, lsView: 'study' }, ''); } catch (e) {} }
+        else { S.ignorePop++; try { history.back(); } catch (e) { S.ignorePop = Math.max(0, S.ignorePop - 1); } }
+      }
+    }
     S.open = false;
     S.gen++;
     for (let p = 1; p < S.slots.length; p++) if (S.slots[p]) release(p);
@@ -11524,7 +11560,23 @@ function mobileStudyMenuHome() {
     E.list.innerHTML = '';
     hideBusy();
     ov.hidden = true;
+    notifyRec(); // sesi kembali ke Editor PDF induk
   }
+  // Back browser saat Pecah Soal terbuka (didaftarkan fase capture: jalan sebelum penangan Back aplikasi)
+  window.addEventListener('popstate', e => {
+    if (S.ignorePop > 0) { S.ignorePop--; e.stopImmediatePropagation(); return; }
+    if (!S.open) return;
+    e.stopImmediatePropagation();
+    S.hist = false;
+    const repush = () => { try { history.pushState({ lsGuard: true, view: 'split_soal' }, ''); S.hist = true; } catch (x) {} };
+    if (S.busy || S.asking) { repush(); return; }
+    if (!hasCuts()) { close(true); return; }
+    repush();
+    S.asking = true;
+    Promise.resolve(showConfirmDialog({ title: 'Tutup Pecah Soal?', icon: '⚠️', tone: 'warn', message: 'Ada pekerjaan yang belum disimpan. Yakin ingin kembali?', warning: 'Garis potong Pecah Soal belum diproses dan akan hilang bila ruang ini ditutup.', confirmLabel: 'Ya, Kembali', cancelLabel: 'Batal' }))
+      .then(ok => { S.asking = false; if (ok && S.open && !S.busy) close(); })
+      .catch(() => { S.asking = false; });
+  }, true);
 
   // ---------- Daftar halaman vertikal + lazy render ----------
   function buildList() {
@@ -11602,6 +11654,7 @@ function mobileStudyMenuHome() {
     setLive(first - BUF, last + BUF);
   }
   function setCur(p) {
+    if (p !== S.cur) notifyRec();
     S.cur = p;
     if (document.activeElement !== E.pg) E.pg.value = p;
     E.prev.disabled = p <= 1;
@@ -11731,6 +11784,7 @@ function mobileStudyMenuHome() {
       if (S.slots[p].info.innerHTML !== txt) S.slots[p].info.innerHTML = txt;
     }
     for (const p of S.live) drawLayer(p);
+    notifyRec();
   }
   function drawLayer(p) {
     if (!S.open || !S.slots[p]) return;
@@ -12195,7 +12249,7 @@ function mobileStudyMenuHome() {
     const snap = (S.fromLocal && edLocalPdf) ? currentStateRecord() : null;
     if (!S.fromLocal) { try { annCommit(); } catch (e) {} } // pastikan draf rak tetap tersimpan lokal seperti biasa
     S.busy = false;
-    close();
+    close(false, true);
     S.swapping = true;
     try {
       exitStudyMode(true);
@@ -12289,7 +12343,36 @@ function mobileStudyMenuHome() {
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goPage(S.cur - 1); }
   }, true);
 
-  window.PdfQuestionSplitter = { open, close, _state: S };
+  // ---------- Auto-Recover: potret & pulihkan state ruang kerja ----------
+  function snapState() {
+    if (!S.open) return null;
+    return { pages: JSON.parse(JSON.stringify(S.pages)), size: S.size, cur: S.cur, zoom: S.zoom, scrollTop: E.scroll ? E.scroll.scrollTop : 0, fromLocal: S.fromLocal };
+  }
+  function restoreState(m) {
+    if (!S.open || !m || typeof m !== 'object') return false;
+    S.pages = {};
+    let mx = S.idSeq;
+    const src = m.pages && typeof m.pages === 'object' ? m.pages : {};
+    for (const k of Object.keys(src)) {
+      const p = +k;
+      if (!(p >= 1 && p <= S.n) || !src[k] || !Array.isArray(src[k].cuts)) continue;
+      const cuts = src[k].cuts.filter(c => c && +c.y > 0 && +c.y < 1).map(c => ({ id: +c.id || ++mx, y: +c.y, ignored: !!c.ignored, mergePrev: !!c.mergePrev }));
+      if (!cuts.length) continue;
+      cuts.forEach(c => { mx = Math.max(mx, c.id); });
+      S.pages[p] = { cuts };
+      normalize(p);
+    }
+    S.idSeq = mx;
+    if (m.size === 'a4' || m.size === 'card') { S.size = m.size; E.size.value = m.size; }
+    const z = +m.zoom;
+    if (z && Math.abs(z - S.zoom) > 0.001) relayoutKeep(Math.min(3, Math.max(0.5, z)));
+    refresh();
+    goPage(+m.cur || 1, false);
+    if (typeof m.scrollTop === 'number' && m.scrollTop > 0) E.scroll.scrollTop = m.scrollTop;
+    updateView();
+    return true;
+  }
+  window.PdfQuestionSplitter = { open, close: () => close(), _state: S, _snap: snapState, _restore: restoreState, hasCuts: () => S.open && hasCuts() };
 })();
 </script>
 <!-- ==================== EDIT PDF: JENDELA PEMBUKA CEPAT 3 PINTU + TAMBAH/HAPUS HALAMAN (modul terisolasi) ==================== -->
@@ -12749,6 +12832,310 @@ function mobileStudyMenuHome() {
   }, true);
 
   window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), deletePage: () => pageOp('del') };
+})();
+</script>
+<!-- ==================== AUTO-RECOVER SESI 2 LAPIS (penahan keluar + pemulihan setelah refresh) — modul terisolasi ==================== -->
+<script>
+(function () {
+  'use strict';
+  // Lapis 2: sessionStorage (per-tab) menyimpan penunjuk ringan; IndexedDB menyimpan state lengkap & PDF biner.
+  // Terpisah total dari draf manual tombol Simpan (ls_standalone_pdf_db / latest_draft) dan tidak menyentuh isDirty.
+  const SS_META = 'ls_session_meta', SS_TAB = 'ls_session_tab', SS_TRY = 'ls_session_restoring';
+  const DB = 'ls_session_recovery_db', STORE = 'session_recovery';
+  let tab = 'x';
+  try {
+    tab = sessionStorage.getItem(SS_TAB);
+    if (!tab) { tab = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); sessionStorage.setItem(SS_TAB, tab); }
+  } catch (e) { tab = 'x'; }
+  const K_META = 'session_meta:' + tab, K_BLOB = 'session_pdf_blob:' + tab;
+
+  function idb(mode, fn) {
+    return new Promise((resolve, reject) => {
+      let req;
+      try { req = indexedDB.open(DB, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('IndexedDB terblokir'));
+      req.onsuccess = () => {
+        const db = req.result;
+        let out;
+        try {
+          const tx = db.transaction(STORE, mode);
+          out = fn(tx.objectStore(STORE));
+          tx.oncomplete = () => { db.close(); resolve(out && out.result); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        } catch (e) { db.close(); reject(e); }
+      };
+    });
+  }
+  const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+  const idbGet = k => withTimeout(idb('readonly', st => st.get(k)).catch(() => null), 8000);
+  const idbPut = (k, v) => idb('readwrite', st => st.put(v, k));
+  const idbDel = k => idb('readwrite', st => st.delete(k)).catch(() => {});
+  // Bersihkan rekaman tab lama (> 3 hari) agar penyimpanan tidak menumpuk
+  function sweepOld() {
+    const limit = Date.now() - 3 * 864e5;
+    idb('readwrite', st => {
+      const cur = st.openCursor();
+      cur.onsuccess = () => {
+        const c = cur.result;
+        if (!c) return;
+        const k = String(c.key);
+        if (k.indexOf('session_meta:') === 0 && k !== K_META && (!c.value || !(c.value.updatedAt > limit))) {
+          c.delete();
+          st.delete('session_pdf_blob:' + k.slice(13));
+        }
+        c.continue();
+      };
+      return null;
+    }).catch(() => {});
+  }
+
+  // ---------- Status ruang kerja ----------
+  const splitApi = () => window.PdfQuestionSplitter;
+  const splitOpen = () => { const P = splitApi(); return !!(P && P._state && P._state.open); };
+  function computeView() {
+    try {
+      if (splitOpen()) return 'split_soal';
+      if (ed.on && activeCourse) return isStandaloneLocalPdf ? 'editor_standalone' : 'editor_rack';
+      if (document.documentElement.classList.contains('cbt-open') && window.cbtRecoveryInfo && window.cbtRecoveryInfo()) return 'cbt';
+      if (activeCourse && !activeCourse.isLocal) return 'study';
+    } catch (e) {}
+    return 'home';
+  }
+  function editorDirty() {
+    try { return !!(ed.on && activeCourse && (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft())); } catch (e) { return false; }
+  }
+  // Lapis 1: pengecekan terpusat
+  function hasActiveUnsavedWork() {
+    try {
+      const P = splitApi();
+      if (P && P.hasCuts && P.hasCuts()) return true;
+      if (editorDirty()) return true;
+      if (window.cbtInProgress && window.cbtInProgress()) return true;
+    } catch (e) {}
+    return false;
+  }
+  window.hasActiveUnsavedWork = hasActiveUnsavedWork;
+
+  // ---------- Potret state ringan ----------
+  function editorMeta() {
+    const sc = document.getElementById('edScroll');
+    const annD = annIsDirty();
+    return {
+      courseId: activeCourse.id,
+      fileName: isStandaloneLocalPdf ? ((edLocalPdf && edLocalPdf.name) || activeCourse.title || '') : (activeCourse.title || ''),
+      isLocal: !!isStandaloneLocalPdf,
+      draftHighlights: JSON.parse(JSON.stringify(draftHighlights || [])),
+      annDirty: annD,
+      annWork: annD ? annSerialize(annWork) : null,
+      isDirty: editorDirty(),
+      pendingSave: !!(isStandaloneLocalPdf && edLocalPendingSave),
+      sig: isStandaloneLocalPdf && typeof edLocalSig === 'string' ? edLocalSig : null,
+      savedPages: isStandaloneLocalPdf ? JSON.parse(JSON.stringify(activeCourse.saved_pages || {})) : null,
+      totalPages: ed.total || activeCourse.total_pages || 1,
+      currentPage: ed.curPage || 1,
+      zoom: ed.zoom || 1,
+      fitW: ed.fitW || 0,
+      scrollTop: sc ? sc.scrollTop : 0
+    };
+  }
+  function buildMeta() {
+    const view = computeView();
+    const m = { v: 1, activeView: view, updatedAt: Date.now() };
+    if (view === 'home') return m;
+    if (view === 'study') {
+      m.courseId = activeCourse.id;
+      m.currentIndex = currentDeckIdx; m.shuffled = !!isShuffled; m.answerMode = !!isAnswerMode;
+      return m;
+    }
+    if (view === 'cbt') { Object.assign(m, window.cbtRecoveryInfo() || {}); return m; }
+    m.parentMode = isStandaloneLocalPdf ? 'standalone' : 'rack';
+    m.editor = editorMeta();
+    m.courseId = isStandaloneLocalPdf ? null : activeCourse.id;
+    m.fileName = m.editor.fileName;
+    m.editorIsDirty = m.editor.isDirty;
+    m.editorAnnotations = { highlights: m.editor.draftHighlights.length, annDirty: m.editor.annDirty };
+    m.currentPage = m.editor.currentPage;
+    if (view === 'split_soal') {
+      const sn = splitApi()._snap();
+      if (sn) { m.split = sn; m.pageSizeMode = sn.size === 'a4' ? 'a4' : 'fit'; m.currentPage = sn.cur; }
+    }
+    return m;
+  }
+
+  // ---------- Checkpoint (debounce 350 ms; biner PDF hanya ditulis saat berganti) ----------
+  let timer = 0, booting = false, lastBlobRef = null, lastView = null, chain = Promise.resolve();
+  function touch() { if (booting) return; clearTimeout(timer); timer = setTimeout(flush, 350); }
+  function clearAll() {
+    try { sessionStorage.removeItem(SS_META); } catch (e) {}
+    lastBlobRef = null;
+    chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
+  }
+  function flush() {
+    clearTimeout(timer); timer = 0;
+    if (booting) return;
+    let meta;
+    try { meta = buildMeta(); } catch (e) { console.warn('Auto-Recover: potret gagal', e); return; }
+    const prevView = lastView;
+    lastView = meta.activeView;
+    if (meta.activeView === 'home') { if (prevView !== 'home') clearAll(); return; }
+    const light = { activeView: meta.activeView, updatedAt: meta.updatedAt, courseId: meta.courseId || null, parentMode: meta.parentMode || null, currentPage: meta.currentPage || meta.idx || 0, fileName: meta.fileName || '' };
+    try { sessionStorage.setItem(SS_META, JSON.stringify(light)); } catch (e) {}
+    let bytesRef = null, nm = '';
+    try {
+      if (meta.parentMode === 'standalone' && edLocalPdf && edLocalPdf.bytes && edLocalPdf.bytes !== lastBlobRef) { bytesRef = edLocalPdf.bytes; nm = edLocalPdf.name; lastBlobRef = bytesRef; }
+    } catch (e) {}
+    chain = chain.then(async () => {
+      if (bytesRef) await idbPut(K_BLOB, { name: nm, bytes: bytesRef, savedAt: Date.now() });
+      await idbPut(K_META, meta);
+    }).catch(err => {
+      if (bytesRef && lastBlobRef === bytesRef) lastBlobRef = null; // coba tulis ulang pada checkpoint berikutnya
+      console.warn('Auto-Recover: gagal menyimpan sesi', err);
+    });
+  }
+
+  // ---------- Pemicu checkpoint ----------
+  function wrap(name) {
+    const o = window[name];
+    if (typeof o !== 'function') return;
+    window[name] = function () { const r = o.apply(this, arguments); touch(); return r; };
+  }
+  ['updateHighlightDraftControls', 'edSetCurPage', 'edGoToPage', 'edApplyLayout'].forEach(wrap);
+  document.addEventListener('scroll', e => {
+    const t = e.target;
+    if (t && t.nodeType === 1 && (t.id === 'edScroll' || (t.classList && t.classList.contains('splitpdf-scroll')))) touch();
+  }, true);
+  document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#cbtView, #studyView')) touch(); }, true);
+  setInterval(() => { if (!booting && computeView() !== lastView) flush(); }, 1500);
+  window.addEventListener('pagehide', () => flush());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+  // Lapis 1: peringatan resmi browser saat refresh / tutup tab
+  window.addEventListener('beforeunload', e => {
+    if (!booting) flush();
+    if (hasActiveUnsavedWork()) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // ---------- Pemulihan ----------
+  function applyEditorAnn(E) {
+    if (!E) return;
+    if (Array.isArray(E.draftHighlights)) draftHighlights = E.draftHighlights;
+    if (E.annDirty && typeof E.annWork === 'string') {
+      try { const p = JSON.parse(E.annWork); if (p && annIsObj(p.text) && annIsObj(p.image)) annWork = { text: p.text, image: p.image }; } catch (e) {}
+    }
+    if (!isStandaloneLocalPdf) { try { saveDraftHighlightsLocally(); annPersistLocal(); } catch (e) {} }
+  }
+  async function afterEditorOpenInner(E) {
+    if (!ed.on || !ed.pages[1] || !E) return;
+    const z = +E.zoom;
+    if (z && Math.abs(z - ed.zoom) > 0.001) { ed.zoom = Math.max(0.6, Math.min(2.2, z)); edApplyLayout(); }
+    const pg = Math.max(1, Math.min(ed.total, +E.currentPage || 1));
+    if (pg > 1) edGoToPage(pg);
+    if (typeof E.scrollTop === 'number' && E.scrollTop > 0 && E.fitW && E.fitW === ed.fitW) {
+      document.getElementById('edScroll').scrollTop = E.scrollTop;
+      edUpdateCurrent();
+    }
+    updateHighlightDraftControls(); // Simpan tetap menyala bila ada perubahan yang belum disimpan
+  }
+  async function restoreSplit(m) {
+    const P = splitApi();
+    if (!m || !m.split || !P || !ed.on) return;
+    await P.open();
+    if (P._state && P._state.open) P._restore(m.split);
+  }
+  async function restoreStandalone(m, blob) {
+    if (ed.on || activeCourse) throw new Error('Ruang lain sudah terbuka');
+    const E = m.editor;
+    const bytes = blob.bytes instanceof Uint8Array ? blob.bytes : new Uint8Array(blob.bytes);
+    const name = blob.name || E.fileName || 'dokumen.pdf';
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    edLocalBlobUrls.push(url);
+    edLocalPdf = { name, bytes };
+    edLocalSig = null;
+    lastBlobRef = bytes; // biner sudah ada di IndexedDB: tidak ditulis ulang
+    try { localStorage.removeItem(getDraftStorageKey(EDL_ID)); localStorage.removeItem(annDraftKey(EDL_ID)); } catch (e) {}
+    const opening = openCourseEdit(EDL_ID, { id: EDL_ID, isLocal: true, title: name, total_pages: E.totalPages || 1, current_index: 0, soal_url: url, kunci_url: url, saved_pages: E.savedPages || {} });
+    applyEditorAnn(E); // dipasang sebelum halaman dibangun
+    await opening;
+    if (!ed.on) throw new Error('Editor gagal dibuka');
+    edLocalPendingSave = !!E.pendingSave;
+    edLocalSig = typeof E.sig === 'string' ? E.sig : null;
+    await afterEditorOpenInner(E);
+  }
+
+  let pending = null;
+  try { pending = JSON.parse(sessionStorage.getItem(SS_META) || 'null'); } catch (e) { pending = null; }
+  if (!pending || typeof pending !== 'object' || !pending.activeView || pending.activeView === 'home') pending = null;
+  const metaP = pending ? idbGet(K_META) : Promise.resolve(null);
+  booting = !!pending;
+  // Sesi login tersimpan dibaca saat parse (pra-paint <head>), sebelum verifikasi jaringan: offline tetap bisa dipulihkan
+  const authAtParse = document.documentElement.classList.contains('ls-auth-cached');
+  const isStandaloneView = p => !!p && (p.activeView === 'editor_standalone' || (p.activeView === 'split_soal' && p.parentMode === 'standalone'));
+  const isRackView = p => !!p && (p.activeView === 'editor_rack' || (p.activeView === 'split_soal' && p.parentMode === 'rack'));
+
+  function finish(ok) {
+    booting = false;
+    try { sessionStorage.removeItem(SS_TRY); } catch (e) {}
+    if (ok) { try { showToast('Sesi terakhir otomatis dipulihkan', 'success'); } catch (e) {} }
+    lastView = null;
+    flush(); // tulis ulang potret sesuai keadaan sekarang (atau bersihkan bila di Beranda)
+  }
+  function waitView(want, ms) {
+    return new Promise(res => {
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        if (computeView() === want) { clearInterval(iv); res(true); }
+        else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
+      }, 300);
+    });
+  }
+  async function boot() {
+    if (!pending) return;
+    let tries = 0;
+    try { tries = +(sessionStorage.getItem(SS_TRY) || 0); sessionStorage.setItem(SS_TRY, String(tries + 1)); } catch (e) {}
+    if (tries >= 2) { console.warn('Auto-Recover: dibatalkan (pemulihan sebelumnya tidak tuntas)'); finish(false); return; }
+    try {
+      if (!authAtParse) throw new Error('Belum masuk akun');
+      if (isStandaloneView(pending)) {
+        const m = await metaP;
+        if (!m || !m.editor || m.parentMode !== 'standalone') throw new Error('Data sesi kosong/korup');
+        const blob = await idbGet(K_BLOB);
+        if (!blob || !blob.bytes) throw new Error('PDF sesi tidak ditemukan');
+        await restoreStandalone(m, blob);
+        if (pending.activeView === 'split_soal') await restoreSplit(m);
+        finish(computeView() === pending.activeView);
+      } else {
+        // Rak / Latihan / Ujian: dibuka setelah login & daftar mata kuliah termuat (Rak lewat tryRestoreEditorFromSession)
+        const ok = await waitView(pending.activeView, 30000);
+        finish(ok);
+      }
+    } catch (err) {
+      console.warn('Auto-Recover: pemulihan dibatalkan', err);
+      try { if (!ed.on && isStandaloneView(pending)) edLocalCleanup(); } catch (e) {}
+      finish(false);
+    }
+  }
+  sweepOld();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+  else setTimeout(boot, 0);
+
+  window.LsRecovery = {
+    touch, flush, computeView, hasActiveUnsavedWork,
+    // Dipakai tryRestoreEditorFromSession (Mode Rak) setelah rak termuat
+    async rackMeta(courseId) {
+      if (!isRackView(pending)) return null;
+      const m = await metaP;
+      return (m && m.editor && m.parentMode === 'rack' && m.courseId === courseId) ? m : null;
+    },
+    applyEditorAnn(m) { try { applyEditorAnn(m && m.editor); } catch (e) { console.warn('Auto-Recover: anotasi', e); } },
+    async afterEditorOpen(m) {
+      try {
+        await afterEditorOpenInner(m && m.editor);
+        if (m && m.activeView === 'split_soal') await restoreSplit(m);
+      } catch (e) { console.warn('Auto-Recover: pemulihan editor rak', e); }
+    }
+  };
 })();
 </script>
 </body>
