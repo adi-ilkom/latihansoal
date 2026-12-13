@@ -909,6 +909,35 @@
     html.dark-mode #customConfirmModal[data-tone="warn"] .cc-item { background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.4); color: #fde68a; }
     html.dark-mode #customConfirmModal[data-tone="neutral"] .cc-item { background: #0f172a; border-color: #475569; color: #e2e8f0; }
     html.dark-mode #customConfirmModal #ccCancel { background: #334155 !important; color: #f1f5f9 !important; border-color: #475569 !important; }
+    /* ===== Modal konfirmasi gelap 2 tombol (#appConfirmModal, prefiks .appcfm-*) ===== */
+    #appConfirmModal { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(2, 6, 23, 0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-family: inherit; }
+    #appConfirmModal[hidden] { display: none !important; }
+    #appConfirmModal.appcfm-in { animation: appcfmFade .15s ease-out; }
+    #appConfirmModal.appcfm-in .appcfm-card { animation: appcfmPop .15s ease-out; }
+    @keyframes appcfmFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes appcfmPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+    .appcfm-card { position: relative; width: min(92vw, 440px); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; padding: 20px 20px 18px; border-radius: 16px; background: linear-gradient(180deg, #111c2d 0%, #0f172a 100%); border: 1px solid rgba(148, 163, 184, 0.2); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35); color: #e2e8f0; text-align: left; }
+    .appcfm-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 0; background: transparent; color: #94a3b8; font-size: 15px; line-height: 1; cursor: pointer; }
+    .appcfm-x:hover { background: rgba(148, 163, 184, 0.14); color: #f1f5f9; }
+    .appcfm-head { display: flex; align-items: center; gap: 12px; padding-right: 28px; }
+    .appcfm-ico { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.28); color: #fbbf24; font-size: 20px; line-height: 1; }
+    .appcfm-hd { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .appcfm-title { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.3; color: #ffffff; }
+    .appcfm-badge { display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 999px; background: rgba(249, 115, 22, 0.14); border: 1px solid rgba(251, 146, 60, 0.3); color: #fdba74; font-size: 11px; font-weight: 700; line-height: 1.5; }
+    .appcfm-badge[hidden], .appcfm-meta[hidden] { display: none !important; }
+    .appcfm-msg { margin: 14px 0 0; font-size: 13.5px; line-height: 1.55; color: #cbd5e1; }
+    .appcfm-meta { margin-top: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.16); color: #94a3b8; font-size: 12px; font-weight: 600; line-height: 1.45; word-break: break-word; }
+    .appcfm-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .appcfm-btn { flex: 1 1 0; min-width: 0; min-height: 42px; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 1.25; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+    .appcfm-danger { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; }
+    .appcfm-danger:hover { background: rgba(239, 68, 68, 0.24); border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
+    .appcfm-safe { background: #10b981; border: 1px solid #10b981; color: #ffffff; font-weight: 800; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28); }
+    .appcfm-safe:hover { background: #059669; border-color: #059669; }
+    .appcfm-btn:focus-visible, .appcfm-x:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+    @media (max-width: 640px) {
+      .appcfm-card { padding: 18px 16px 16px; }
+      .appcfm-btn { font-size: 12.5px; padding: 9px 8px; }
+    }
     /* ===== Desktop/laptop saja: tombol aksi + akun sejajar di pojok kanan atas (HP tidak terpengaruh) ===== */
     @media (min-width: 768px) {
       #dashboardHeader > div > div { gap: 10px; flex-wrap: nowrap; }
@@ -3322,6 +3351,114 @@
       }, true);
     })();
 
+    // ==================== MODAL KONFIRMASI GELAP 2 TOMBOL (#appConfirmModal) ====================
+    // showAppConfirm({ title, badge, message, metaText, confirmLabel, cancelLabel }) -> Promise<boolean>
+    // true = tombol merah (aksi destruktif), false = Batal / ✕ / Esc / klik latar / Back HP tidak menutup dialog.
+    // Dialog memasang entri riwayat sendiri dan melepasnya sebelum Promise selesai, sehingga riwayat pemanggil tetap seperti semula.
+    (function initAppConfirm() {
+      let st = null, el = null, ignorePop = 0;
+      const q = k => el.querySelector(`[data-acf="${k}"]`);
+      function build() {
+        if (el) return;
+        el = document.createElement('div');
+        el.id = 'appConfirmModal';
+        el.hidden = true;
+        el.setAttribute('role', 'alertdialog');
+        el.setAttribute('aria-modal', 'true');
+        el.setAttribute('aria-labelledby', 'appcfmTitle');
+        el.innerHTML = '<div class="appcfm-card">'
+          + '<button type="button" class="appcfm-x" data-acf="x" aria-label="Batal">✕</button>'
+          + '<div class="appcfm-head"><div class="appcfm-ico" aria-hidden="true">⚠</div>'
+          + '<div class="appcfm-hd"><h3 class="appcfm-title" id="appcfmTitle" data-acf="title"></h3><span class="appcfm-badge" data-acf="badge"></span></div></div>'
+          + '<p class="appcfm-msg" data-acf="msg"></p>'
+          + '<div class="appcfm-meta" data-acf="meta"></div>'
+          + '<div class="appcfm-actions"><button type="button" class="appcfm-btn appcfm-danger" data-acf="ok"></button><button type="button" class="appcfm-btn appcfm-safe" data-acf="cancel"></button></div>'
+          + '</div>';
+        document.body.appendChild(el);
+        el.addEventListener('click', e => { if (e.target === el) finish(false); });
+        q('x').addEventListener('click', () => finish(false));
+        q('cancel').addEventListener('click', () => finish(false));
+        q('ok').addEventListener('click', () => finish(true));
+      }
+      function show(opts) {
+        // Penjaga panggilan ganda: selama dialog tampil, permintaan lain langsung dianggap Batal
+        if (st) return Promise.resolve(false);
+        const o = Object.assign({ title: 'Konfirmasi', badge: '', message: '', metaText: '', confirmLabel: 'Ya, Lanjutkan', cancelLabel: 'Batal' }, opts || {});
+        build();
+        let resolve;
+        const promise = new Promise(r => { resolve = r; });
+        const s = st = { resolve, pushed: false, timer: 0, closing: false, waitPop: null, focusBack: document.activeElement };
+        q('title').textContent = o.title;
+        q('badge').textContent = o.badge || ''; q('badge').hidden = !o.badge;
+        q('msg').textContent = o.message || '';
+        q('meta').textContent = o.metaText || ''; q('meta').hidden = !o.metaText;
+        q('ok').textContent = o.confirmLabel;
+        q('cancel').textContent = o.cancelLabel;
+        el.hidden = false;
+        el.classList.remove('appcfm-in'); void el.offsetWidth; el.classList.add('appcfm-in');
+        // Entri riwayat dipasang setelah penangan popstate yang sedang berjalan selesai
+        s.timer = setTimeout(() => {
+          s.timer = 0;
+          if (st !== s || s.closing) return;
+          try { history.pushState({ appConfirm: true }, ''); s.pushed = true; } catch (e) {}
+        }, 0);
+        setTimeout(() => { try { if (st === s) q('cancel').focus({ preventScroll: true }); } catch (e) {} }, 20);
+        return promise;
+      }
+      function finish(result) {
+        if (!st || st.closing) return;
+        const s = st;
+        s.closing = true;
+        el.hidden = true;
+        if (s.timer) { clearTimeout(s.timer); s.timer = 0; }
+        const done = () => {
+          if (st !== s) return;
+          st = null;
+          try { const f = s.focusBack; if (f && f.focus && document.contains(f) && f !== document.body) f.focus({ preventScroll: true }); } catch (e) {}
+          s.resolve(result);
+        };
+        let st0 = null;
+        try { st0 = history.state; } catch (e) {}
+        if (s.pushed && st0 && st0.appConfirm) {
+          ignorePop++;
+          s.waitPop = done;
+          try { history.back(); } catch (e) { ignorePop = Math.max(0, ignorePop - 1); done(); return; }
+          setTimeout(() => { if (st === s) { ignorePop = 0; done(); } }, 700);
+        } else done();
+      }
+      // Fase capture & didaftarkan paling awal: Back saat dialog tampil tidak diteruskan ke penangan lain
+      window.addEventListener('popstate', e => {
+        if (ignorePop > 0) {
+          ignorePop--;
+          e.stopImmediatePropagation();
+          if (st && st.waitPop) st.waitPop();
+          return;
+        }
+        if (!st || !st.pushed) return;
+        e.stopImmediatePropagation();
+        if (st.closing) return;
+        // Back/usap-kembali berulang: dialog tetap tampil, entri penjaganya dipasang ulang
+        try { history.pushState({ appConfirm: true }, ''); } catch (x) { st.pushed = false; }
+      }, true);
+      window.addEventListener('keydown', e => {
+        if (!st || st.closing) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(false); return; }
+        const inside = el.contains(document.activeElement);
+        if (e.key === 'Tab') {
+          const f = [q('x'), q('ok'), q('cancel')];
+          let i = f.indexOf(document.activeElement);
+          i = i < 0 ? 2 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+          e.preventDefault();
+          try { f[i].focus(); } catch (x) {}
+        } else if (!(inside && (e.key === 'Enter' || e.key === ' '))) {
+          e.preventDefault();
+        }
+        e.stopImmediatePropagation();
+      }, true);
+      window.showAppConfirm = show;
+      window.isAppConfirmOpen = () => !!st;
+    })();
+
     // ==================== LOGIN TERTUTUP, PROFIL & KUNCI PERANGKAT ====================
     const DEVICE_ID_KEY = 'latihansoal-device-id';
     const AUTH_MSG_KEY = 'latihansoal_auth_msg';
@@ -4715,7 +4852,7 @@
       document.body.appendChild(d);
     }
     async function edLocalDeleteDraft() {
-      const ok = await showConfirmDialog({ title: 'Hapus Draf?', icon: '🗑️', tone: 'warn', message: 'Draf PDF yang tersimpan di perangkat ini akan dihapus permanen.', confirmLabel: 'Hapus Draf', cancelLabel: 'Batal' });
+      const ok = await showAppConfirm({ title: 'Hapus Draf Tersimpan?', badge: '⚠ Hapus Permanen', message: 'Draf PDF yang tersimpan di perangkat ini akan dihapus permanen dan tidak bisa dipulihkan.', confirmLabel: 'Ya, Hapus Draf', cancelLabel: 'Batal' });
       if (!ok) return;
       await edlDel();
       edLocalCloseDraftDlg();
@@ -9887,16 +10024,15 @@
     // ----- Keluar, sinkron cloud, teardown -----
     async function edBack(fromPopstate = false) {
       if (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft()) {
-        const ok = await showConfirmDialog(isStandaloneLocalPdf ? {
-          title: 'Perubahan Belum Diunduh', icon: '⚠️', tone: 'warn',
-          message: 'Masih ada perubahan yang belum diunduh atau diteruskan ke Pilihan Ganda / Flashcard. Keluar sekarang?',
-          warning: 'Tekan Simpan (draf di perangkat ini) atau Unduh PDF dulu. Jika keluar sekarang, editan yang belum disimpan akan hilang.',
-          confirmLabel: 'Keluar Tanpa Simpan', cancelLabel: 'Tetap di Sini'
-        } : {
-          title: 'Perubahan Belum Disimpan', icon: '⚠️', tone: 'warn',
-          message: 'Masih ada perubahan yang belum disimpan (highlight / teks / foto). Keluar sekarang?',
-          warning: 'Draf tetap tersimpan di perangkat ini, tetapi belum dikirim ke cloud. Pilih "Tetap di Sini" lalu tekan Simpan bila ingin menyimpannya.',
-          confirmLabel: 'Keluar Tanpa Simpan', cancelLabel: 'Tetap di Sini'
+        const fileName = (isStandaloneLocalPdf ? (edLocalPdf && edLocalPdf.name) : (activeCourse && activeCourse.title)) || 'Dokumen';
+        const tot = ed.total || 1, cur = Math.min(Math.max(1, ed.curPage || 1), tot);
+        const ok = await showAppConfirm({
+          title: 'Keluar Tanpa Menyimpan?',
+          badge: '⚠ Perubahan Belum Disimpan',
+          message: 'Perubahan pada dokumen ini belum disimpan. Jika kembali ke beranda sekarang, editan terakhir Anda akan ditinggalkan.',
+          metaText: `File: ${fileName} • Hal ${cur} / ${tot}`,
+          confirmLabel: 'Buang & Keluar',
+          cancelLabel: 'Batal, Lanjutkan Edit'
         });
         if (!ok) return false;
       }
@@ -10706,7 +10842,12 @@ function mobileStudyMenuHome() {
       try { history.pushState({ cbtView: true }, ''); } catch (e) {}
       if (S.asking) return;
       S.asking = true;
-      cbtConfirm('Keluar dari Ujian?', 'Ada pekerjaan yang belum disimpan. Yakin ingin kembali? Ujian belum dikumpulkan; jawaban yang sudah dipilih tetap tersimpan di perangkat ini.', 'Ya, Kembali', 'red')
+      showAppConfirm({
+        title: 'Keluar dari Ujian?', badge: '⚠ Ujian Sedang Berlangsung',
+        message: 'Ujian belum dikumpulkan. Jawaban yang sudah dipilih tetap tersimpan di perangkat ini dan bisa dilanjutkan nanti.',
+        metaText: `Terjawab: ${Object.keys(S.sess.ans || {}).length} / ${S.sess.deck.length} soal`,
+        confirmLabel: 'Keluar Ujian', cancelLabel: 'Lanjutkan Ujian'
+      })
         .then(ok => { S.asking = false; if (ok && S.open) closeCbt(false); })
         .catch(() => { S.asking = false; });
       return;
@@ -11398,14 +11539,19 @@ function mobileStudyMenuHome() {
     document.body.appendChild(ov);
     ov.querySelectorAll('[data-sp]').forEach(el => { E[el.dataset.sp] = el; });
 
-    E.close.onclick = () => { if (!S.busy) close(); };
+    E.close.onclick = () => { requestClose(); };
     E.auto.onclick = autoDetect;
     E.size.onchange = () => { S.size = E.size.value; notifyRec(); };
     E.go.onclick = processSplit;
     E.clear.onclick = async () => {
-      if (!Object.values(S.pages).some(st => st.cuts.length)) return;
-      const ok = await showConfirmDialog({ title: 'Hapus Semua Garis?', icon: '✂', tone: 'warn', message: 'Semua garis potong, tanda Abaikan, dan Sambung di seluruh halaman akan dihapus.', confirmLabel: 'Hapus Semua', cancelLabel: 'Batal' });
-      if (!ok) return;
+      if (!hasCuts() || S.asking) return;
+      const { cuts, q } = cutStats();
+      S.asking = true;
+      let ok = false;
+      try {
+        ok = await showAppConfirm({ title: 'Hapus Semua Garis Potong?', badge: '⚠ Reset Seluruh Halaman', message: 'Semua garis potong di seluruh halaman akan dihapus dan kembali polos.', metaText: `Akan dihapus: ${q} soal • ${cuts} garis potong`, confirmLabel: 'Ya, Hapus Semua', cancelLabel: 'Batal, Pertahankan' });
+      } finally { S.asking = false; }
+      if (!ok || !S.open || S.busy) return;
       S.pages = {}; refresh();
     };
     E.hfbtn.onclick = e => { e.stopPropagation(); E.hfpop.hidden = !E.hfpop.hidden; };
@@ -11541,6 +11687,32 @@ function mobileStudyMenuHome() {
   }
   function scanMsg() { return 'PDF terdeteksi sebagai scan/gambar (tanpa teks). Silakan ketuk tepat di atas setiap soal untuk mulai menandai Soal #1, #2, dst. (area di atas garis pertama otomatis terbuang).'; }
 
+  // Statistik progres untuk dialog konfirmasi
+  function cutStats() {
+    let cuts = 0, q = 0;
+    for (const k in S.pages) { const st = S.pages[k]; if (st && st.cuts) cuts += st.cuts.length; }
+    try { q = computeAll().groups.length; } catch (e) {}
+    return { cuts, q };
+  }
+  function askDiscard() {
+    const { cuts, q } = cutStats();
+    return showAppConfirm({
+      title: 'Tutup Mode Pecah Soal?', badge: '⚠ Garis Potong Belum Diproses',
+      message: `Anda sudah menandai ${q} soal (${cuts} garis potong) yang belum diproses. Jika ditutup sekarang, semua garis potong tersebut akan hilang.`,
+      metaText: `Progres aktif: ${q} soal • ${S.n} halaman`,
+      confirmLabel: 'Buang & Tutup', cancelLabel: 'Batal, Lanjutkan Edit'
+    });
+  }
+  // ✕ Tutup / Esc: 0 garis = langsung tutup; >= 1 garis = dicegat dialog
+  async function requestClose() {
+    if (!S.open || S.busy || S.asking) return;
+    if (!hasCuts()) { close(); return; }
+    S.asking = true;
+    let ok = false;
+    try { ok = await askDiscard(); } finally { S.asking = false; }
+    if (ok && S.open && !S.busy) close();
+  }
+
   // viaPop: entri riwayat sudah dilepas browser; keepHist: entri penjaga dijadikan jebakan Editor (dipakai saat hasil dibuka)
   function close(viaPop, keepHist) {
     if (!ov) return;
@@ -11573,7 +11745,7 @@ function mobileStudyMenuHome() {
     if (!hasCuts()) { close(true); return; }
     repush();
     S.asking = true;
-    Promise.resolve(showConfirmDialog({ title: 'Tutup Pecah Soal?', icon: '⚠️', tone: 'warn', message: 'Ada pekerjaan yang belum disimpan. Yakin ingin kembali?', warning: 'Garis potong Pecah Soal belum diproses dan akan hilang bila ruang ini ditutup.', confirmLabel: 'Ya, Kembali', cancelLabel: 'Batal' }))
+    Promise.resolve(askDiscard())
       .then(ok => { S.asking = false; if (ok && S.open && !S.busy) close(); })
       .catch(() => { S.asking = false; });
   }, true);
@@ -12335,7 +12507,7 @@ function mobileStudyMenuHome() {
     if (!S.open) return;
     try { if (getTopOpenModal()) return; } catch (x) {}
     const tag = (e.target && e.target.tagName || '').toLowerCase();
-    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!S.busy) close(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); requestClose(); return; }
     if (tag === 'input' || tag === 'select' || tag === 'textarea') { e.stopImmediatePropagation(); return; }
     e.stopImmediatePropagation();
     if (S.busy) return;
@@ -12598,7 +12770,8 @@ function mobileStudyMenuHome() {
       case 'rm': { const [p] = Q.photos.splice(i, 1); if (p) try { URL.revokeObjectURL(p.url); } catch (e) {} render(); break; }
       case 'resume': closeModal(); await edLocalResume(); break;
       case 'deldraft': {
-        const ok = await showConfirmDialog({ title: 'Hapus Draf?', icon: '🗑️', tone: 'warn', message: 'Draf PDF yang tersimpan di perangkat ini akan dihapus permanen.', confirmLabel: 'Hapus Draf', cancelLabel: 'Batal' });
+        const dn = Q.draft && (Q.draft.fileName || Q.draft.name);
+        const ok = await showAppConfirm({ title: 'Hapus Draf Tersimpan?', badge: '⚠ Hapus Permanen', message: 'Draf PDF yang tersimpan di perangkat ini akan dihapus permanen dan tidak bisa dipulihkan.', metaText: dn ? `Draf: ${dn}` : '', confirmLabel: 'Ya, Hapus Draf', cancelLabel: 'Batal' });
         if (!ok) return;
         await edlDel();
         Q.draft = null;
@@ -12768,7 +12941,7 @@ function mobileStudyMenuHome() {
     const total = ed.total || 1;
     if (kind === 'del') {
       if (total <= 1) return;
-      const ok = await showConfirmDialog({ title: `Hapus Halaman ${cur}?`, icon: '🗑️', tone: 'danger', message: `Halaman ${cur} beserta highlight, teks, dan foto di dalamnya akan dihapus dari PDF ini.`, confirmLabel: 'Hapus Halaman', cancelLabel: 'Batal' });
+      const ok = await showAppConfirm({ title: 'Hapus Halaman Ini?', badge: '⚠ Hapus Halaman PDF', message: `Halaman ${cur} beserta highlight, teks, dan foto di dalamnya akan dihapus dari PDF ini.`, metaText: `Halaman ${cur} dari ${total}`, confirmLabel: 'Ya, Hapus Halaman', cancelLabel: 'Batal' });
       if (!ok || !ed.on || !isStandaloneLocalPdf) return;
     }
     Q.busy = true;
