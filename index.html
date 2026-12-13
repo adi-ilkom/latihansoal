@@ -1013,16 +1013,13 @@
     /* Header Editor PDF: ungu royal pekat */
     #editHeader { background: linear-gradient(180deg, #5B21B6 0%, #3B0764 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important; }
     #editHeader .ed-sec { background: rgba(24, 4, 52, 0.45) !important; border-color: rgba(255, 255, 255, 0.22) !important; }
-    /* Label keterangan pasif "EDIT FILE" (hanya komputer/laptop) */
-    #editHeader .ed-label { display: none; }
     #editHeader .ed-row { padding-top: 5px; padding-bottom: 5px; }
     @media (min-width: 769px) {
       #editHeader .ed-row { flex-wrap: nowrap; align-items: center; padding: 5px 12px; }
       #editHeader #edTitle { flex: 0 1 auto; max-width: 32%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      #editHeader .ed-label { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; margin: 0 auto 0 2px; padding: 2px 0 2px 10px; border-left: 1px solid rgba(255, 255, 255, 0.28); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; white-space: nowrap; color: rgba(245, 243, 255, 0.95); text-transform: uppercase; pointer-events: none; user-select: none; cursor: default; background: transparent; }
+      #editHeader #edDraftBar { margin: 0 auto 0 2px; }
     }
     @media (max-width: 768px) {
-      #editHeader .ed-label { display: none !important; }
       #editHeader .ed-row { padding-top: 4px; padding-bottom: 4px; }
     }
     /* Anti-kedip: saat refresh di Editor PDF, sembunyikan Menu Utama & tampilkan layar tunggu */
@@ -1131,13 +1128,23 @@
     }
 
     /* ===== Mode Gelap: ikon Undo/Redo & kapsul draf tetap kontras ===== */
-    html.dark-mode #edDraftBar, html.dark-mode #highlightDraftBar { background-color: #1e293b !important; border-color: #475569 !important; }
-    html.dark-mode #edBtnUndo, html.dark-mode #edBtnRedo, html.dark-mode #btnUndoHighlight, html.dark-mode #btnRedoHighlight {
+    html.dark-mode #highlightDraftBar { background-color: #1e293b !important; border-color: #475569 !important; }
+    html.dark-mode #btnUndoHighlight, html.dark-mode #btnRedoHighlight {
       background-color: #0f172a !important; border-color: #475569 !important; color: #f8fafc !important; fill: currentColor; stroke: currentColor; opacity: 1;
     }
-    html.dark-mode #edBtnUndo:disabled, html.dark-mode #edBtnRedo:disabled, html.dark-mode #btnUndoHighlight:disabled, html.dark-mode #btnRedoHighlight:disabled {
+    html.dark-mode #btnUndoHighlight:disabled, html.dark-mode #btnRedoHighlight:disabled {
       color: #64748b !important; opacity: 0.65;
     }
+
+    /* ===== Header Editor PDF: grup standby ↶ ↷ Simpan ===== */
+    #edDraftBar { display: flex; align-items: center; flex: 0 0 auto; gap: 4px; padding: 2px; border-radius: 10px; background: rgba(24, 4, 52, 0.45); border: 1px solid rgba(255, 255, 255, 0.22); }
+    #edDraftBar.hidden { display: none; }
+    #edBtnUndo, #edBtnRedo { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 16px; font-weight: 700; line-height: 1; opacity: 1; cursor: pointer; transition: background .15s, opacity .15s; }
+    #edBtnUndo:hover:not(:disabled), #edBtnRedo:hover:not(:disabled) { background: rgba(255, 255, 255, 0.30); border-color: rgba(255, 255, 255, 0.5); }
+    #edBtnUndo:disabled, #edBtnRedo:disabled { opacity: 0.35; cursor: not-allowed; color: #cbd5e1; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.12); }
+    #edBtnSave { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; opacity: 0.55; cursor: not-allowed; transition: background .15s, box-shadow .15s, opacity .15s; }
+    #edBtnSave.ed-save-on:not(:disabled) { background: #16a34a; color: #fff; border-color: #4ade80; opacity: 1; cursor: pointer; box-shadow: 0 0 10px rgba(34, 197, 94, 0.65); }
+    #edBtnSave.ed-save-on:hover:not(:disabled) { background: #15803d; }
   </style>
   <script>
     // Background scroll lock: aktif otomatis bila minimal satu modal ([id$="Modal"]) terbuka
@@ -1964,7 +1971,11 @@
           <span>‹</span><span>Kembali</span>
         </button>
         <h2 id="edTitle" class="font-bold text-sm truncate min-w-0 flex-1 basis-28"></h2>
-        <div class="ed-label" aria-hidden="true">✏️ EDIT FILE</div>
+        <div id="edDraftBar">
+          <button id="edBtnUndo" type="button" onclick="undoDraftHighlight()" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+          <button id="edBtnRedo" type="button" onclick="redoDraftHighlight()" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+          <button id="edBtnSave" type="button" onclick="saveDraftHighlights()" title="Simpan ke cloud (Ctrl+S)" disabled><span id="edSaveLabel">✓ Tersimpan</span></button>
+        </div>
         <button type="button" id="edBtnText" onclick="toggleAnnotTextMode()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 font-semibold text-emerald-300 border-emerald-500/40" title="Klik halaman untuk menulis teks">
           <span>✍️</span><span>Tambahkan Teks</span>
         </button>
@@ -1977,13 +1988,6 @@
         <button type="button" id="edBtnPreview" onclick="edTogglePreview()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Tampilkan / sembunyikan pratinjau halaman">
           <span>📑</span><span>Preview</span>
         </button>
-        <div id="edDraftBar" class="hidden flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-xl p-1 shadow-sm">
-          <button id="edBtnUndo" type="button" onclick="undoDraftHighlight()" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-amber-100 disabled:opacity-40 text-slate-800 font-bold text-sm border border-amber-200 transition" title="Undo (Ctrl+Z)">↶</button>
-          <button id="edBtnRedo" type="button" onclick="redoDraftHighlight()" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-amber-100 disabled:opacity-40 text-slate-800 font-bold text-sm border border-amber-200 transition" title="Redo (Ctrl+Y)">↷</button>
-          <button id="edBtnSave" type="button" onclick="saveDraftHighlights()" class="px-2.5 h-7 flex items-center justify-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 disabled:opacity-40 text-white text-xs font-bold shadow-sm transition" title="Simpan ke cloud (Ctrl+S)">
-            <span>💾</span><span id="edSaveLabel">Simpan</span>
-          </button>
-        </div>
         <div class="ed-sec shrink-0 flex items-center gap-0.5 bg-slate-800 border border-slate-700 rounded-lg p-0.5">
           <button type="button" onclick="edAdjustZoom(-0.15)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-100 font-bold text-sm" title="Perkecil">−</button>
           <span id="edZoomLabel" class="text-xs font-semibold text-slate-100 px-1 min-w-[42px] text-center">100%</span>
@@ -3180,8 +3184,6 @@
           const pg = document.getElementById('edPageInput');
           if (pg && st.pageNumber) pg.value = String(st.pageNumber);
           if (st.totalPages) setTxt('edTotalLabel', String(st.totalPages));
-          const bar = document.getElementById('edDraftBar');
-          if (bar) bar.classList.add('hidden');
         } else if (root.classList.contains('is-restoring-latihan')) {
           const ls = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null') || {};
           if (!window.__initialStudyTitle) setTxt('studyCourseTitle', ls.courseTitle);
@@ -4292,6 +4294,7 @@
         : summary;
     }
 
+    let edSaving = false;
     function updateHighlightDraftControls() {
       const hasDraft = hasAnyDraft();
       isEditorDirty = !!ed.on && !!activeCourse && hasDraft;
@@ -4301,9 +4304,19 @@
       const label = hasDraft ? `Simpan (${draftTotal})` : 'Simpan';
 
       // Bar draf ruang latihan + bar draf Mode ✏️ Edit memakai data yang sama
+      { // Header Editor PDF: grup standby (selalu tampil), Simpan menyala hanya bila ada perubahan
+        const eu = document.getElementById('edBtnUndo'), er = document.getElementById('edBtnRedo');
+        const es = document.getElementById('edBtnSave'), el = document.getElementById('edSaveLabel');
+        if (eu && er && es && el) {
+          eu.disabled = !hasAnyUndo();
+          er.disabled = !hasRedo;
+          if (edSaving) { es.disabled = true; es.classList.remove('ed-save-on'); el.textContent = 'Menyimpan...'; }
+          else if (hasDraft) { es.disabled = false; es.classList.add('ed-save-on'); el.textContent = 'Simpan'; }
+          else { es.disabled = true; es.classList.remove('ed-save-on'); el.textContent = '✓ Tersimpan'; }
+        }
+      }
       for (const ids of [
-        ['highlightDraftBar', 'btnUndoHighlight', 'btnRedoHighlight', 'btnSaveDraftHighlights', 'saveDraftCountLabel'],
-        ['edDraftBar', 'edBtnUndo', 'edBtnRedo', 'edBtnSave', 'edSaveLabel']
+        ['highlightDraftBar', 'btnUndoHighlight', 'btnRedoHighlight', 'btnSaveDraftHighlights', 'saveDraftCountLabel']
       ]) {
         const bar = document.getElementById(ids[0]);
         if (!bar) continue;
@@ -4391,7 +4404,7 @@
     }
 
     function undoDraftHighlight() {
-      if (!activeCourse || !hasAnyDraft()) return;
+      if (!activeCourse || !hasAnyUndo()) return;
       if (annShouldUndoAnn()) { undoAnnotation(); return; }
       if (draftHighlights.length === 0) return;
       const popped = draftHighlights.pop();
@@ -4454,6 +4467,8 @@
 
       const btnSave = document.getElementById('btnSaveDraftHighlights');
       btnSave.disabled = true;
+      edSaving = true;
+      updateHighlightDraftControls();
 
       const existingMap = JSON.parse(JSON.stringify(getSavedHighlightsMap(activeCourse)));
       const savedHlCount = draftHighlights.length;
@@ -4508,6 +4523,7 @@
         saveActiveSession();
 
         isEditorDirty = false;
+        edSaving = false;
         updateHighlightDraftControls();
         if (ed.on) edRedrawAll(); else renderCurrentPage();
         showToast(savedAnnCount > 0
@@ -4516,6 +4532,8 @@
       } catch (err) {
         showToast('Gagal menyimpan highlight: ' + err.message, 'error');
         btnSave.disabled = false;
+        edSaving = false;
+        updateHighlightDraftControls();
       }
     }
 
@@ -4566,6 +4584,10 @@
           ...(activeCourse.saved_pages || {}),
           [COURSE_HIGHLIGHTS_KEY]: existingMap
         };
+        { // Lindungi metadata CBT (kunci jawaban & skor)
+          const liveCbt = (coursesList.find(c => c.id === activeCourse.id) || {}).saved_pages;
+          if (liveCbt && liveCbt['__cbt__']) updatedSavedPages['__cbt__'] = liveCbt['__cbt__'];
+        }
         const nowIso = new Date().toISOString();
 
         const { error } = await coursesTbl().update({
@@ -7875,7 +7897,7 @@
             return;
           }
           if (!isTyping && getTopOpenModal() === null) {
-            if (k === 'z' && !e.shiftKey && hasAnyDraft()) {
+            if (k === 'z' && !e.shiftKey && hasAnyUndo()) {
               e.preventDefault();
               undoDraftHighlight();
               return;
@@ -7999,6 +8021,7 @@
       return annIsDirty() ? Math.max(1, annUndo.length) : 0;
     }
     function hasAnyDraft() { return draftHighlights.length > 0 || annIsDirty(); }
+    function hasAnyUndo() { return ed.on ? (draftHighlights.length > 0 || annUndo.length > 0) : hasAnyDraft(); }
     function hasAnyRedo() { return redoHighlightStack.length > 0 || annRedo.length > 0; }
 
     function annDraftKey(courseId) { return `${LS_DRAFT_ANN_PREFIX}${courseId}`; }
@@ -9676,7 +9699,7 @@
         } : {
           title: 'Perubahan Belum Disimpan', icon: '⚠️', tone: 'warn',
           message: 'Masih ada perubahan yang belum disimpan (highlight / teks / foto). Keluar sekarang?',
-          warning: 'Draf tetap tersimpan di perangkat ini, tetapi belum dikirim ke cloud. Pilih "Tetap di Sini" lalu tekan 💾 Simpan bila ingin menyimpannya.',
+          warning: 'Draf tetap tersimpan di perangkat ini, tetapi belum dikirim ke cloud. Pilih "Tetap di Sini" lalu tekan Simpan bila ingin menyimpannya.',
           confirmLabel: 'Keluar Tanpa Simpan', cancelLabel: 'Tetap di Sini'
         });
         if (!ok) return false;
