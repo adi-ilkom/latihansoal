@@ -2025,6 +2025,8 @@
         <div class="text-xs sm:text-sm font-semibold text-slate-700 whitespace-nowrap" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;justify-self:center;">
           <input id="edPageInput" type="text" inputmode="numeric" autocomplete="off" value="1" onfocus="this.select()" onclick="this.select()" onkeydown="edPageKey(event)" onblur="edPageBlur()" class="w-12 sm:w-14 text-center px-1 py-1.5 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold" />
           <span>/ <span id="edTotalLabel">0</span></span>
+          <button type="button" id="qpdfAddPage" class="qpdf-pgbtn" onclick="window.QuickPdf && QuickPdf.addPage()" title="Sisipkan halaman kosong setelah halaman ini">+<span class="qpdf-pglong">&nbsp;Hal</span></button>
+          <button type="button" id="qpdfDelPage" class="qpdf-pgbtn qpdf-pgdel" onclick="window.QuickPdf && QuickPdf.deletePage()" title="Hapus halaman ini">🗑<span class="qpdf-pglong">&nbsp;Hapus Hal</span></button>
         </div>
         <button type="button" id="edBtnNext" onclick="edNextPage()" style="justify-self:end" class="px-2.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">Berikutnya ▶</button>
       </div>
@@ -4717,10 +4719,10 @@
       await edLocalOpenRecord(rec);
     }
     // Buka PDF mandiri dari rekaman { fileName, pdfBytes, savedPages, totalPages, lastPage } (draf IndexedDB / snapshot)
-    async function edLocalOpenRecord(rec) {
+    async function edLocalOpenRecord(rec, opts) {
       if (!rec || !rec.pdfBytes || ed.on || activeCourse) return;
       try {
-        showToast('Membuka draf...', 'info');
+        if (!(opts && opts.quiet)) showToast('Membuka draf...', 'info');
         const bytes = rec.pdfBytes instanceof Uint8Array ? rec.pdfBytes : new Uint8Array(rec.pdfBytes);
         try { localStorage.removeItem(getDraftStorageKey(EDL_ID)); localStorage.removeItem(annDraftKey(EDL_ID)); } catch (e) {}
         const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -8563,6 +8565,10 @@
       bg.style.height = `${box.offsetHeight}px`;
     }
 
+    // Kotak teks ber-wrap: lebar maksimum sampai margin kanan 4% halaman (sama dengan ekspor pdf-lib)
+    function annWrapMaxCss(item, W) {
+      return `${Math.max(annFontPx(item.size, W) * 4, (0.96 - item.x) * W).toFixed(1)}px`;
+    }
     function annApplyTextStyle(item, box, edit, bg, W) {
       const SZ = annSizeEl(box);
       W = SZ.W;
@@ -8574,6 +8580,10 @@
       edit.style.fontStyle = item.i ? 'italic' : 'normal';
       edit.style.textDecoration = item.u ? 'underline' : 'none';
       edit.style.color = item.color || ANN_COLORS[0];
+      edit.style.whiteSpace = item.wrap ? 'pre-wrap' : '';
+      edit.style.overflowWrap = item.wrap ? 'anywhere' : '';
+      edit.style.maxWidth = item.wrap ? annWrapMaxCss(item, W) : '';
+      edit.style.boxSizing = item.wrap ? 'border-box' : '';
       if (document.activeElement !== edit && edit.textContent !== item.text) edit.textContent = item.text;
       bg.style.display = item.hl ? 'block' : 'none';
       annSyncBg(box, bg);
@@ -8660,6 +8670,7 @@
           cur.y = annClamp(oy + dy / S.H, 0, Math.max(0, 1 - box.offsetHeight / S.H));
           box.style.left = `${cur.x * S.W}px`;
           box.style.top = `${cur.y * S.H}px`;
+          if (cur.wrap) edit.style.maxWidth = annWrapMaxCss(cur, S.W);
           annSyncBg(box, bg);
         }, moved => {
           if (moved) { annCommit(); return; }
@@ -8713,7 +8724,8 @@
         u: annLastStyle.u,
         size: annLastStyle.size,
         color: annLastStyle.color,
-        hl: false
+        hl: false,
+        wrap: true
       };
       annPushHistory();
       annCreateMark = { id: item.id, undoLen: annUndo.length };
@@ -9065,34 +9077,104 @@
       const texts = Array.isArray(annMap.text[key]) ? annMap.text[key] : [];
       for (const item of texts) {
         if (!item.text || !item.text.trim()) continue;
-        const font = await annGetPdfFont(pdfDoc, ctx, item);
-        const fs = annFontPxToPt(item.size, width);
-        const lh = fs * 1.25, padX = fs * 0.2, padY = fs * 0.1;
-        const lines = String(item.text).split('\n').map(l => annSafeLine(font, l));
-        const widths = lines.map(l => font.widthOfTextAtSize(l, fs));
-        const boxW = Math.max(...widths, fs * 1.2 * 0.5) + padX * 2;
-        const boxH = lines.length * lh + padY * 2;
-        const left = item.x * width;
-        const top = height - item.y * height;
-        const color = annHexToRgb(item.color);
+        try { await annDrawTextItem(pdfDoc, page, item, width, height, ctx); }
+        catch (err) { console.error('Gagal mencetak kotak teks:', err); }
+      }
+    }
 
-        if (item.hl) {
-          page.drawRectangle(annMultiplyOpts({ x: left, y: top - boxH, width: boxW, height: boxH }));
-        }
-        const baseOff = (ANN_BASELINE[item.font] || ANN_BASELINE.sans) * fs;
+    // Normalisasi karakter umum hasil salin-tempel web agar aman untuk font standar (WinAnsi)
+    function annNormalizePdfText(t) {
+      return String(t)
+        .replace(/\r\n?/g, '\n')
+        .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+        .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+        .replace(/[\u2013\u2014\u2015\u2212]/g, '-')
+        .replace(/\u2026/g, '...')
+        .replace(/[\u00A0\u2007\u202F\u2009\u200A\u2002\u2003]/g, ' ')
+        .replace(/[\u200B\u200C\u200D\uFEFF]/g, '')
+        .replace(/\t/g, '    ');
+    }
+    // Bungkus paragraf per kata sesuai lebar maksimum (kata yang terlalu panjang dipecah per huruf)
+    function annWrapLines(paras, maxW, measure) {
+      const out = [];
+      for (const para of paras) {
+        if (!isFinite(maxW) || measure(para) <= maxW) { out.push(para); continue; }
+        const words = para.split(/(\s+)/);
+        let line = '';
+        words.forEach((w, wi) => {
+          if (!w) return;
+          if (/^\s+$/.test(w)) { if (line || wi === 0) line += w; return; }
+          if (measure(line + w) <= maxW) { line += w; return; }
+          if (line.trim()) { out.push(line.replace(/\s+$/, '')); line = ''; }
+          if (measure(w) <= maxW) { line = w; return; }
+          for (const ch of Array.from(w)) { // kata tunggal lebih lebar dari kotak: pecah per huruf
+            if (line && measure(line + ch) > maxW) { out.push(line); line = ''; }
+            line += ch;
+          }
+        });
+        out.push(line.replace(/\s+$/, ''));
+      }
+      return out;
+    }
+    async function annDrawTextItem(pdfDoc, page, item, width, height, ctx) {
+      const font = await annGetPdfFont(pdfDoc, ctx, item);
+      const fs = annFontPxToPt(item.size, width);
+      const lh = fs * 1.25, padX = fs * 0.2, padY = fs * 0.1;
+      const raw = annNormalizePdfText(item.text);
+      if (!ctx.charsets) ctx.charsets = {};
+      const fkey = `${item.font}|${!!item.b}|${!!item.i}`;
+      if (!ctx.charsets[fkey]) { try { ctx.charsets[fkey] = new Set(font.getCharacterSet()); } catch (e) { ctx.charsets[fkey] = null; } }
+      const set = ctx.charsets[fkey];
+      const okCp = cp => (set ? set.has(cp) : cp >= 32 && cp < 127);
+      const needsRaster = Array.from(raw.replace(/\n/g, '')).some(ch => !okCp(ch.codePointAt(0)));
+      const S = 2.5;
+      let mctx = null;
+      const cssFont = `${item.i ? 'italic ' : ''}${item.b ? '700' : '400'} ${fs * S}px ${ANN_FONT_CSS[item.font] || ANN_FONT_CSS.sans}`;
+      if (needsRaster) { mctx = document.createElement('canvas').getContext('2d'); mctx.font = cssFont; }
+      const measure = needsRaster ? (t => mctx.measureText(t).width / S) : (t => font.widthOfTextAtSize(t, fs));
+      const maxW = item.wrap ? Math.max(fs * 4, (0.96 - item.x) * width) - padX * 2 : Infinity;
+      const lines = annWrapLines(raw.split('\n'), maxW, measure);
+      const widths = lines.map(l => measure(l));
+      const boxW = Math.max(...widths, fs * 0.6) + padX * 2;
+      const boxH = lines.length * lh + padY * 2;
+      const left = item.x * width;
+      const top = height - item.y * height;
+      const color = annHexToRgb(item.color);
+      const baseOff = (ANN_BASELINE[item.font] || ANN_BASELINE.sans) * fs;
+
+      if (item.hl) page.drawRectangle(annMultiplyOpts({ x: left, y: top - boxH, width: boxW, height: boxH }));
+
+      if (!needsRaster) {
         lines.forEach((line, idx) => {
           const baseY = top - padY - idx * lh - baseOff;
           if (line) page.drawText(line, { x: left + padX, y: baseY, size: fs, font, color });
           if (item.u && line) {
-            page.drawLine({
-              start: { x: left + padX, y: baseY - fs * 0.12 },
-              end: { x: left + padX + widths[idx], y: baseY - fs * 0.12 },
-              thickness: Math.max(0.5, fs * 0.07),
-              color
-            });
+            page.drawLine({ start: { x: left + padX, y: baseY - fs * 0.12 }, end: { x: left + padX + widths[idx], y: baseY - fs * 0.12 }, thickness: Math.max(0.5, fs * 0.07), color });
           }
         });
+        return;
       }
+      // Karakter di luar WinAnsi (•, ≤, ×, huruf Yunani, emoji, ...): render tajam di kanvas transparan lalu embedPng
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.ceil(boxW * S));
+      cv.height = Math.max(1, Math.ceil(boxH * S));
+      const c2 = cv.getContext('2d');
+      c2.font = cssFont;
+      c2.textBaseline = 'alphabetic';
+      c2.fillStyle = item.color || ANN_COLORS[0];
+      c2.strokeStyle = item.color || ANN_COLORS[0];
+      lines.forEach((line, idx) => {
+        if (!line) return;
+        const by = (padY + idx * lh + baseOff) * S;
+        c2.fillText(line, padX * S, by);
+        if (item.u) {
+          c2.lineWidth = Math.max(0.5, fs * 0.07) * S;
+          c2.beginPath(); c2.moveTo(padX * S, by + fs * 0.12 * S); c2.lineTo((padX + widths[idx]) * S, by + fs * 0.12 * S); c2.stroke();
+        }
+      });
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      const png = await pdfDoc.embedPng(new Uint8Array(await blob.arrayBuffer()));
+      page.drawImage(png, { x: left, y: top - boxH, width: boxW, height: boxH });
     }
     function annFontPxToPt(size, pageWidth) { return size * pageWidth / ANN_REF_WIDTH; }
 
@@ -11921,6 +12003,465 @@ function mobileStudyMenuHome() {
   }, true);
 
   window.PdfQuestionSplitter = { open, close, _state: S };
+})();
+</script>
+<!-- ==================== EDIT PDF: JENDELA PEMBUKA CEPAT 3 PINTU + TAMBAH/HAPUS HALAMAN (modul terisolasi) ==================== -->
+<style id="qpdfStyle">
+  #qpdfStartModal { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.72); }
+  #qpdfStartModal[hidden] { display: none; }
+  #qpdfStartModal .qpdf-card { width: 100%; max-width: 860px; max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); padding: 18px; }
+  #qpdfStartModal .qpdf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  #qpdfStartModal .qpdf-head h3 { font-size: 17px; font-weight: 800; margin: 0; }
+  #qpdfStartModal .qpdf-x { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 16px; cursor: pointer; }
+  #qpdfStartModal .qpdf-draft { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, #064e3b, #065f46); border: 1px solid #10b981; margin-bottom: 14px; }
+  #qpdfStartModal .qpdf-draft-info { flex: 1 1 220px; min-width: 0; }
+  #qpdfStartModal .qpdf-draft-k { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6ee7b7; }
+  #qpdfStartModal .qpdf-draft-name { font-weight: 800; font-size: 14px; word-break: break-word; }
+  #qpdfStartModal .qpdf-draft-meta { font-size: 12px; color: #a7f3d0; margin-top: 2px; }
+  #qpdfStartModal .qpdf-btn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  #qpdfStartModal .qpdf-btn-pri { background: #16a34a; color: #fff; border-color: #22c55e; }
+  #qpdfStartModal .qpdf-btn-pri:hover:not(:disabled) { background: #15803d; }
+  #qpdfStartModal .qpdf-btn-ghost { background: #1e293b; color: #e2e8f0; border-color: #475569; }
+  #qpdfStartModal .qpdf-btn-danger { background: transparent; color: #fca5a5; border-color: rgba(248, 113, 113, 0.5); height: 32px; font-size: 12px; }
+  #qpdfStartModal .qpdf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  #qpdfStartModal .qpdf-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  #qpdfStartModal .qpdf-door { text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; cursor: pointer; transition: border-color .15s, background .15s; font-family: inherit; }
+  #qpdfStartModal .qpdf-door:hover { border-color: #818cf8; background: #232f48; }
+  #qpdfStartModal .qpdf-door-ic { font-size: 26px; line-height: 1; }
+  #qpdfStartModal .qpdf-door-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  #qpdfStartModal .qpdf-door-t { font-size: 15px; font-weight: 800; }
+  #qpdfStartModal .qpdf-door-s { font-size: 12px; color: #94a3b8; line-height: 1.45; }
+  #qpdfStartModal .qpdf-form { display: flex; flex-direction: column; gap: 12px; }
+  #qpdfStartModal .qpdf-back { align-self: flex-start; background: none; border: 0; color: #a5b4fc; font-weight: 700; font-size: 13px; cursor: pointer; padding: 0; }
+  #qpdfStartModal .qpdf-label { font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px; display: block; }
+  #qpdfStartModal .qpdf-input { width: 100%; height: 38px; border-radius: 10px; border: 1px solid #475569; background: #0b1222; color: #f1f5f9; padding: 0 10px; font-size: 14px; box-sizing: border-box; }
+  #qpdfStartModal .qpdf-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #qpdfStartModal .qpdf-opt { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 12px; border: 1px solid #475569; background: #1e293b; cursor: pointer; font-size: 13px; line-height: 1.4; }
+  #qpdfStartModal .qpdf-opt input { margin-top: 3px; accent-color: #818cf8; }
+  #qpdfStartModal .qpdf-opt small { display: block; color: #94a3b8; font-size: 11.5px; }
+  #qpdfStartModal .qpdf-opt.on { border-color: #818cf8; background: #1e1b4b; }
+  #qpdfStartModal .qpdf-list { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; padding: 2px; }
+  #qpdfStartModal .qpdf-item { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 10px; background: #1e293b; border: 1px solid #334155; }
+  #qpdfStartModal .qpdf-item img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #fff; flex: 0 0 auto; }
+  #qpdfStartModal .qpdf-item-n { font-size: 12px; font-weight: 800; color: #a5b4fc; width: 22px; text-align: center; flex: 0 0 auto; }
+  #qpdfStartModal .qpdf-item-name { flex: 1 1 auto; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #qpdfStartModal .qpdf-mini { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-weight: 800; cursor: pointer; flex: 0 0 auto; padding: 0; }
+  #qpdfStartModal .qpdf-mini:disabled { opacity: 0.35; cursor: not-allowed; }
+  #qpdfStartModal .qpdf-mini.del { color: #fca5a5; }
+  #qpdfStartModal .qpdf-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #qpdfStartModal .qpdf-prog { font-size: 12.5px; color: #fde68a; font-weight: 700; min-height: 18px; }
+  #qpdfStartModal .qpdf-empty { font-size: 12.5px; color: #94a3b8; padding: 14px; text-align: center; border: 1px dashed #475569; border-radius: 10px; }
+  #editView .qpdf-pgbtn { height: 30px; min-width: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; cursor: pointer; }
+  #editView .qpdf-pgbtn:hover:not(:disabled) { background: #e2e8f0; }
+  #editView .qpdf-pgbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #editView .qpdf-pgdel { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+  #editView:not(.ed-local) .qpdf-pgbtn { display: none; }
+  @media (max-width: 640px) {
+    #qpdfStartModal { padding: 10px; }
+    #qpdfStartModal .qpdf-card { padding: 14px; border-radius: 16px; max-height: calc(100dvh - 20px); }
+    #qpdfStartModal .qpdf-doors { grid-template-columns: 1fr; gap: 8px; }
+    #qpdfStartModal .qpdf-door { flex-direction: row; align-items: flex-start; gap: 12px; padding: 12px; }
+    #qpdfStartModal .qpdf-door-ic { font-size: 22px; }
+    #qpdfStartModal .qpdf-opts { grid-template-columns: 1fr; }
+    #editView .qpdf-pglong { display: none; }
+    #editView .qpdf-pgbtn { padding: 0 7px; }
+  }
+  @media (max-width: 400px) {
+    #editView .qpdf-pgbtn { min-width: 26px; padding: 0 4px; margin-left: -2px; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  const CARD = [842, 474];            // Kartu Soal landscape 16:9
+  const A4 = [595.28, 841.89];        // Kertas A4 portrait
+  const MAX_SIDE = 1800;              // batas sisi foto (px) agar RAM HP aman
+  const Q = { photos: [], busy: false, view: 'home', blankName: null };
+  let modal = null, photoInput = null;
+
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s));
+  const pdfName = (v, def) => {
+    let n = String(v || '').replace(/[\\/:*?"<>|]+/g, '').trim() || def;
+    if (!/\.pdf$/i.test(n)) n += '.pdf';
+    return n;
+  };
+
+  // ---------- Modal ----------
+  function ensureModal() {
+    if (modal) return;
+    modal = document.createElement('div');
+    modal.id = 'qpdfStartModal';
+    modal.hidden = true;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML = '<div class="qpdf-card" data-q="card"></div>';
+    modal.addEventListener('click', e => { if (e.target === modal && !Q.busy) closeModal(); });
+    document.body.appendChild(modal);
+    photoInput = document.createElement('input');
+    photoInput.type = 'file';
+    photoInput.accept = 'image/*';
+    photoInput.multiple = true;
+    photoInput.style.display = 'none';
+    photoInput.addEventListener('change', () => {
+      const files = Array.from(photoInput.files || []).filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name));
+      photoInput.value = '';
+      if (!files.length) return;
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+      files.forEach(f => Q.photos.push({ file: f, url: URL.createObjectURL(f) }));
+      Q.view = 'photos';
+      render();
+    });
+    document.body.appendChild(photoInput);
+  }
+  function card() { return modal.querySelector('[data-q="card"]'); }
+  function clearPhotos() { Q.photos.forEach(p => { try { URL.revokeObjectURL(p.url); } catch (e) {} }); Q.photos = []; }
+  function closeModal() {
+    if (!modal) return;
+    modal.hidden = true;
+    clearPhotos();
+    Q.view = 'home';
+  }
+  async function openStart() {
+    if (typeof ed !== 'undefined' && (ed.on || activeCourse)) return;
+    ensureModal();
+    clearPhotos();
+    Q.view = 'home';
+    Q.draft = null;
+    modal.hidden = false;
+    render();
+    try { Q.draft = await edlGet(); } catch (e) { Q.draft = null; }
+    if (!modal.hidden && Q.view === 'home') render();
+  }
+
+  function head(title, back) {
+    return `<div class="qpdf-head">${back ? '<button type="button" class="qpdf-back" data-a="home">← Kembali</button>' : `<h3>${title}</h3>`}<button type="button" class="qpdf-x" data-a="close" title="Tutup">✕</button></div>`;
+  }
+  function render() {
+    const c = card();
+    if (Q.view === 'blank') return renderBlank(c);
+    if (Q.view === 'photos') return renderPhotos(c);
+    let draftHtml = '';
+    const d = Q.draft;
+    if (d && d.pdfBytes) {
+      let when = '';
+      try { when = new Date(d.savedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) {}
+      draftHtml = `<div class="qpdf-draft">
+        <div class="qpdf-draft-info"><div class="qpdf-draft-k">Draf tersimpan di perangkat ini</div>
+          <div class="qpdf-draft-name">${esc(d.fileName || 'dokumen.pdf')}</div>
+          <div class="qpdf-draft-meta">${d.totalPages || '?'} halaman • disimpan ${esc(when)}</div></div>
+        <button type="button" class="qpdf-btn qpdf-btn-pri" data-a="resume">Lanjutkan Draf Tersimpan</button>
+        <button type="button" class="qpdf-btn qpdf-btn-danger" data-a="deldraft">Hapus Draf</button>
+      </div>`;
+    }
+    c.innerHTML = head('Edit PDF') + draftHtml + `<div class="qpdf-doors">
+        <button type="button" class="qpdf-door" data-a="openpdf"><span class="qpdf-door-ic">📂</span><span class="qpdf-door-body"><span class="qpdf-door-t">Buka PDF dari Perangkat</span><span class="qpdf-door-s">Edit, highlight, pecah soal, atau konversi file PDF yang sudah ada.</span></span></button>
+        <button type="button" class="qpdf-door" data-a="blank"><span class="qpdf-door-ic">📝</span><span class="qpdf-door-body"><span class="qpdf-door-t">Buat PDF Kosong Baru</span><span class="qpdf-door-s">Ketik atau salin-tempel (copy-paste) soal langsung jadi PDF.</span></span></button>
+        <button type="button" class="qpdf-door" data-a="photos"><span class="qpdf-door-ic">🖼️</span><span class="qpdf-door-body"><span class="qpdf-door-t">Buat PDF dari Foto / Screenshot</span><span class="qpdf-door-s">Gabungkan beberapa foto buku atau screenshot menjadi 1 soal per halaman.</span></span></button>
+      </div>`;
+    wire(c);
+  }
+  function sizeOpts(name, a, b, cur) {
+    return `<div class="qpdf-opts">
+      <label class="qpdf-opt${cur === a.v ? ' on' : ''}"><input type="radio" name="${name}" value="${a.v}"${cur === a.v ? ' checked' : ''}><span>${a.t}<small>${a.s}</small></span></label>
+      <label class="qpdf-opt${cur === b.v ? ' on' : ''}"><input type="radio" name="${name}" value="${b.v}"${cur === b.v ? ' checked' : ''}><span>${b.t}<small>${b.s}</small></span></label>
+    </div>`;
+  }
+  function renderBlank(c) {
+    c.innerHTML = head('', true) + `<div class="qpdf-form">
+      <h3 style="margin:0;font-size:16px;font-weight:800">📝 Buat PDF Kosong Baru</h3>
+      <div><label class="qpdf-label" for="qpdfBlankName">Nama Dokumen (opsional)</label><input id="qpdfBlankName" class="qpdf-input" type="text" value="Soal_Baru.pdf" autocomplete="off"></div>
+      <div><span class="qpdf-label">Ukuran Halaman</span>${sizeOpts('qpdfBlankSize',
+        { v: 'card', t: 'Kartu Soal (Landscape 16:9 — Nyaman di HP & PC)', s: '842 × 474 pt' },
+        { v: 'a4', t: 'Kertas A4 Portrait', s: '595 × 842 pt' }, 'card')}</div>
+      <div class="qpdf-prog" data-q="prog"></div>
+      <div class="qpdf-row" style="justify-content:flex-end"><button type="button" class="qpdf-btn qpdf-btn-pri" data-a="mkblank">Buat &amp; Mulai Edit →</button></div>
+    </div>`;
+    wire(c);
+  }
+  function renderPhotos(c) {
+    const n = Q.photos.length;
+    const list = n ? Q.photos.map((p, i) => `<div class="qpdf-item">
+        <span class="qpdf-item-n">${i + 1}</span><img src="${p.url}" alt="">
+        <span class="qpdf-item-name" title="${esc(p.file.name)}">${esc(p.file.name)}</span>
+        <button type="button" class="qpdf-mini" data-a="up" data-i="${i}" title="Naikkan"${i === 0 ? ' disabled' : ''}>↑</button>
+        <button type="button" class="qpdf-mini" data-a="down" data-i="${i}" title="Turunkan"${i === n - 1 ? ' disabled' : ''}>↓</button>
+        <button type="button" class="qpdf-mini del" data-a="rm" data-i="${i}" title="Hapus foto">×</button>
+      </div>`).join('') : '<div class="qpdf-empty">Belum ada foto. Tekan + Tambah Foto.</div>';
+    const keepName = (document.getElementById('qpdfPhotoName') || {}).value;
+    const keepSize = (c.querySelector('input[name="qpdfPhotoSize"]:checked') || {}).value || Q.photoSize || 'fit';
+    c.innerHTML = head('', true) + `<div class="qpdf-form">
+      <h3 style="margin:0;font-size:16px;font-weight:800">🖼️ Buat PDF dari Foto / Screenshot <span style="font-size:12px;color:#94a3b8;font-weight:700">(${n} foto)</span></h3>
+      <div class="qpdf-list">${list}</div>
+      <div class="qpdf-row"><button type="button" class="qpdf-btn qpdf-btn-ghost" data-a="addphoto">+ Tambah Foto</button></div>
+      <div><span class="qpdf-label">Ukuran Halaman</span>${sizeOpts('qpdfPhotoSize',
+        { v: 'fit', t: 'Pas Ukuran Foto (Disarankan)', s: 'Halaman mengikuti ukuran tiap foto' },
+        { v: 'a4', t: 'Kertas A4 Portrait', s: 'Foto ditaruh rapi di tengah A4' }, keepSize)}</div>
+      <div><label class="qpdf-label" for="qpdfPhotoName">Nama Dokumen</label><input id="qpdfPhotoName" class="qpdf-input" type="text" value="${esc(keepName || 'Kumpulan_Foto.pdf')}" autocomplete="off"></div>
+      <div class="qpdf-prog" data-q="prog"></div>
+      <div class="qpdf-row" style="justify-content:flex-end"><button type="button" class="qpdf-btn qpdf-btn-pri" data-a="mkphotos"${n ? '' : ' disabled'}>Gabungkan &amp; Buka di Editor →</button></div>
+    </div>`;
+    wire(c);
+  }
+  function wire(c) {
+    c.querySelectorAll('.qpdf-opt input').forEach(inp => inp.addEventListener('change', () => {
+      c.querySelectorAll(`input[name="${inp.name}"]`).forEach(o => o.closest('.qpdf-opt').classList.toggle('on', o.checked));
+      if (inp.name === 'qpdfPhotoSize') Q.photoSize = inp.value;
+    }));
+    c.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => act(b.dataset.a, +b.dataset.i)));
+  }
+  function setProg(t) { const el = card().querySelector('[data-q="prog"]'); if (el) el.textContent = t || ''; }
+  function setBusy(on) { Q.busy = on; card().querySelectorAll('button').forEach(b => { if (on) { b.dataset.qd = b.disabled ? '1' : ''; b.disabled = true; } else b.disabled = b.dataset.qd === '1'; }); }
+
+  async function act(a, i) {
+    if (Q.busy) return;
+    switch (a) {
+      case 'close': closeModal(); break;
+      case 'home': clearPhotos(); Q.view = 'home'; render(); break;
+      case 'openpdf': closeModal(); edLocalOpenPicker(); break;
+      case 'blank': Q.view = 'blank'; render(); break;
+      case 'photos': Q.view = 'photos'; render(); if (!Q.photos.length) photoInput.click(); break;
+      case 'addphoto': photoInput.click(); break;
+      case 'up': if (i > 0) { [Q.photos[i - 1], Q.photos[i]] = [Q.photos[i], Q.photos[i - 1]]; render(); } break;
+      case 'down': if (i < Q.photos.length - 1) { [Q.photos[i + 1], Q.photos[i]] = [Q.photos[i], Q.photos[i + 1]]; render(); } break;
+      case 'rm': { const [p] = Q.photos.splice(i, 1); if (p) try { URL.revokeObjectURL(p.url); } catch (e) {} render(); break; }
+      case 'resume': closeModal(); await edLocalResume(); break;
+      case 'deldraft': {
+        const ok = await showConfirmDialog({ title: 'Hapus Draf?', icon: '🗑️', tone: 'warn', message: 'Draf PDF yang tersimpan di perangkat ini akan dihapus permanen.', confirmLabel: 'Hapus Draf', cancelLabel: 'Batal' });
+        if (!ok) return;
+        await edlDel();
+        Q.draft = null;
+        toast('Draf dihapus', 'info');
+        if (!modal.hidden && Q.view === 'home') render();
+        break;
+      }
+      case 'mkblank': await makeBlank(); break;
+      case 'mkphotos': await makePhotos(); break;
+    }
+  }
+
+  // ---------- Buka hasil di Editor PDF Mandiri ----------
+  async function openInEditor(bytes, name) {
+    closeModal();
+    await edLocalOpen(new File([bytes], name, { type: 'application/pdf' }));
+    if (!(ed.on && isStandaloneLocalPdf)) return false;
+    edLocalPendingSave = true; // Simpan langsung menyala
+    updateHighlightDraftControls();
+    return true;
+  }
+
+  // Siapkan kotak teks kosong siap ketik / tempel di margin atas halaman
+  async function prepareTextBox(pageNum) {
+    for (let k = 0; k < 60; k++) {
+      if (!ed.on) return;
+      const st = ed.pages[pageNum];
+      if (st && st.state === 'done') break;
+      await sleep(100);
+    }
+    if (!ed.on || !isStandaloneLocalPdf) return;
+    try {
+      ed.focusPage = pageNum;
+      setAnnotMode(true, 'text');
+      await annCreateTextAt(0.05, 0.07);
+      toast('Kotak teks siap — ketik atau tempel (Ctrl+V) soal di sini', 'info');
+    } catch (e) { console.error('Kotak teks otomatis:', e); }
+  }
+
+  async function makeBlank() {
+    const name = pdfName((document.getElementById('qpdfBlankName') || {}).value, 'Soal_Baru.pdf');
+    const size = (card().querySelector('input[name="qpdfBlankSize"]:checked') || {}).value === 'a4' ? A4 : CARD;
+    setBusy(true); setProg('Membuat halaman kosong...');
+    try {
+      const doc = await PDFLib.PDFDocument.create();
+      doc.addPage(size);
+      const bytes = await doc.save();
+      setBusy(false);
+      if (await openInEditor(bytes, name)) {
+        Q.blankName = name;
+        await prepareTextBox(1);
+      }
+    } catch (err) {
+      console.error('Buat PDF kosong:', err);
+      setBusy(false); setProg('');
+      toast('Gagal membuat PDF kosong: ' + (err && err.message || err), 'error');
+    }
+  }
+
+  async function loadImage(file) {
+    if (window.createImageBitmap) {
+      try {
+        const bm = await Promise.race([createImageBitmap(file, { imageOrientation: 'from-image' }), sleep(8000).then(() => null)]);
+        if (bm) return bm;
+      } catch (e) {}
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('format gambar tidak didukung'));
+        im.src = url;
+      });
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+  async function photoToJpeg(file) {
+    const im = await loadImage(file);
+    const w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height;
+    if (!w0 || !h0) throw new Error('ukuran gambar tidak valid');
+    const k = Math.min(1, MAX_SIDE / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, w, h); // latar putih untuk PNG transparan
+    cx.drawImage(im, 0, 0, w, h);
+    if (im.close) try { im.close(); } catch (e) {}
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88));
+    cv.width = 1; cv.height = 1;
+    if (!blob) throw new Error('gagal mengonversi gambar');
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
+  }
+  async function makePhotos() {
+    if (!Q.photos.length) return;
+    const name = pdfName((document.getElementById('qpdfPhotoName') || {}).value, 'Kumpulan_Foto.pdf');
+    const mode = (card().querySelector('input[name="qpdfPhotoSize"]:checked') || {}).value === 'a4' ? 'a4' : 'fit';
+    setBusy(true);
+    let skipped = 0;
+    try {
+      const doc = await PDFLib.PDFDocument.create();
+      const list = Q.photos.slice();
+      for (let i = 0; i < list.length; i++) {
+        setProg(`Memproses foto ${i + 1} / ${list.length}...`);
+        await sleep(0);
+        let j;
+        try { j = await photoToJpeg(list[i].file); }
+        catch (e) { console.warn('Foto dilewati:', list[i].file.name, e); skipped++; continue; }
+        const img = await doc.embedJpg(j.bytes);
+        if (mode === 'a4') {
+          const [W, H] = A4, M = 24;
+          const sc = Math.min((W - 2 * M) / j.w, (H - 2 * M) / j.h);
+          const dw = j.w * sc, dh = j.h * sc;
+          doc.addPage([W, H]).drawImage(img, { x: (W - dw) / 2, y: (H - dh) / 2, width: dw, height: dh });
+        } else {
+          const W = j.w * 0.75, H = j.h * 0.75; // px → pt (96 dpi)
+          doc.addPage([W, H]).drawImage(img, { x: 0, y: 0, width: W, height: H });
+        }
+      }
+      if (!doc.getPageCount()) throw new Error('tidak ada foto yang bisa dibaca');
+      setProg('Menyusun PDF...');
+      const bytes = await doc.save();
+      setBusy(false);
+      if (skipped) toast(`${skipped} foto tidak bisa dibaca dan dilewati`, 'warning');
+      await openInEditor(bytes, name);
+    } catch (err) {
+      console.error('PDF dari foto:', err);
+      setBusy(false); setProg('');
+      toast('Gagal membuat PDF dari foto: ' + (err && err.message || err), 'error');
+    }
+  }
+
+  // ---------- Tambah / Hapus halaman (Mode Mandiri) ----------
+  function mergedState() {
+    const sp = JSON.parse(JSON.stringify(activeCourse.saved_pages || {}));
+    const hl = JSON.parse(JSON.stringify(getSavedHighlightsMap(activeCourse)));
+    draftHighlights.forEach(it => {
+      const k = String(it.page);
+      if (!Array.isArray(hl[k])) hl[k] = [];
+      hl[k].push({ id: it.id, rects: it.rects, text: it.text || '' });
+    });
+    annCleanup();
+    sp[COURSE_HIGHLIGHTS_KEY] = hl;
+    sp[COURSE_TEXT_ANN_KEY] = annClone(annWork.text);
+    sp[COURSE_IMAGE_ANN_KEY] = annClone(annWork.image);
+    return sp;
+  }
+  function shiftPages(sp, fn) {
+    for (const key of [COURSE_HIGHLIGHTS_KEY, COURSE_TEXT_ANN_KEY, COURSE_IMAGE_ANN_KEY]) {
+      const m = sp[key];
+      if (!m || typeof m !== 'object') continue;
+      const out = {};
+      for (const k of Object.keys(m)) {
+        const n = Number(k);
+        if (!Number.isFinite(n)) { out[k] = m[k]; continue; }
+        const t = fn(n);
+        if (t === null) continue;
+        out[String(t)] = Array.isArray(m[k]) ? m[k].map(it => (it && typeof it === 'object' && 'page' in it) ? Object.assign({}, it, { page: t }) : it) : m[k];
+      }
+      sp[key] = out;
+    }
+    return sp;
+  }
+  async function pageOp(kind) {
+    if (Q.busy || !ed.on || !isStandaloneLocalPdf || !edLocalPdf || edLocalBusy) return;
+    const cur = Math.min(Math.max(1, ed.curPage || 1), ed.total || 1);
+    const total = ed.total || 1;
+    if (kind === 'del') {
+      if (total <= 1) return;
+      const ok = await showConfirmDialog({ title: `Hapus Halaman ${cur}?`, icon: '🗑️', tone: 'danger', message: `Halaman ${cur} beserta highlight, teks, dan foto di dalamnya akan dihapus dari PDF ini.`, confirmLabel: 'Hapus Halaman', cancelLabel: 'Batal' });
+      if (!ok || !ed.on || !isStandaloneLocalPdf) return;
+    }
+    Q.busy = true;
+    try {
+      try { annBlurEditor(); } catch (e) {}
+      const doc = await PDFLib.PDFDocument.load(edLocalPdf.bytes.slice(0), { ignoreEncryption: true });
+      let target;
+      if (kind === 'add') {
+        const ref = doc.getPage(cur - 1);
+        let { width, height } = ref.getSize();
+        let rot = 0;
+        try { rot = ((ref.getRotation().angle % 360) + 360) % 360; } catch (e) {}
+        if (rot % 180 !== 0) [width, height] = [height, width];
+        doc.insertPage(cur, [width, height]);
+        target = cur + 1;
+      } else {
+        doc.removePage(cur - 1);
+        target = Math.min(cur, total - 1);
+      }
+      const bytes = await doc.save();
+      const sp = shiftPages(mergedState(), kind === 'add'
+        ? n => (n > cur ? n + 1 : n)
+        : n => (n === cur ? null : n > cur ? n - 1 : n));
+      const rec = { fileName: edLocalPdf.name, pdfBytes: bytes, savedPages: sp, totalPages: doc.getPageCount(), lastPage: target };
+      const blank = kind === 'add' && Q.blankName && Q.blankName === edLocalPdf.name;
+      const backup = { fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: mergedState(), totalPages: total, lastPage: cur };
+      exitStudyMode(true);
+      await edLocalOpenRecord(rec, { quiet: true });
+      if (!ed.on) { await edLocalOpenRecord(backup, { quiet: true }); if (ed.on) { edLocalPendingSave = true; updateHighlightDraftControls(); } return; }
+      edLocalPendingSave = true;
+      updateHighlightDraftControls();
+      if (ed.curPage !== target) { try { edGoToPage(target); } catch (e) {} }
+      toast(kind === 'add' ? `Halaman kosong disisipkan sebagai halaman ${target}` : `Halaman ${cur} dihapus`, 'success');
+      if (blank) await prepareTextBox(target);
+    } catch (err) {
+      console.error('Tambah/Hapus halaman:', err);
+      toast('Gagal mengubah halaman: ' + (err && err.message || err), 'error');
+    } finally {
+      Q.busy = false;
+      refreshPageBtns();
+    }
+  }
+  function refreshPageBtns() {
+    const add = document.getElementById('qpdfAddPage'), del = document.getElementById('qpdfDelPage');
+    const on = !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf);
+    if (add) add.disabled = !on || Q.busy;
+    if (del) del.disabled = !on || Q.busy || (ed.total || 1) <= 1;
+  }
+  const origNav = window.edUpdateNav;
+  if (typeof origNav === 'function') {
+    window.edUpdateNav = function () { const r = origNav.apply(this, arguments); refreshPageBtns(); return r; };
+  }
+
+  // Tombol hijau "Edit PDF" di Beranda membuka Jendela Pembuka Cepat
+  window.edLocalPick = openStart;
+  window.addEventListener('keydown', e => {
+    if (!modal || modal.hidden || e.key !== 'Escape') return;
+    try { if (getTopOpenModal()) return; } catch (x) {}
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!Q.busy) closeModal();
+  }, true);
+
+  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), deletePage: () => pageOp('del') };
 })();
 </script>
 </body>
