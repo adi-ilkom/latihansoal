@@ -1013,14 +1013,17 @@
     /* Header Editor PDF: ungu royal pekat */
     #editHeader { background: linear-gradient(180deg, #5B21B6 0%, #3B0764 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important; }
     #editHeader .ed-sec { background: rgba(24, 4, 52, 0.45) !important; border-color: rgba(255, 255, 255, 0.22) !important; }
-    #editHeader .ed-row { padding-top: 5px; padding-bottom: 5px; }
-    @media (min-width: 769px) {
-      #editHeader .ed-row { flex-wrap: nowrap; align-items: center; padding: 5px 12px; }
-      #editHeader #edTitle { flex: 0 1 auto; max-width: 32%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      #editHeader #edDraftBar { margin: 0 auto 0 2px; }
-    }
-    @media (max-width: 768px) {
-      #editHeader .ed-row { padding-top: 4px; padding-bottom: 4px; }
+    /* Header Editor PDF: 3 grup (kiri: Kembali+judul | tengah: ↶ ↷ Simpan | kanan: alat & zoom), jarak antar grup sama */
+    #editHeader .ed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; padding: 5px 12px; }
+    #editHeader .ed-grp { display: flex; align-items: center; gap: 6px; }
+    #editHeader #edGrpL { flex: 0 1 auto; min-width: 0; gap: 10px; }
+    #editHeader #edGrpR { flex: 0 0 auto; }
+    #editHeader #edTitle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: clamp(160px, 24vw, 340px); }
+    /* Tinggi, sudut & garis tepi seragam untuk semua tombol header */
+    #editHeader #edGrpL > button, #editHeader #edGrpR > button, #editHeader #edDraftBar > button { height: 32px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; line-height: 1; border-radius: 8px; border-width: 1px; border-style: solid; }
+    #editHeader #edGrpR > div.ed-sec { height: 32px; box-sizing: border-box; border-radius: 8px; padding: 0 2px; }
+    @media (min-width: 641px) and (max-width: 1199px) {
+      #editHeader #edGrpR { flex: 1 1 100%; justify-content: center; }
     }
     /* Anti-kedip: saat refresh di Editor PDF, sembunyikan Menu Utama & tampilkan layar tunggu */
     #pdfEditorRestoreOverlay { display: none; }
@@ -1103,28 +1106,23 @@
     html.modal-open, html.modal-open body { overflow: hidden !important; overscroll-behavior: none !important; }
     [id$="Modal"], [id$="Modal"] .overflow-y-auto, [id$="Modal"] textarea { overscroll-behavior: contain; }
 
-    /* ===== Header Editor PDF khusus HP: 3 baris simetris (desktop tidak terpengaruh) ===== */
-    @media (max-width: 768px) {
-      #editHeader .ed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 8px; }
-      /* Pemisah baris memakai pseudo-element (tanpa mengubah HTML) */
-      #editHeader .ed-row::before, #editHeader .ed-row::after { content: ''; flex: 0 0 100%; height: 0; }
-      #editHeader .ed-row::before { order: 2; }
-      #editHeader .ed-row::after { order: 4; }
-      /* Baris 1: Kembali + judul */
-      #editHeader .ed-row > button[onclick="edBack()"] { order: 1; flex: 0 0 auto; }
-      #editHeader #edTitle { order: 1; flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      /* Baris 2: 3 alat edit sama lebar */
-      #editHeader #edBtnText, #editHeader #edBtnPhoto, #editHeader #edBtnHl { order: 3; flex: 1 1 0; min-width: 0; justify-content: center; padding: 6px 2px; font-size: 11px; gap: 3px; white-space: nowrap; }
-      /* Baris 3: Zoom kiri | kapsul tengah | Preview kanan (tidak pernah turun ke baris 4) */
-      #editHeader .ed-row > div.ed-sec { order: 5; flex: 0 0 auto; }
-      #editHeader .ed-row > div.ed-sec > button { width: 24px; }
-      #editHeader .ed-row > div.ed-sec > button:last-child { width: auto; padding: 0 6px; }
-      #editHeader .ed-row > div.ed-sec > span { min-width: 34px; padding: 0 2px; }
-      #editHeader #edDraftBar { order: 6; flex: 1 1 0; min-width: 0; justify-content: center; gap: 3px; padding: 2px; white-space: nowrap; }
-      #editHeader #edDraftBar button { flex-shrink: 0; }
-      #editHeader #edDraftBar #edBtnUndo, #editHeader #edDraftBar #edBtnRedo { width: 24px; }
-      #editHeader #edBtnSave { padding: 0 6px; font-size: 11px; gap: 2px; }
-      #editHeader #edBtnPreview { order: 7; flex: 0 0 auto; margin-left: auto; padding: 6px 8px; font-size: 11px; gap: 3px; }
+    /* ===== Header Editor PDF khusus HP (<= 640px): baris 1 = Kembali+judul | ↶ ↷ Simpan; baris 2 = 3 alat; baris 3 = zoom | Preview ===== */
+    @media (max-width: 640px) {
+      #editHeader .ed-row { gap: 4px 6px; padding: 4px 8px; }
+      #editHeader #edGrpL { flex: 1 1 0; gap: 8px; }
+      #editHeader #edGrpL > button { flex: 0 0 auto; }
+      #editHeader #edTitle { flex: 1 1 0; max-width: none; }
+      #editHeader #edDraftBar { gap: 4px; }
+      #editHeader #edBtnUndo, #editHeader #edBtnRedo { width: 28px; }
+      #editHeader #edBtnSave { padding: 0 8px; font-size: 11px; }
+      #editHeader #edGrpR { flex: 1 1 100%; flex-wrap: wrap; justify-content: space-between; gap: 4px 6px; }
+      #editHeader #edGrpR::after { content: ''; flex: 0 0 100%; height: 0; order: 3; }
+      #editHeader #edBtnText, #editHeader #edBtnPhoto, #editHeader #edBtnHl { order: 1; flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 2px; padding-right: 2px; font-size: 11px; gap: 3px; white-space: nowrap; }
+      #editHeader #edGrpR > div.ed-sec { order: 4; flex: 0 0 auto; }
+      #editHeader #edGrpR > div.ed-sec > button { width: 24px; }
+      #editHeader #edGrpR > div.ed-sec > button:last-child { width: auto; padding: 0 6px; }
+      #editHeader #edGrpR > div.ed-sec > span { min-width: 34px; padding: 0 2px; }
+      #editHeader #edBtnPreview { order: 5; flex: 0 0 auto; margin-left: auto; padding-left: 8px; padding-right: 8px; font-size: 11px; gap: 3px; }
     }
 
     /* ===== Mode Gelap: ikon Undo/Redo & kapsul draf tetap kontras ===== */
@@ -1136,13 +1134,13 @@
       color: #64748b !important; opacity: 0.65;
     }
 
-    /* ===== Header Editor PDF: grup standby ↶ ↷ Simpan ===== */
-    #edDraftBar { display: flex; align-items: center; flex: 0 0 auto; gap: 4px; padding: 2px; border-radius: 10px; background: rgba(24, 4, 52, 0.45); border: 1px solid rgba(255, 255, 255, 0.22); }
+    /* ===== Header Editor PDF: grup tengah standby ↶ ↷ Simpan (tombol mandiri, tinggi sama dengan alat kanan) ===== */
+    #edDraftBar { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 6px; }
     #edDraftBar.hidden { display: none; }
-    #edBtnUndo, #edBtnRedo { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 16px; font-weight: 700; line-height: 1; opacity: 1; cursor: pointer; transition: background .15s, opacity .15s; }
+    #edBtnUndo, #edBtnRedo { width: 32px; display: inline-flex; align-items: center; justify-content: center; border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 16px; font-weight: 700; opacity: 1; cursor: pointer; transition: background .15s, opacity .15s; }
     #edBtnUndo:hover:not(:disabled), #edBtnRedo:hover:not(:disabled) { background: rgba(255, 255, 255, 0.30); border-color: rgba(255, 255, 255, 0.5); }
     #edBtnUndo:disabled, #edBtnRedo:disabled { opacity: 0.35; cursor: not-allowed; color: #cbd5e1; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.12); }
-    #edBtnSave { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; opacity: 0.55; cursor: not-allowed; transition: background .15s, box-shadow .15s, opacity .15s; }
+    #edBtnSave { padding: 0 12px; font-size: 12px; font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; opacity: 0.55; cursor: not-allowed; transition: background .15s, box-shadow .15s, opacity .15s; }
     #edBtnSave.ed-save-on:not(:disabled) { background: #16a34a; color: #fff; border-color: #4ade80; opacity: 1; cursor: pointer; box-shadow: 0 0 10px rgba(34, 197, 94, 0.65); }
     #edBtnSave.ed-save-on:hover:not(:disabled) { background: #15803d; }
   </style>
@@ -1966,16 +1964,19 @@
   <!-- ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU, GAYA PDF-XCHANGE) ==================== -->
   <div id="editView" class="hidden fixed inset-0 z-20 flex flex-col bg-slate-300">
     <div id="editHeader" class="shrink-0 bg-slate-900 text-white shadow-md">
-      <div class="ed-row px-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div class="ed-row px-2.5">
+        <div id="edGrpL" class="ed-grp">
         <button type="button" onclick="edBack()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 transition inline-flex items-center gap-1" title="Kembali ke daftar mata kuliah">
           <span>‹</span><span>Kembali</span>
         </button>
-        <h2 id="edTitle" class="font-bold text-sm truncate min-w-0 flex-1 basis-28"></h2>
+        <h2 id="edTitle" class="font-bold text-sm truncate"></h2>
+        </div>
         <div id="edDraftBar">
           <button id="edBtnUndo" type="button" onclick="undoDraftHighlight()" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
           <button id="edBtnRedo" type="button" onclick="redoDraftHighlight()" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
-          <button id="edBtnSave" type="button" onclick="saveDraftHighlights()" title="Simpan ke cloud (Ctrl+S)" disabled><span id="edSaveLabel">✓ Tersimpan</span></button>
+          <button id="edBtnSave" type="button" onclick="saveDraftHighlights()" title="Simpan (Ctrl+S)" disabled><span id="edSaveLabel">✓ Tersimpan</span></button>
         </div>
+        <div id="edGrpR" class="ed-grp">
         <button type="button" id="edBtnText" onclick="toggleAnnotTextMode()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 font-semibold text-emerald-300 border-emerald-500/40" title="Klik halaman untuk menulis teks">
           <span>✍️</span><span>Tambahkan Teks</span>
         </button>
@@ -1993,6 +1994,7 @@
           <span id="edZoomLabel" class="text-xs font-semibold text-slate-100 px-1 min-w-[42px] text-center">100%</span>
           <button type="button" onclick="edAdjustZoom(0.15)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-100 font-bold text-sm" title="Perbesar">+</button>
           <button type="button" onclick="edResetZoom()" class="px-2 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-300 text-[11px] font-semibold" title="Pas lebar halaman">Pas</button>
+        </div>
         </div>
       </div>
     </div>
@@ -4459,8 +4461,13 @@
       showToast(`Redo highlight (Hal. ${restored.page})`, 'info');
     }
 
+    // Tulis saved_pages: PDF lokal -> IndexedDB perangkat; mata kuliah rak -> Supabase
+    async function edWriteSavedPages(sp, nowIso) {
+      if (activeCourse.isLocal) { await edLocalSaveDraft(sp, nowIso); return; }
+      const { error } = await coursesTbl().update({ saved_pages: sp, updated_at: nowIso }).eq('id', activeCourse.id);
+      if (error) throw error;
+    }
     async function saveDraftHighlights() {
-      if (activeCourse && activeCourse.isLocal) { showToast('Mode PDF lokal tidak disimpan ke cloud. Gunakan Unduh PDF atau + Pilihan Ganda / + Flashcard.', 'info'); return; }
       const hasHlDraft = draftHighlights.length > 0;
       const hasAnnDraft = annIsDirty();
       if (!activeCourse || (!hasHlDraft && !hasAnnDraft)) return;
@@ -4499,11 +4506,7 @@
       const nowIso = new Date().toISOString();
 
       try {
-        const { error } = await coursesTbl().update({
-          saved_pages: updatedSavedPages,
-          updated_at: nowIso
-        }).eq('id', activeCourse.id);
-        if (error) throw error;
+        await edWriteSavedPages(updatedSavedPages, nowIso);
 
         activeCourse.saved_pages = updatedSavedPages;
         activeCourse.updated_at = nowIso;
@@ -4526,11 +4529,12 @@
         edSaving = false;
         updateHighlightDraftControls();
         if (ed.on) edRedrawAll(); else renderCurrentPage();
-        showToast(savedAnnCount > 0
+        if (activeCourse.isLocal) showToast(`✓ ${savedCount} perubahan disimpan sebagai draf di perangkat ini`, 'success');
+        else showToast(savedAnnCount > 0
           ? `✓ ${savedCount} perubahan (highlight/teks/foto) disimpan & dikunci ke cloud`
           : `✓ ${savedCount} highlight disimpan & dikunci ke cloud`, 'success');
       } catch (err) {
-        showToast('Gagal menyimpan highlight: ' + err.message, 'error');
+        showToast((activeCourse && activeCourse.isLocal ? 'Gagal menyimpan draf: ' : 'Gagal menyimpan highlight: ') + (err && err.message || err), 'error');
         btnSave.disabled = false;
         edSaving = false;
         updateHighlightDraftControls();
@@ -4590,11 +4594,7 @@
         }
         const nowIso = new Date().toISOString();
 
-        const { error } = await coursesTbl().update({
-          saved_pages: updatedSavedPages,
-          updated_at: nowIso
-        }).eq('id', activeCourse.id);
-        if (error) throw error;
+        await edWriteSavedPages(updatedSavedPages, nowIso);
 
         activeCourse.saved_pages = updatedSavedPages;
         activeCourse.updated_at = nowIso;
@@ -4626,10 +4626,107 @@
     let edLocalSlotResolve = null;
     const edLocalBlobUrls = [];
 
-    function edLocalPick() {
+    // ----- Draf PDF mandiri di IndexedDB (muat ratusan halaman; tanpa Supabase & tanpa kartu rak) -----
+    const EDL_DB = 'ls_standalone_pdf_db', EDL_STORE = 'drafts', EDL_KEY = 'latest_draft';
+    function edlIdbOp(mode, fn) {
+      return new Promise((resolve, reject) => {
+        let req;
+        try { req = indexedDB.open(EDL_DB, 1); } catch (e) { reject(e); return; }
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(EDL_STORE)) req.result.createObjectStore(EDL_STORE); };
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          let out;
+          try {
+            const tx = db.transaction(EDL_STORE, mode);
+            out = fn(tx.objectStore(EDL_STORE));
+            tx.oncomplete = () => { db.close(); resolve(out && out.result); };
+            tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+          } catch (e) { db.close(); reject(e); }
+        };
+      });
+    }
+    const edlGet = () => edlIdbOp('readonly', st => st.get(EDL_KEY)).catch(() => null);
+    const edlPut = rec => edlIdbOp('readwrite', st => st.put(rec, EDL_KEY));
+    const edlDel = () => edlIdbOp('readwrite', st => st.delete(EDL_KEY)).catch(() => {});
+    function edlCountEdits(sp) {
+      let n = 0;
+      for (const k of [COURSE_HIGHLIGHTS_KEY, COURSE_TEXT_ANN_KEY, COURSE_IMAGE_ANN_KEY]) {
+        const m = (sp && sp[k]) || {};
+        if (m && typeof m === 'object') for (const pg of Object.keys(m)) if (Array.isArray(m[pg])) n += m[pg].length;
+      }
+      return n;
+    }
+    async function edLocalSaveDraft(sp, nowIso) {
+      if (!edLocalPdf) throw new Error('PDF tidak tersedia');
+      await edlPut({
+        fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: sp,
+        totalPages: ed.total || activeCourse.total_pages || 1, lastPage: ed.curPage || 1,
+        editCount: edlCountEdits(sp), savedAt: nowIso || new Date().toISOString()
+      });
+    }
+    function edLocalOpenPicker() {
       const inp = document.getElementById('edLocalPdfInput');
       inp.value = '';
       inp.click();
+    }
+    async function edLocalPick() {
+      if (ed.on || activeCourse) return;
+      const rec = await edlGet();
+      if (rec && rec.pdfBytes) { edLocalShowDraftDlg(rec); return; }
+      edLocalOpenPicker();
+    }
+    function edLocalCloseDraftDlg() { const d = document.getElementById('edLocalDraftDlg'); if (d) d.remove(); }
+    function edLocalShowDraftDlg(rec) {
+      edLocalCloseDraftDlg();
+      const d = document.createElement('div');
+      d.id = 'edLocalDraftDlg';
+      d.className = 'fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4';
+      d.style.zIndex = '70';
+      const when = new Date(rec.savedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+      d.innerHTML = `<div class="bg-slate-900 text-slate-100 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+        <h3 class="font-bold text-base mb-1">Draf Edit PDF Tersimpan</h3>
+        <p class="text-xs text-slate-400 mb-3">Draf terakhir dari perangkat ini ditemukan.</p>
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-4 text-xs">
+          <div class="font-bold text-sm break-words">${escapeHtml(rec.fileName || 'dokumen.pdf')}</div>
+          <div class="text-slate-400 mt-1">${rec.totalPages || '?'} halaman • ${rec.editCount || 0} editan • disimpan ${escapeHtml(when)}</div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button type="button" onclick="edLocalResume()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Lanjutkan Draf Tersimpan</button>
+          <button type="button" onclick="edLocalCloseDraftDlg(); edLocalOpenPicker()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Buka PDF Baru dari Perangkat</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="edLocalDeleteDraft()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-rose-300 text-xs font-semibold">Hapus Draf</button>
+            <button type="button" onclick="edLocalCloseDraftDlg()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">Batal</button>
+          </div>
+        </div></div>`;
+      document.body.appendChild(d);
+    }
+    async function edLocalDeleteDraft() {
+      const ok = await showConfirmDialog({ title: 'Hapus Draf?', icon: '🗑️', tone: 'warn', message: 'Draf PDF yang tersimpan di perangkat ini akan dihapus permanen.', confirmLabel: 'Hapus Draf', cancelLabel: 'Batal' });
+      if (!ok) return;
+      await edlDel();
+      edLocalCloseDraftDlg();
+      showToast('Draf dihapus', 'info');
+    }
+    async function edLocalResume() {
+      const rec = await edlGet();
+      edLocalCloseDraftDlg();
+      if (!rec || !rec.pdfBytes || ed.on || activeCourse) return;
+      try {
+        showToast('Membuka draf...', 'info');
+        const bytes = rec.pdfBytes instanceof Uint8Array ? rec.pdfBytes : new Uint8Array(rec.pdfBytes);
+        try { localStorage.removeItem(getDraftStorageKey(EDL_ID)); localStorage.removeItem(annDraftKey(EDL_ID)); } catch (e) {}
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        edLocalBlobUrls.push(url);
+        edLocalPdf = { name: rec.fileName, bytes };
+        edLocalSig = null;
+        await openCourseEdit(EDL_ID, { id: EDL_ID, isLocal: true, title: rec.fileName, total_pages: rec.totalPages || 1, current_index: 0, soal_url: url, kunci_url: url, saved_pages: rec.savedPages || {} });
+        if (ed.on && ed.pages[1] && rec.lastPage > 1) edGoToPage(Number(rec.lastPage) || 1);
+      } catch (err) {
+        console.error('Lanjutkan draf:', err);
+        showToast('Draf tidak bisa dibuka', 'error');
+        if (!ed.on) edLocalCleanup();
+      }
     }
     function edLocalOnPicked(input) {
       const f = input.files && input.files[0];
@@ -4691,7 +4788,7 @@
     }
     async function edLocalBuild() {
       annCleanup();
-      const hl = {};
+      const hl = JSON.parse(JSON.stringify(getSavedHighlightsMap(activeCourse)));
       draftHighlights.forEach(it => {
         const k = String(it.page);
         if (!Array.isArray(hl[k])) hl[k] = [];
@@ -9139,6 +9236,7 @@
       $ed('editView').classList.remove('hidden');
       try { $ed('edScroll').focus({ preventScroll: true }); } catch (e) {}
       $ed('edTitle').textContent = activeCourse.title;
+      $ed('edBtnSave').title = isStandaloneLocalPdf ? 'Simpan draf di perangkat ini (Ctrl+S)' : 'Simpan ke cloud (Ctrl+S)';
       $ed('editView').classList.toggle('ed-local', isStandaloneLocalPdf);
       $ed('edLocalBar').classList.toggle('hidden', !isStandaloneLocalPdf);
       $ed('edLocalBar').classList.toggle('ed-on', isStandaloneLocalPdf);
@@ -9694,7 +9792,7 @@
         const ok = await showConfirmDialog(isStandaloneLocalPdf ? {
           title: 'Perubahan Belum Diunduh', icon: '⚠️', tone: 'warn',
           message: 'Masih ada perubahan yang belum diunduh atau diteruskan ke Pilihan Ganda / Flashcard. Keluar sekarang?',
-          warning: 'PDF lokal tidak disimpan di mana pun. Jika keluar, seluruh editan akan hilang.',
+          warning: 'Tekan Simpan (draf di perangkat ini) atau Unduh PDF dulu. Jika keluar sekarang, editan yang belum disimpan akan hilang.',
           confirmLabel: 'Keluar Tanpa Simpan', cancelLabel: 'Tetap di Sini'
         } : {
           title: 'Perubahan Belum Disimpan', icon: '⚠️', tone: 'warn',
@@ -11021,7 +11119,6 @@ function mobileStudyMenuHome() {
   #edLocalBar .edl-btn { flex: 1 1 0; min-width: 0; height: 36px; border-width: 1px; border-style: solid; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; transition: transform .1s; }
   #edLocalBar .edl-btn:active { transform: scale(.97); }
   #edLocalBar .edl-btn:disabled { opacity: .55; }
-  #editView.ed-local #edBtnSave { display: none; }
   @media (min-width: 641px) { #edLocalBar { justify-content: center; } #edLocalBar .edl-btn { flex: 0 1 190px; font-size: 13px; } }
 </style>
 <style id="rkCardStyle">
