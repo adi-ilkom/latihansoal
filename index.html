@@ -2043,6 +2043,12 @@
           <p id="edLoaderText" class="text-sm font-semibold">Mengunduh PDF...</p>
         </div>
         <div id="edPages"></div>
+        <!-- Zona 3: tombol + Tambah Halaman ala Canva (hanya Mode Edit PDF Mandiri, disembunyikan saat Preview) -->
+        <div id="edAddPageWrap">
+          <button type="button" id="edAddPageBtn" onclick="window.QuickPdf && QuickPdf.addPageEnd()" title="Tambah halaman kosong di akhir dokumen">
+            <span class="ed-addpg-plus" aria-hidden="true">+</span><span>Tambah Halaman</span><span id="edAddPageInfo" class="ed-addpg-info"></span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -10427,6 +10433,7 @@
     }
     function edSetPreview(on) {
       $ed('edThumbs').classList.toggle('hidden', !on);
+      $ed('editView').classList.toggle('ed-thumbs-on', !!on); // Preview: sembunyikan + Tambah Halaman
       $ed('edBtnPreview').classList.toggle('mode-on-photo', !!on);
       if (on) { edBuildThumbs(); edHighlightThumb(); }
       if (ed.on) setTimeout(edRelayoutIfNeeded, 0);
@@ -13284,7 +13291,7 @@ function mobileStudyMenuHome() {
   }
 
   // Siapkan kotak teks kosong siap ketik / tempel di margin atas halaman
-  async function prepareTextBox(pageNum) {
+  async function prepareTextBox(pageNum, quiet) {
     for (let k = 0; k < 60; k++) {
       if (!ed.on) return;
       const st = ed.pages[pageNum];
@@ -13296,7 +13303,7 @@ function mobileStudyMenuHome() {
       ed.focusPage = pageNum;
       setAnnotMode(true, 'text');
       await annFocusMainBox(pageNum); // satu kotak dokumen utama di margin 7% (ala Microsoft Word)
-      toast('Kotak teks siap — ketik atau tempel (Ctrl+V) soal di sini', 'info');
+      if (!quiet) toast('Kotak teks siap — ketik atau tempel (Ctrl+V) soal di sini', 'info');
     } catch (e) { console.error('Kotak teks otomatis:', e); }
   }
 
@@ -13427,22 +13434,79 @@ function mobileStudyMenuHome() {
     }
     return sp;
   }
-  async function pageOp(kind) {
+  // Riwayat tambah/hapus halaman (Undo/Redo ↶ ↷) — dipakai setelah riwayat anotasi halaman aktif habis
+  let pageHist = [], pageRedo = [], pageHistOwner = null;
+  function pageHistValid() {
+    const ok = typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf && edLocalPdf && edLocalPdf === pageHistOwner;
+    if (!ok && (pageHist.length || pageRedo.length) && !Q.busy) { pageHist = []; pageRedo = []; }
+    return !!ok;
+  }
+  function curRecord() {
+    return { fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: mergedState(), totalPages: ed.total || 1, lastPage: Math.min(Math.max(1, ed.curPage || 1), ed.total || 1) };
+  }
+  async function pageHistStep(dir) {
+    if (Q.busy || edLocalBusy || !pageHistValid()) return;
+    const from = dir === 'undo' ? pageHist : pageRedo, to = dir === 'undo' ? pageRedo : pageHist;
+    if (!from.length) return;
+    const entry = from.pop();
+    Q.busy = true;
+    try {
+      try { annBlurEditor(); } catch (e) {}
+      const now = curRecord();
+      const wasText = annotMode && annKind === 'text';
+      exitStudyMode(true);
+      await edLocalOpenRecord(entry, { quiet: true });
+      if (!ed.on) { from.push(entry); await edLocalOpenRecord(now, { quiet: true }); if (ed.on) { pageHistOwner = edLocalPdf; edLocalPendingSave = true; updateHighlightDraftControls(); } return; }
+      to.push(now);
+      pageHistOwner = edLocalPdf;
+      edLocalPendingSave = true;
+      updateHighlightDraftControls();
+      if (entry.lastPage && ed.curPage !== entry.lastPage) { try { edGoToPage(entry.lastPage); } catch (e) {} }
+      toast(dir === 'undo' ? 'Undo tambah/hapus halaman' : 'Redo tambah/hapus halaman', 'info');
+      if (wasText && annIsBlankPage(ed.curPage)) await prepareTextBox(ed.curPage, true);
+    } catch (err) {
+      console.error('Undo/Redo halaman:', err);
+      toast('Gagal mengembalikan halaman: ' + (err && err.message || err), 'error');
+    } finally {
+      Q.busy = false;
+      refreshPageBtns();
+      try { updateHighlightDraftControls(); } catch (e) {}
+    }
+  }
+  (function wrapUndo() {
+    const oHasU = window.hasAnyUndo, oHasR = window.hasAnyRedo, oU = window.undoDraftHighlight, oR = window.redoDraftHighlight;
+    if ([oHasU, oHasR, oU, oR].some(f => typeof f !== 'function')) return;
+    window.hasAnyUndo = function () { return oHasU.apply(this, arguments) || (pageHistValid() && pageHist.length > 0); };
+    window.hasAnyRedo = function () { return oHasR.apply(this, arguments) || (pageHistValid() && pageRedo.length > 0 && annUndo.length === 0); };
+    window.undoDraftHighlight = function () {
+      if (oHasU()) return oU.apply(this, arguments);
+      if (pageHistValid() && pageHist.length) pageHistStep('undo');
+    };
+    window.redoDraftHighlight = function () {
+      if (oHasR()) return oR.apply(this, arguments);
+      if (pageHistValid() && pageRedo.length && annUndo.length === 0) pageHistStep('redo');
+    };
+  })();
+
+  async function pageOp(kind, atEnd) {
     if (Q.busy || !ed.on || !isStandaloneLocalPdf || !edLocalPdf || edLocalBusy) return;
-    const cur = Math.min(Math.max(1, ed.curPage || 1), ed.total || 1);
     const total = ed.total || 1;
+    const viewCur = Math.min(Math.max(1, ed.curPage || 1), total);
+    const cur = (kind === 'add' && atEnd) ? total : viewCur; // + Tambah Halaman: sisip setelah halaman terakhir
     if (kind === 'del') {
       if (total <= 1) return;
       const ok = await showAppConfirm({ title: 'Hapus Halaman Ini?', badge: '⚠ Hapus Halaman PDF', message: `Halaman ${cur} beserta highlight, teks, dan foto di dalamnya akan dihapus dari PDF ini.`, metaText: `Halaman ${cur} dari ${total}`, confirmLabel: 'Ya, Hapus Halaman', cancelLabel: 'Batal' });
       if (!ok || !ed.on || !isStandaloneLocalPdf) return;
     }
     Q.busy = true;
+    refreshPageBtns();
+    const wasText = annotMode && annKind === 'text';
     try {
       try { annBlurEditor(); } catch (e) {}
       const doc = await PDFLib.PDFDocument.load(edLocalPdf.bytes.slice(0), { ignoreEncryption: true });
       let target;
       if (kind === 'add') {
-        const ref = doc.getPage(cur - 1);
+        const ref = doc.getPage(viewCur - 1); // ukuran kertas mengikuti halaman dokumen aktif
         let { width, height } = ref.getSize();
         let rot = 0;
         try { rot = ((ref.getRotation().angle % 360) + 360) % 360; } catch (e) {}
@@ -13466,15 +13530,18 @@ function mobileStudyMenuHome() {
       }
       const rec = { fileName: edLocalPdf.name, pdfBytes: bytes, savedPages: sp, totalPages: doc.getPageCount(), lastPage: target };
       const blank = kind === 'add' && Q.blankName && Q.blankName === edLocalPdf.name;
-      const backup = { fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: mergedState(), totalPages: total, lastPage: cur };
+      const backup = { fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: mergedState(), totalPages: total, lastPage: viewCur };
       exitStudyMode(true);
       await edLocalOpenRecord(rec, { quiet: true });
-      if (!ed.on) { await edLocalOpenRecord(backup, { quiet: true }); if (ed.on) { edLocalPendingSave = true; updateHighlightDraftControls(); } return; }
+      if (!ed.on) { await edLocalOpenRecord(backup, { quiet: true }); if (ed.on) { pageHistOwner = edLocalPdf; edLocalPendingSave = true; updateHighlightDraftControls(); } return; }
+      pageHist.push(backup); // satu langkah Undo ↶
+      pageRedo = [];
+      pageHistOwner = edLocalPdf;
       edLocalPendingSave = true;
       updateHighlightDraftControls();
       if (ed.curPage !== target) { try { edGoToPage(target); } catch (e) {} }
-      toast(kind === 'add' ? `Halaman kosong disisipkan sebagai halaman ${target}` : `Halaman ${cur} dihapus`, 'success');
-      if (blank) await prepareTextBox(target);
+      toast(kind === 'add' ? (atEnd ? `Halaman ${target} ditambahkan` : `Halaman kosong disisipkan sebagai halaman ${target}`) : `Halaman ${cur} dihapus`, 'success');
+      if (blank || (kind === 'add' && wasText)) await prepareTextBox(target, !blank);
     } catch (err) {
       console.error('Tambah/Hapus halaman:', err);
       toast('Gagal mengubah halaman: ' + (err && err.message || err), 'error');
@@ -13488,6 +13555,15 @@ function mobileStudyMenuHome() {
     const on = !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf);
     if (add) add.disabled = !on || Q.busy;
     if (del) del.disabled = !on || Q.busy || (ed.total || 1) <= 1;
+    const wrap = document.getElementById('edAddPageWrap'), big = document.getElementById('edAddPageBtn'), info = document.getElementById('edAddPageInfo');
+    if (wrap) wrap.classList.toggle('ready', on && (ed.total || 0) > 0);
+    if (big) {
+      big.disabled = !on || Q.busy;
+      const last = on && ed.pages && ed.pages[ed.total] && ed.pages[ed.total].el;
+      const w = last ? last.offsetWidth : 0; // selebar kertas (min 220px, maks 100%)
+      big.style.width = w ? `min(100%, ${Math.max(220, w)}px)` : '';
+    }
+    if (info) info.textContent = on ? `· Halaman baru (ke-${(ed.total || 0) + 1})` : '';
   }
   const origNav = window.edUpdateNav;
   if (typeof origNav === 'function') {
@@ -13503,7 +13579,12 @@ function mobileStudyMenuHome() {
     if (!Q.busy) closeModal();
   }, true);
 
-  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), deletePage: () => pageOp('del') };
+  window.addEventListener('resize', () => { try { refreshPageBtns(); } catch (e) {} });
+  const origLayout = window.edApplyLayout;
+  if (typeof origLayout === 'function') {
+    window.edApplyLayout = function () { const r = origLayout.apply(this, arguments); try { refreshPageBtns(); } catch (e) {} return r; };
+  }
+  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), addPageEnd: () => pageOp('add', true), deletePage: () => pageOp('del') };
 })();
 </script>
 <!-- ==================== AUTO-RECOVER SESI 2 LAPIS (penahan keluar + pemulihan setelah refresh) — modul terisolasi ==================== -->
@@ -13905,10 +13986,19 @@ function mobileStudyMenuHome() {
   #edFooter #edPageInput:focus { border-color: #818cf8 !important; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.35); }
   #edFooter .ed-navsep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; flex: 0 0 auto; }
   #editView:not(.ed-local) #edFooter .ed-navsep { display: none; }
-  #edFooter .qpdf-pgbtn { height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.28); background: #1e293b; color: #e2e8f0; font-size: 12.5px; font-weight: 700; margin-left: 0; }
-  #edFooter .qpdf-pgbtn:hover:not(:disabled) { background: #334155; }
-  #edFooter .qpdf-pgdel { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); background: rgba(239, 68, 68, 0.12); }
-  #edFooter .qpdf-pgdel:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); }
+  #edFooter .qpdf-pgbtn { height: 34px; min-width: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.28); background: rgba(255, 255, 255, 0.08); color: #e2e8f0; font-size: 12.5px; font-weight: 700; margin-left: 0; transition: background .15s, border-color .15s; }
+  #edFooter .qpdf-pgbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(148, 163, 184, 0.5); }
+  #edFooter .qpdf-pgdel { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); background: rgba(255, 255, 255, 0.08); }
+  #edFooter .qpdf-pgdel:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); }
+  #edFooter .qpdf-pgbtn:disabled { opacity: 0.35; color: #94a3b8; border-color: rgba(148, 163, 184, 0.18); cursor: not-allowed; }
+  /* Zona 3: + Tambah Halaman ala Canva di bawah kertas terakhir */
+  #edAddPageWrap { display: none; justify-content: center; margin-top: -8px; padding: 0 12px 24px; box-sizing: border-box; width: max-content; min-width: 100%; }
+  #editView.ed-local:not(.ed-thumbs-on) #edAddPageWrap.ready { display: flex; }
+  #edAddPageBtn { width: min(100%, 420px); height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; border: 1.5px dashed rgba(148, 163, 184, 0.45); background: rgba(30, 41, 59, 0.75); color: #e2e8f0; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+  #edAddPageBtn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.9); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  #edAddPageBtn:disabled { opacity: 0.5; cursor: progress; }
+  #edAddPageBtn .ed-addpg-plus { font-size: 20px; font-weight: 800; line-height: 1; color: #7dd3fc; }
+  #edAddPageBtn .ed-addpg-info { font-size: 11.5px; font-weight: 500; color: #94a3b8; }
   #edFooter #edLocalBar { padding: 0; border: 0; background: transparent; }
   #edFooter #edLocalBar.ed-on { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
   #edFooter #edLocalBar .edl-btn { flex: none; min-width: 0; height: 34px; border-radius: 8px; border-width: 1px; border-style: solid; font-size: 12.5px; font-weight: 600; padding: 0 8px; color: #fff; overflow: hidden; text-overflow: ellipsis; }
