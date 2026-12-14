@@ -2669,7 +2669,7 @@
 
       <span id="annHint" class="text-[11px] font-medium text-slate-500 px-1">Ketuk halaman untuk menambah teks</span>
 
-      <div class="flex items-center gap-1.5">
+      <div id="annEndGroup" class="flex items-center gap-1.5">
         <button type="button" id="annBtnPick" class="ann-btn hidden" onclick="annPickPhoto()" style="background:#38bdf8;border-color:#0ea5e9;color:#020617" title="Unggah foto baru (JPG, PNG, WEBP) — tampil di Mode Soal &amp; Jawaban">📤 Pilih File Foto</button>
         <button type="button" class="ann-btn" onclick="annFinishEditing()" style="background:#0f172a;border-color:#0f172a;color:#fff;box-shadow:0 0 0 2px #cbd5e1" title="Selesai mengedit (Esc)">✓ Selesai</button>
       </div>
@@ -8862,7 +8862,7 @@
 
     function annStartEditing(edit) {
       edit.contentEditable = 'true';
-      edit.focus();
+      try { edit.focus({ preventScroll: true }); } catch (e) { edit.focus(); }
       try {
         if (rtIsCanonical(edit)) { // kursor di ujung akhir paragraf terakhir (di dalam run, bukan di luar blok)
           const last = edit.childNodes.length - 1;
@@ -14846,6 +14846,164 @@ function mobileStudyMenuHome() {
   if (typeof orig === 'function') window.updateAnnToolbar = function () { place(); return orig.apply(this, arguments); };
   try { new MutationObserver(place).observe(view, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   place();
+})();
+</script>
+<style>
+  /* ===== Mode Fokus Ketik khusus HP (<= 768px): header & footer disembunyikan, hanya baris format Zona 2 yang tetap ===== */
+  @media (max-width: 768px) {
+    #editView.pdf-mobile-typing #editHeader, #editView.pdf-mobile-typing #edFooter { display: none !important; }
+    #editView.pdf-mobile-typing #edToolZone { position: sticky; top: 0; z-index: 50; flex-shrink: 0; }
+    #editView.pdf-mobile-typing #annEndGroup { position: sticky; right: -10px; z-index: 3; background: #0f172a; margin-right: -10px; padding: 0 10px 0 8px; align-self: stretch; box-shadow: -10px 0 10px -6px #0f172a; }
+    #editView #edToolZone #annToolbar > div { overscroll-behavior-x: contain; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  // ===== Mode Fokus Ketik HP + Zero Scroll Jump saat mengetuk tombol format =====
+  const view = document.getElementById('editView');
+  const zone = document.getElementById('edToolZone');
+  const sc = document.getElementById('edScroll');
+  if (!view || !zone || !sc) return;
+  const mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+  const isMobile = () => (mq ? mq.matches : window.innerWidth <= 768);
+  const vv = window.visualViewport || null;
+  let isInteractingWithFormatBar = false;
+  let fmtUntil = 0;
+  let leaveTimer = 0;
+  let vvFull = vv ? vv.height : window.innerHeight;
+  let kbOpen = false;
+
+  const edOpen = () => !view.classList.contains('hidden');
+  const typing = () => view.classList.contains('pdf-mobile-typing');
+  const fmtBusy = () => isInteractingWithFormatBar || Date.now() < fmtUntil;
+  const lockPages = () => { try { if (typeof edLockPageTracking === 'function') edLockPageTracking(600); } catch (e) {} };
+  const barEl = () => zone.querySelector('#annToolbar > div');
+  const editOf = el => (el && el.classList && el.classList.contains('ann-edit') && view.contains(el) ? el : null);
+
+  function setTyping(on) {
+    if (on === typing()) return;
+    lockPages(); // nomor halaman aktif & Hapus Hal tidak boleh bergeser karena perubahan tata letak
+    view.classList.toggle('pdf-mobile-typing', on);
+    syncViewport();
+  }
+
+  // Tinggi Editor PDF mengikuti visualViewport (keyboard HP): hanya Zona 3 yang tergulir
+  function syncViewport() {
+    if (!edOpen()) return;
+    if (!isMobile() || !vv) {
+      if (view.style.top) { view.style.top = ''; view.style.height = '100dvh'; }
+      return;
+    }
+    view.style.top = `${Math.max(0, vv.offsetTop)}px`;
+    view.style.height = `${vv.height}px`;
+    if (window.scrollY && typing()) window.scrollTo(0, 0);
+  }
+
+  // Interaksi dengan baris format (ketuk / geser): jangan keluar dari mode fokus
+  const markFmt = () => { isInteractingWithFormatBar = true; fmtUntil = Date.now() + 800; };
+  const unmarkFmt = () => { isInteractingWithFormatBar = false; fmtUntil = Date.now() + 500; };
+  zone.addEventListener('pointerdown', markFmt, { passive: true, capture: true });
+  zone.addEventListener('touchstart', markFmt, { passive: true, capture: true });
+  zone.addEventListener('pointerup', unmarkFmt, { passive: true, capture: true });
+  zone.addEventListener('touchend', unmarkFmt, { passive: true, capture: true });
+  zone.addEventListener('pointercancel', unmarkFmt, { passive: true, capture: true });
+  zone.addEventListener('touchcancel', unmarkFmt, { passive: true, capture: true });
+
+  view.addEventListener('focusin', e => {
+    if (!editOf(e.target) || !isMobile()) return;
+    clearTimeout(leaveTimer);
+    setTyping(true);
+  });
+  view.addEventListener('focusout', e => {
+    if (!editOf(e.target) || !typing()) return;
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => {
+      if (editOf(document.activeElement)) return; // pindah ke kotak teks lain
+      if (fmtBusy()) return;                      // blur karena mengetuk baris format: tetap di mode fokus (anti-kedip)
+      setTyping(false);
+    }, 320);
+  });
+
+  // ✓ di ujung kanan baris format: saat mode fokus = tutup keyboard & munculkan menu penuh (tetap di mode teks)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#annEndGroup .ann-btn[onclick^="annFinishEditing"]');
+    if (!b || !typing()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    isInteractingWithFormatBar = false; fmtUntil = 0;
+    const a = editOf(document.activeElement);
+    if (a) a.blur();
+    setTyping(false);
+  }, true);
+
+  if (vv) {
+    const onVv = () => {
+      if (!isMobile()) { syncViewport(); return; }
+      if (!editOf(document.activeElement) && vv.height > vvFull) vvFull = vv.height;
+      const nowOpen = vv.height < vvFull * 0.75;
+      // Keyboard ditutup lewat tombol bawaan HP: keluar dari mode fokus (kecuali sedang mengetuk baris format)
+      if (kbOpen && !nowOpen && typing() && !fmtBusy()) {
+        const a = editOf(document.activeElement);
+        if (a) a.blur();
+        setTyping(false);
+      }
+      kbOpen = nowOpen;
+      syncViewport();
+    };
+    vv.addEventListener('resize', onVv);
+    vv.addEventListener('scroll', syncViewport);
+    window.addEventListener('orientationchange', () => { vvFull = 0; setTimeout(onVv, 400); });
+  }
+  if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (!isMobile()) setTyping(false); syncViewport(); });
+  try {
+    new MutationObserver(() => {
+      if (!edOpen()) { view.classList.remove('pdf-mobile-typing'); view.style.top = ''; view.style.height = '100dvh'; }
+      else syncViewport();
+    }).observe(view, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+
+  // Zero Scroll Jump: snapshot posisi scroll -> aksi format -> pulihkan (sinkron + 2x rAF) + fokus tanpa scroll
+  function snap() {
+    const b = barEl();
+    return { winY: window.scrollY, winX: window.scrollX, top: sc.scrollTop, left: sc.scrollLeft, bar: b ? b.scrollLeft : 0, b };
+  }
+  function restore(s) {
+    if (window.scrollY !== s.winY || window.scrollX !== s.winX) window.scrollTo(s.winX, s.winY);
+    if (sc.scrollTop !== s.top) sc.scrollTop = s.top;
+    if (sc.scrollLeft !== s.left) sc.scrollLeft = s.left;
+    const b = barEl();
+    if (b && b.scrollLeft !== s.bar) b.scrollLeft = s.bar;
+  }
+  function keepCaret() {
+    // Di HP: kursor tetap di tempat semula agar ketikan berikutnya langsung memakai gaya baru
+    if (!typing() || typeof annRtSaved === 'undefined' || !annRtSaved) return;
+    const els = typeof annTextEls === 'function' ? annTextEls(annRtSaved.id) : null;
+    if (!els || !els.edit.isConnected) return;
+    if (document.activeElement !== els.edit) {
+      els.edit.contentEditable = 'true';
+      try { els.edit.focus({ preventScroll: true }); } catch (e) {}
+    }
+    const s = window.getSelection ? window.getSelection() : null;
+    if (s && (!s.rangeCount || !els.edit.contains(s.anchorNode))) { try { rtSetSel(els.edit, annRtSaved.sel); } catch (e) {} }
+  }
+  ['annSetFont', 'annToggleStyle', 'annAdjustSize', 'annSetColor', 'annSetAlign', 'annToggleHl', 'annDeleteSelected'].forEach(name => {
+    const orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = function () {
+      if (!edOpen()) return orig.apply(this, arguments);
+      const s = snap();
+      let r;
+      try { r = orig.apply(this, arguments); }
+      finally {
+        restore(s);
+        if (name !== 'annDeleteSelected') keepCaret();
+        restore(s);
+        requestAnimationFrame(() => { restore(s); requestAnimationFrame(() => restore(s)); });
+      }
+      return r;
+    };
+  });
 })();
 </script>
 </body>
