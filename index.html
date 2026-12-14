@@ -2645,7 +2645,6 @@
         <button type="button" class="ann-dot" data-mcolor="#fdba74" onclick="annSetMarkColor('#fdba74')" title="Oranye" style="background:#fdba74"></button>
         <button type="button" id="annBtnMarkDel" class="ann-btn hidden" onclick="annDeleteSelected()" title="Hapus stabilo terpilih (Delete)">🗑️ Hapus</button>
       </div>
-      <button type="button" id="annBtnFreeBox" class="ann-btn hidden" onclick="annArmFreeBox()" title="Tambah kotak teks terpisah di posisi yang Anda ketuk (mis. catatan samping)">+ Kotak Bebas</button>
 
       <span id="annHint" class="text-[11px] font-medium text-slate-500 px-1">Ketuk halaman untuk menambah teks</span>
 
@@ -8244,7 +8243,6 @@
     let annClosedAt = 0; // waktu terakhir kotak teks ditutup (klik pertama di luar hanya menutup edit)
     let annPersistTimer = null;
     let annLastStyle = { font: 'sans', size: 14, color: ANN_COLORS[0], b: false, i: false, u: false };
-    let annFreeBoxArmed = false;      // + Kotak Bebas: klik berikutnya membuat kotak teks terpisah
     const ANN_MARK_OPACITY = 0.5;     // stabilo tarik bebas (layar, mode multiply)
     let annMarkColor = '#fde047';
 
@@ -8473,7 +8471,6 @@
         stage.classList.toggle('annot-text', annotMode && annKind === 'text');
         stage.classList.toggle('annot-photo', annotMode && annKind === 'photo');
       }
-      if (!on || kind !== 'text') annFreeBoxArmed = false;
       annRefreshHeaderButtons();
       annRefreshSelection();
     }
@@ -8632,8 +8629,6 @@
         const md = document.getElementById('annBtnMarkDel');
         if (md) md.classList.toggle('hidden', !mf);
       }
-      const fb = document.getElementById('annBtnFreeBox');
-      if (fb) { fb.classList.toggle('hidden', !blankHere); fb.classList.toggle('on', blankHere && annFreeBoxArmed); }
       const hint = document.getElementById('annHint');
       hint.classList.toggle('hidden', (highlightMode && !hlEd) || !!tf || !!imf);
       hint.textContent = hlEd ? 'Seret di atas teks, foto, atau halaman mana pun untuk menandai'
@@ -8733,7 +8728,20 @@
       bg.style.left = `${box.offsetLeft}px`;
       bg.style.top = `${box.offsetTop}px`;
       bg.style.width = `${box.offsetWidth}px`;
-      bg.style.height = `${box.offsetHeight}px`;
+      let h = box.offsetHeight;
+      if (box.classList.contains('ann-main') && bg.style.display !== 'none') {
+        // Lembar halaman kosong: latar stabilo hanya setinggi tulisan (sama dengan ekspor pdf-lib), bukan seluruh margin
+        const edit = box.querySelector('.ann-edit');
+        try {
+          const r = document.createRange();
+          r.selectNodeContents(edit);
+          const rr = r.getBoundingClientRect(), br = box.getBoundingClientRect();
+          const k = br.height > 0 ? box.offsetHeight / br.height : 1;
+          const pad = parseFloat(getComputedStyle(edit).paddingTop) || 0;
+          if (rr.height > 0) h = Math.min(h, (rr.bottom - br.top) * k + pad);
+        } catch (e) {}
+      }
+      bg.style.height = `${h}px`;
     }
 
     // Kotak teks ber-wrap: lebar maksimum sampai margin kanan 4% halaman (sama dengan ekspor pdf-lib)
@@ -8809,16 +8817,25 @@
       edit.className = 'ann-edit';
       edit.spellcheck = false;
       edit.contentEditable = 'false';
-      const mv = document.createElement('div');
-      mv.className = 'ann-move';
-      mv.textContent = '✥ Geser';
-      mv.title = 'Geser';
-      box.append(edit, mv);
-      for (const side of ['t', 'b', 'l', 'r']) {
-        const ed = document.createElement('div');
-        ed.className = 'ann-edge';
-        ed.dataset.e = side;
-        box.appendChild(ed);
+      // Halaman kosong: lembar ketik polos (tanpa bingkai, tanpa ✥ Geser / tepi geser, posisi terkunci di margin)
+      const stageOfLayer = ed.on && layer.closest ? layer.closest('.ed-stage') : null;
+      const isMain = !!stageOfLayer && annIsMainItem(item, Number(stageOfLayer.dataset.page));
+      if (isMain) {
+        box.classList.add('ann-main');
+        item.x = 0.07; item.y = 0.07; item.w = 0.86; // sama dengan ekspor pdf-lib
+        box.append(edit);
+      } else {
+        const mv = document.createElement('div');
+        mv.className = 'ann-move';
+        mv.textContent = '✥ Geser';
+        mv.title = 'Geser';
+        box.append(edit, mv);
+        for (const side of ['t', 'b', 'l', 'r']) {
+          const ed = document.createElement('div');
+          ed.className = 'ann-edge';
+          ed.dataset.e = side;
+          box.appendChild(ed);
+        }
       }
       layer.append(bg, box);
       annApplyTextStyle(item, box, edit, bg, W);
@@ -8826,6 +8843,20 @@
       box.addEventListener('click', e => e.stopPropagation());
       box.addEventListener('pointerdown', e => {
         e.stopPropagation();
+        if (isMain) { // tanpa handler geser sama sekali
+          if (!ed.on || !annotMode || annKind !== 'text') return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (edit.contentEditable === 'true') {
+            // Sedang mengetik: klik di area putih di bawah tulisan = kursor ke ujung akhir teks
+            if (annBelowText(edit, e.clientY)) { e.preventDefault(); annStartEditing(edit); }
+            return; // selain itu biarkan kursor, blok & klik ganda bawaan browser
+          }
+          annSelect('text', item.id);
+          edit.contentEditable = 'true';
+          const px = e.clientX, py = e.clientY;
+          setTimeout(() => { if (edit.isConnected && document.activeElement !== edit) annFocusAtPoint(edit, px, py); }, 0);
+          return;
+        }
         // Editor PDF: badan teks = area ketik (blok, klik ganda/tiga, Shift+panah). Geser hanya lewat ✥ Geser / tepi bingkai.
         if (ed.on && annotMode && annKind === 'text' && edit.contains(e.target)) {
           if (edit.contentEditable === 'true') return;
@@ -8942,6 +8973,23 @@
       if (!annSel) return;
       const f = annFindItem(annSel.kind, annSel.id);
       if (!f) return;
+      if (annSel.kind === 'text' && annIsMainItem(f.item, f.page)) {
+        // Halaman kosong: 🗑️ hanya mengosongkan lembar (masuk Undo ↶), lembar ketik tetap ada & kursor kembali ke kiri atas
+        const els = annTextEls(f.item.id);
+        if (f.item.text) {
+          annPushHistory();
+          f.item.text = '';
+          annCommit();
+        }
+        annTextSnapTaken = false;
+        if (els) {
+          els.edit.textContent = '';
+          annSyncBg(els.box, els.bg);
+          annStartEditing(els.edit);
+        }
+        showToast('Isi halaman dikosongkan', 'info');
+        return;
+      }
       const ae = document.activeElement;
       if (ae && ae.classList && ae.classList.contains('ann-edit')) { annRebuilding = true; ae.blur(); annRebuilding = false; }
       const wasImage = annSel.kind === 'image';
@@ -8961,13 +9009,7 @@
       if (ed.on && annKind === 'text') {
         const stEl = e.target && e.target.closest ? e.target.closest('.ed-stage') : null;
         const pg = stEl ? Number(stEl.dataset.page) : annCtxPage();
-        if (annFreeBoxArmed && stEl) { // + Kotak Bebas: satu kotak terpisah tepat di titik klik
-          annFreeBoxArmed = false;
-          if (annSel) annDeselect();
-          const r = stEl.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) { ed.focusPage = pg; annCreateTextAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }
-          return true;
-        }
+        // Halaman kosong: tidak pernah membuat kotak baru di titik klik — kursor ke lembar ketik utama (ala Word)
         if (annIsBlankPage(pg)) { ed.focusPage = pg; annFocusMainBox(pg); return true; }
       }
       if (annSel) { annDeselect(); return true; }
@@ -8985,13 +9027,24 @@
       const a = (activeCourse.saved_pages || {})[COURSE_BLANK_PAGES_KEY];
       return Array.isArray(a) && a.includes(Number(pg));
     }
-    function annArmFreeBox() {
-      annFreeBoxArmed = !annFreeBoxArmed;
-      if (annFreeBoxArmed && annSel) annDeselect();
-      updateAnnToolbar();
-      if (annFreeBoxArmed) showToast('Ketuk posisi di halaman untuk menaruh kotak teks bebas', 'info');
+    // Kotak dokumen utama halaman kosong (lembar polos, tanpa ✥ Geser, terkunci di margin)
+    function annIsMainItem(item, page) {
+      return !!(item && item.main) && (page == null || annIsBlankPage(page));
+    }
+    // Lembar ala Word: klik di area putih di bawah tulisan = kursor ke ujung akhir teks
+    function annBelowText(edit, y) {
+      if (!edit.textContent) return true;
+      try {
+        const r = document.createRange();
+        r.selectNodeContents(edit);
+        const rects = r.getClientRects();
+        const last = rects.length ? rects[rects.length - 1] : r.getBoundingClientRect();
+        return y > last.bottom;
+      } catch (e) { return false; }
     }
     function annFocusAtPoint(edit, x, y) {
+      const mainBox = edit.closest && edit.closest('.ann-main');
+      if (mainBox && annBelowText(edit, y)) { annStartEditing(edit); return; }
       edit.contentEditable = 'true';
       try { edit.focus({ preventScroll: true }); } catch (e) { edit.focus(); }
       let range = null;
@@ -13580,8 +13633,13 @@ function mobileStudyMenuHome() {
   #editView.annot-text .ann-edit { cursor: text; }
   #editView .ann-edit[contenteditable="true"] { user-select: text !important; -webkit-user-select: text !important; cursor: text; }
   #editView .ann-move { cursor: grab; }
-  #edToolZone #annBtnFreeBox { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
-  #edToolZone #annBtnFreeBox.on { background: #059669; color: #fff; border-color: #34d399; }
+  /* Halaman kosong (PDF Kosong / + Hal): lembar ketik polos ala Microsoft Word, terkunci di margin 7% */
+  #editView .ann-text.ann-main { left: 7% !important; top: 7% !important; width: 86% !important; min-height: 86%; display: flex; flex-direction: column; cursor: text; touch-action: auto; border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; pointer-events: none; }
+  #editView .ann-text.ann-main.sel { border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; }
+  #editView .ann-text.ann-main .ann-move, #editView .ann-text.ann-main .ann-edge { display: none !important; pointer-events: none !important; }
+  #editView .ann-text.ann-main .ann-edit { flex: 1 1 auto; width: 100% !important; max-width: none !important; box-sizing: border-box; white-space: pre-wrap !important; word-wrap: break-word; overflow-wrap: break-word !important; border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; cursor: text; }
+  #editView.annot-text .ann-text.ann-main, #editView.annot-text .ann-text.ann-main .ann-edit { pointer-events: auto; user-select: text !important; -webkit-user-select: text !important; }
+  #editView:not(.annot-text) .ann-text.ann-main, #editView:not(.annot-text) .ann-text.ann-main * { pointer-events: none !important; }
 </style>
 <!-- ==================== TATA LETAK EDITOR PDF: 4 ZONA (header | sub-bilah alat | kanvas | footer) ==================== -->
 <style>
