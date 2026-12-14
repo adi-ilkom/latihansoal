@@ -2063,7 +2063,7 @@
         <button type="button" id="edBtnNext" onclick="edNextPage()" class="ed-navbtn" title="Halaman berikutnya"><span class="ed-navlong">Berikutnya&nbsp;</span>▶</button>
         <span class="ed-navsep" aria-hidden="true"></span>
         <button type="button" id="qpdfAddPage" class="qpdf-pgbtn" onclick="window.QuickPdf && QuickPdf.addPage()" title="Sisipkan halaman kosong setelah halaman ini">+<span class="qpdf-pglong">&nbsp;Hal</span></button>
-        <button type="button" id="qpdfDelPage" class="qpdf-pgbtn qpdf-pgdel" onclick="window.QuickPdf && QuickPdf.deletePage()" title="Hapus halaman ini">🗑<span class="qpdf-pglong">&nbsp;Hapus Hal</span></button>
+        <button type="button" id="qpdfDelPage" class="qpdf-pgbtn qpdf-pgdel" onclick="window.QuickPdf && QuickPdf.deletePage()" title="Hapus halaman ini">🗑<span class="qpdf-pglong">&nbsp;Hapus Hal</span><span id="qpdfDelNum" class="qpdf-pgnum"></span></button>
       </div>
       <div id="edLocalBar" class="hidden">
         <button type="button" id="edLocalDl" onclick="edLocalDownload()" class="edl-btn">⬇ <span>Unduh PDF</span></button>
@@ -8653,7 +8653,7 @@
 
       const txtMode = annotMode && annKind === 'text';
       const phMode = annotMode && annKind === 'photo';
-      const tf = txtMode ? annSelectedFound('text') : null;
+      const tf = txtMode ? (annSelectedFound('text') || annBlankMainFound()) : null;
       const imf = phMode ? annSelectedFound('image') : null;
       const mf = hlEd ? annSelectedFound('mark') : null;
       const blankHere = !!ed.on && txtMode && annIsBlankPage(annCtxPage());
@@ -8818,6 +8818,8 @@
       edit.style.maxWidth = item.w ? '' : item.wrap ? annWrapMaxCss(item, W) : '';
       edit.style.boxSizing = (item.wrap || item.w) ? 'border-box' : '';
       if (document.activeElement !== edit && edit.textContent !== item.text) edit.textContent = item.text;
+      // Sisa gaya inline anak (hasil tempel/execCommand) tidak boleh menahan ukuran huruf lama
+      edit.querySelectorAll('[style*="font-size"], font[size]').forEach(c => { c.style.fontSize = ''; if (c.tagName === 'FONT') c.removeAttribute('size'); });
       bg.style.display = item.hl ? 'block' : 'none';
       annSyncBg(box, bg);
     }
@@ -9004,8 +9006,24 @@
       if (els) annStartEditing(els.edit);
     }
 
-    function annMutateSelectedText(fn) {
+    // Target format persisten: kotak terpilih; di halaman kosong selalu lembar ketik utama halaman aktif
+    // (tetap terarah walau fokus/keyboard HP baru saja tertutup)
+    function annBlankMainFound() {
+      if (!ed.on || !annotMode || annKind !== 'text') return null;
+      const pg = annCtxPage();
+      if (!annIsBlankPage(pg)) return null;
+      const main = annPageList('text', pg, false).find(it => it && it.main);
+      return main ? annFindItem('text', main.id) : null;
+    }
+    function annFormatTarget() {
       const f = annSelectedFound('text');
+      if (f) return f;
+      const m = annBlankMainFound();
+      if (m) annSel = { kind: 'text', id: m.item.id };
+      return m;
+    }
+    function annMutateSelectedText(fn) {
+      const f = annFormatTarget();
       if (!f) {
         // Editor PDF tanpa kotak terpilih: tombol format mengatur setelan bawaan teks baru
         if (ed.on && annotMode && annKind === 'text') {
@@ -9830,6 +9848,32 @@
         });
       }, { passive: true });
 
+      // Gulir oleh pengguna sendiri (bukan keyboard HP / kode) -> halaman aktif boleh mengikuti posisi scroll lagi
+      let edTouchY = null;
+      sc.addEventListener('touchstart', e => { edTouchY = e.touches.length ? e.touches[0].clientY : null; }, { passive: true, capture: true });
+      sc.addEventListener('touchmove', e => {
+        if (edTouchY !== null && e.touches.length && Math.abs(e.touches[0].clientY - edTouchY) > 10) ed.userScrollAt = Date.now();
+      }, { passive: true, capture: true });
+      sc.addEventListener('wheel', () => { ed.userScrollAt = Date.now(); }, { passive: true });
+      sc.addEventListener('pointerdown', e => { if (e.target === sc) ed.userScrollAt = Date.now() + 1; }, { passive: true }); // seret scrollbar
+      document.addEventListener('keydown', e => { if (ed.on && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) ed.userScrollAt = Date.now(); }, true);
+      // Footer Zona 4 (Hapus Hal, + Hal, Sebelumnya, Berikutnya): bekukan deteksi scroll sesaat
+      const foot = $ed('edFooter');
+      if (foot) ['pointerdown', 'touchstart'].forEach(t => foot.addEventListener(t, () => edLockPageTracking(600), { passive: true, capture: true }));
+      // Keyboard virtual HP naik/turun mengubah tinggi viewport: jangan biarkan scroll susulan memindah halaman aktif
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (ed.on) edLockPageTracking(600); });
+      window.addEventListener('resize', () => { if (ed.on) edLockPageTracking(600); });
+
+      // Kunci halaman aktif seketika saat jari/mouse menyentuh halaman ke-N (kanvas, teks, foto, stabilo)
+      host.addEventListener('pointerdown', e => {
+        const s = e.target.closest ? e.target.closest('.ed-stage') : null;
+        if (s) edPinPage(s.dataset.page);
+      }, { capture: true, passive: true });
+      host.addEventListener('focusin', e => {
+        const s = e.target && e.target.closest ? e.target.closest('.ed-stage') : null;
+        if (s) edPinPage(s.dataset.page);
+      });
+
       // Tandai halaman yang disentuh (konteks anotasi) sebelum handler lain berjalan
       host.addEventListener('pointerdown', e => {
         const s = e.target.closest ? e.target.closest('.ed-stage') : null;
@@ -10122,17 +10166,47 @@
     }
 
     // ----- Halaman aktif & navigasi -----
+    // Pengunci sementara: ketuk footer, keyboard HP naik/turun, atau modal konfirmasi terbuka -> scroll tidak boleh menimpa halaman aktif
+    function edLockPageTracking(ms) { ed.trackLockUntil = Math.max(ed.trackLockUntil || 0, Date.now() + (ms || 600)); }
+    function edPageTrackingLocked() {
+      if (Date.now() < (ed.trackLockUntil || 0)) return true;
+      try { return typeof window.isAppConfirmOpen === 'function' && window.isAppConfirmOpen(); } catch (e) { return false; }
+    }
+    // Halaman yang disentuh / diketik terkunci sebagai halaman aktif (bertahan sampai pengguna sendiri menggulir menjauh)
+    function edPinPage(n) {
+      if (!ed.on || !ed.total) return;
+      n = Number(n);
+      if (!(n >= 1 && n <= ed.total)) return;
+      ed.pinPage = n;
+      ed.pinAt = Date.now();
+      if (ed.curPage !== n) edSetCurPage(n); else edUpdateNav();
+    }
     function edUpdateCurrent() {
       if (!ed.on || !ed.total || !ed.pages[1]) return;
+      if (edPageTrackingLocked()) return;
       const sc = $ed('edScroll');
-      const t = sc.scrollTop, b = t + sc.clientHeight;
-      let best = ed.curPage, bestOv = 0;
-      for (let n = 1; n <= ed.total; n++) {
-        const top = ed.tops[n], bot = top + ed.pages[n].h;
-        if (top > b) break;
-        const ov = Math.min(bot, b) - Math.max(top, t);
-        if (ov > bestOv) { bestOv = ov; best = n; }
+      const sr = sc.getBoundingClientRect();
+      if (sr.height <= 0 || sr.width <= 0) return;
+      const vis = n => { const st = ed.pages[n]; if (!st || !st.el) return false; const r = st.el.getBoundingClientRect(); return r.bottom > sr.top + 1 && r.top < sr.bottom - 1; };
+      if (ed.pinPage && !((ed.userScrollAt || 0) > (ed.pinAt || 0)) && vis(ed.pinPage)) {
+        if (ed.curPage !== ed.pinPage) edSetCurPage(ed.pinPage);
+        return;
       }
+      ed.pinPage = 0;
+      // Halaman terdekat ke titik tengah viewport Zona 3 (akurat di layar sempit HP)
+      const cy = sr.top + sr.height / 2;
+      let best = ed.curPage, bestD = Infinity;
+      for (let n = 1; n <= ed.total; n++) {
+        const st = ed.pages[n];
+        if (!st || !st.el) continue;
+        const r = st.el.getBoundingClientRect();
+        if (r.top > sr.bottom + r.height) break;
+        const d = (cy >= r.top && cy <= r.bottom) ? 0 : Math.min(Math.abs(cy - r.top), Math.abs(cy - r.bottom));
+        if (d < bestD) { bestD = d; best = n; }
+        if (d === 0) break;
+      }
+      if (sc.scrollTop <= 1) best = 1; // paling atas dokumen
+      else if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2 && vis(ed.total)) best = ed.total; // paling bawah dokumen
       edSetCurPage(best);
     }
 
@@ -10156,6 +10230,7 @@
       if (!ed.on || !ed.total || !ed.pages[1]) return;
       n = Math.max(1, Math.min(ed.total, Math.round(n)));
       ed.focusPage = null;
+      ed.pinPage = n; ed.pinAt = Date.now(); // event scroll susulan tidak menimpa halaman tujuan
       $ed('edScroll').scrollTop = Math.max(0, ed.tops[n] - 8);
       ed.curPage = n;
       edPersistState(n);
@@ -13491,7 +13566,7 @@ function mobileStudyMenuHome() {
   async function pageOp(kind, atEnd) {
     if (Q.busy || !ed.on || !isStandaloneLocalPdf || !edLocalPdf || edLocalBusy) return;
     const total = ed.total || 1;
-    const viewCur = Math.min(Math.max(1, ed.curPage || 1), total);
+    const viewCur = Math.min(Math.max(1, ed.curPage || 1), total); // targetPage: dibekukan sebelum modal konfirmasi dibuka
     const cur = (kind === 'add' && atEnd) ? total : viewCur; // + Tambah Halaman: sisip setelah halaman terakhir
     if (kind === 'del') {
       if (total <= 1) return;
@@ -13555,6 +13630,16 @@ function mobileStudyMenuHome() {
     const on = !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf);
     if (add) add.disabled = !on || Q.busy;
     if (del) del.disabled = !on || Q.busy || (ed.total || 1) <= 1;
+    const cur = on ? Math.min(Math.max(1, ed.curPage || 1), ed.total || 1) : 0;
+    const num = document.getElementById('qpdfDelNum');
+    if (num) num.textContent = on ? `\u00a0${cur}` : '';
+    if (del) del.title = on ? `Hapus halaman ${cur}` : 'Hapus halaman ini';
+    if (typeof ed !== 'undefined' && ed.pages) {
+      for (const k of Object.keys(ed.pages)) {
+        const el = ed.pages[k] && ed.pages[k].el;
+        if (el) el.classList.toggle('ed-active-page', on && (ed.total || 0) > 1 && Number(k) === cur);
+      }
+    }
     const wrap = document.getElementById('edAddPageWrap'), big = document.getElementById('edAddPageBtn'), info = document.getElementById('edAddPageInfo');
     if (wrap) wrap.classList.toggle('ready', on && (ed.total || 0) > 0);
     if (big) {
@@ -13990,6 +14075,10 @@ function mobileStudyMenuHome() {
   #edFooter .qpdf-pgbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(148, 163, 184, 0.5); }
   #edFooter .qpdf-pgdel { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); background: rgba(255, 255, 255, 0.08); }
   #edFooter .qpdf-pgdel:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); }
+  #editView.ed-local .ed-stage.ed-active-page { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.75), 0 6px 18px -4px rgba(15, 23, 42, 0.28); }
+  /* Teks Editor PDF: ukuran huruf dari JS selalu menang (tanpa penskalaan otomatis browser HP) */
+  #editView .ann-edit, #editView .ann-edit * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  #edToolZone #annToolbar .ann-btn, #edToolZone #annToolbar .ann-dot { touch-action: manipulation; }
   #edFooter .qpdf-pgbtn:disabled { opacity: 0.35; color: #94a3b8; border-color: rgba(148, 163, 184, 0.18); cursor: not-allowed; }
   /* Zona 3: + Tambah Halaman ala Canva di bawah kertas terakhir */
   #edAddPageWrap { display: none; justify-content: center; margin-top: -8px; padding: 0 12px 24px; box-sizing: border-box; width: max-content; min-width: 100%; }
