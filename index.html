@@ -389,7 +389,10 @@
     .ann-edge[data-e="l"] { top: 0; bottom: 0; left: -10px; width: 10px; }
     .ann-edge[data-e="r"] { top: 0; bottom: 0; right: -10px; width: 10px; }
     .ann-text.sel { outline: 2px solid #10b981; box-shadow: 0 0 0 4px rgba(110, 231, 183, 0.7); background: rgba(255, 255, 255, 0.95); }
-    .ann-edit { outline: none; white-space: pre; padding: 0.1em 0.2em; line-height: 1.25; min-width: 1.2em; min-height: 1.25em; user-select: none; -webkit-user-select: none; }
+    .ann-edit { outline: none; white-space: pre; padding: 0.1em 0.2em; line-height: 1.35; min-width: 1.2em; min-height: 1.35em; user-select: none; -webkit-user-select: none; }
+    .ann-edit .rt-p { margin: 0; padding: 0; min-height: 0; }
+    .ann-edit .rt-run, .ann-edit .rt-p { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .ann-al { width: 28px; height: 28px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
     .ann-edit[contenteditable="true"] { user-select: text; -webkit-user-select: text; cursor: text; }
     .ann-move { position: absolute; left: -4px; top: -28px; height: 22px; padding: 0 8px; border-radius: 11px; background: #059669; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; line-height: 1; display: none; align-items: center; justify-content: center; touch-action: none; cursor: move; user-select: none; }
     .ann-text.sel .ann-move { display: flex; }
@@ -2616,6 +2619,13 @@
           <button type="button" id="annBtnB" class="ann-btn" onclick="annToggleStyle('b')" title="Tebal" style="font-weight:800">B</button>
           <button type="button" id="annBtnI" class="ann-btn" onclick="annToggleStyle('i')" title="Miring" style="font-style:italic;font-family:serif">I</button>
           <button type="button" id="annBtnU" class="ann-btn" onclick="annToggleStyle('u')" title="Garis bawah" style="text-decoration:underline">U</button>
+        </div>
+        <div id="annAlignGroup" class="flex items-center gap-1">
+          <div class="ann-sep"></div>
+          <button type="button" class="ann-btn ann-al on" data-align="left" onclick="annSetAlign('left')" title="Rata Kiri" aria-label="Rata Kiri"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2.5H13 M1 5.5H9 M1 8.5H13 M1 11.5H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
+          <button type="button" class="ann-btn ann-al" data-align="center" onclick="annSetAlign('center')" title="Rata Tengah" aria-label="Rata Tengah"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2.5H13 M3 5.5H11 M1 8.5H13 M3 11.5H11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
+          <button type="button" class="ann-btn ann-al" data-align="right" onclick="annSetAlign('right')" title="Rata Kanan" aria-label="Rata Kanan"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2.5H13 M5 5.5H13 M1 8.5H13 M5 11.5H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
+          <button type="button" class="ann-btn ann-al" data-align="justify" onclick="annSetAlign('justify')" title="Rata Kiri-Kanan" aria-label="Rata Kiri-Kanan"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2.5H13 M1 5.5H13 M1 8.5H13 M1 11.5H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
         </div>
         <div class="ann-sep"></div>
         <div class="flex items-center gap-1">
@@ -8258,7 +8268,7 @@
     let annClosedAt = 0; // waktu terakhir kotak teks ditutup (klik pertama di luar hanya menutup edit)
     let annPersistTimer = null;
     const ANN_DEFAULT_SIZE = 12;   // ukuran huruf bawaan teks baru (ala Microsoft Word); teks lama tetap memakai ukuran tersimpannya
-    let annLastStyle = { font: 'sans', size: ANN_DEFAULT_SIZE, color: ANN_COLORS[0], b: false, i: false, u: false, hl: false }; // setelan bawaan teks baru
+    let annLastStyle = { font: 'sans', size: ANN_DEFAULT_SIZE, color: ANN_COLORS[0], b: false, i: false, u: false, hl: false, align: 'left' }; // setelan bawaan teks baru
     // Stabilo Editor PDF: kuning tua pekat senada lencana MODE HIGHLIGHT AKTIF (layar: multiply + opacity 0.85/0.82)
     const ANN_MARK_DEFAULT = '#f5b800';
     const ANN_MARK_OPACITY = 0.85;
@@ -8687,16 +8697,27 @@
       hint.textContent = hlEd ? (annMarkMode === 'box' ? 'Seret kotak di atas foto / PDF scan untuk menandai' : 'Blok tulisan seperti copy-paste untuk menandai')
         : phMode ? 'Pilih foto untuk diatur, atau unggah foto baru'
         : blankHere ? 'Klik di halaman untuk mulai mengetik' : 'Ketuk halaman untuk menambah teks';
+      const alg = document.getElementById('annAlignGroup');
+      if (alg) alg.classList.toggle('hidden', !ed.on); // perataan paragraf: khusus Editor PDF
       if (tf || txtFull) {
-        const it = tf ? tf.item : annLastStyle;
-        bar.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === it.font));
-        document.getElementById('annBtnB').classList.toggle('on', !!it.b);
-        document.getElementById('annBtnI').classList.toggle('on', !!it.i);
-        document.getElementById('annBtnU').classList.toggle('on', !!it.u);
-        document.getElementById('annSizeLabel').textContent = `(${Number(it.size) || ANN_DEFAULT_SIZE})`;
-        bar.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === it.color));
-        document.getElementById('annBtnHl').classList.toggle('on', !!it.hl);
-        document.getElementById('annHlState').textContent = it.hl ? 'NYALA' : 'MATI';
+        // Gaya yang ditampilkan = gaya di posisi kursor / awal blok (rich text), atau setelan bawaan teks baru
+        let st, align;
+        if (tf) {
+          const c = annRtCaret && annRtCaret.id === tf.item.id ? annRtCaret : null;
+          const ps = c ? null : rtItemParagraphs(tf.item);
+          st = c ? c.style : rtRunStyle(ps[0].runs.find(r => r.text) || ps[0].runs[0]);
+          align = c ? c.align : ps[0].align;
+        } else { st = rtStyleOf(annLastStyle); align = annLastStyle.align || 'left'; }
+        const hlOn = tf ? !!tf.item.hl : !!annLastStyle.hl;
+        bar.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === st.fontFamily));
+        document.getElementById('annBtnB').classList.toggle('on', !!st.bold);
+        document.getElementById('annBtnI').classList.toggle('on', !!st.italic);
+        document.getElementById('annBtnU').classList.toggle('on', !!st.underline);
+        document.getElementById('annSizeLabel').textContent = `(${Number(st.fontSize) || ANN_DEFAULT_SIZE})`;
+        bar.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === st.color));
+        bar.querySelectorAll('[data-align]').forEach(b => b.classList.toggle('on', b.dataset.align === align));
+        document.getElementById('annBtnHl').classList.toggle('on', hlOn);
+        document.getElementById('annHlState').textContent = hlOn ? 'NYALA' : 'MATI';
       }
     }
 
@@ -8806,20 +8827,24 @@
       W = SZ.W;
       box.style.left = `${item.x * W}px`;
       box.style.top = `${item.y * SZ.H}px`;
-      edit.style.fontSize = `${annFontPx(item.size, W)}px`;
+      edit.style.fontSize = `${annFontPx(item.size, W)}px`; // dasar padding (em); ukuran huruf nyata ada di tiap .rt-run
       edit.style.fontFamily = ANN_FONT_CSS[item.font] || ANN_FONT_CSS.sans;
-      edit.style.fontWeight = item.b ? '700' : '400';
-      edit.style.fontStyle = item.i ? 'italic' : 'normal';
-      edit.style.textDecoration = item.u ? 'underline' : 'none';
+      edit.style.fontWeight = '400';
+      edit.style.fontStyle = 'normal';
+      edit.style.textDecoration = 'none';
       edit.style.color = item.color || ANN_COLORS[0];
       edit.style.whiteSpace = item.wrap ? 'pre-wrap' : '';
       edit.style.overflowWrap = item.wrap ? 'anywhere' : '';
       edit.style.width = item.w ? `${(item.w * W).toFixed(1)}px` : '';
       edit.style.maxWidth = item.w ? '' : item.wrap ? annWrapMaxCss(item, W) : '';
       edit.style.boxSizing = (item.wrap || item.w) ? 'border-box' : '';
-      if (document.activeElement !== edit && edit.textContent !== item.text) edit.textContent = item.text;
-      // Sisa gaya inline anak (hasil tempel/execCommand) tidak boleh menahan ukuran huruf lama
-      edit.querySelectorAll('[style*="font-size"], font[size]').forEach(c => { c.style.fontSize = ''; if (c.tagName === 'FONT') c.removeAttribute('size'); });
+      // Rich text: render dari model (data lama otomatis dikonversi); saat sedang diketik cukup skala ulang px
+      const paras = rtItemParagraphs(item);
+      const sig = JSON.stringify(paras);
+      if (document.activeElement !== edit && (edit._rtSig !== sig || !rtIsCanonical(edit))) { rtRender(edit, paras, W); edit._rtSig = sig; }
+      else rtRescale(edit, W);
+      // Sisa gaya inline anak non-run (hasil olahan browser) tidak boleh menahan ukuran huruf lama
+      edit.querySelectorAll('font[size], [style*="font-size"]:not(.rt-run):not(.rt-p)').forEach(c => { c.style.fontSize = ''; if (c.tagName === 'FONT') c.removeAttribute('size'); });
       bg.style.display = item.hl ? 'block' : 'none';
       annSyncBg(box, bg);
     }
@@ -8839,6 +8864,12 @@
       edit.contentEditable = 'true';
       edit.focus();
       try {
+        if (rtIsCanonical(edit)) { // kursor di ujung akhir paragraf terakhir (di dalam run, bukan di luar blok)
+          const last = edit.childNodes.length - 1;
+          const pos = { p: last, o: edit.childNodes[last].textContent.length };
+          rtSetSel(edit, { s: pos, e: pos, collapsed: true });
+          return;
+        }
         const range = document.createRange();
         range.selectNodeContents(edit);
         range.collapse(false);
@@ -8860,6 +8891,532 @@
       annCommit();
       renderAnnotLayer();
     }
+
+    // ==================== RICH TEXT ALA MICROSOFT WORD (paragraf + potongan bergaya) ====================
+    // Model: item.paragraphs = [{ align, runs: [{ text, fontFamily, fontSize, bold, italic, underline, color }] }]
+    // DOM kanonis: .ann-edit > div.rt-p[data-align] > span.rt-run[data-size ...]; ukuran px = size * lebarHalaman / 600
+    const RT_ZW = '​';           // penanda gaya pending di posisi kursor (dibuang saat serialisasi)
+    const RT_LH = 1.35;               // tinggi baris = 1.35 x ukuran huruf terbesar di baris (layar & ekspor sama)
+    const RT_ALIGNS = ['left', 'center', 'right', 'justify'];
+    let annRtSaved = null;            // { id, sel } seleksi terakhir di dalam elemen ketik (tahan lepas fokus di HP)
+    let annRtCaret = null;            // { id, style, align } gaya di posisi kursor untuk indikator Zona 2
+    let annRtRaf = 0;
+
+    function rtPick(a, b, d) { return a != null ? a : b != null ? b : d; }
+    // Gaya dari run / item lama (font,size,b,i,u) maupun format baru (fontFamily,fontSize,bold,...)
+    function rtStyleOf(o, base) {
+      o = o || {};
+      const fam = rtPick(o.fontFamily, o.font, base ? base.fontFamily : 'sans');
+      return {
+        fontFamily: ANN_FONT_CSS[fam] ? fam : 'sans',
+        fontSize: Number(rtPick(o.fontSize, o.size, base ? base.fontSize : ANN_DEFAULT_SIZE)) || ANN_DEFAULT_SIZE,
+        bold: !!rtPick(o.bold, o.b, base ? base.bold : false),
+        italic: !!rtPick(o.italic, o.i, base ? base.italic : false),
+        underline: !!rtPick(o.underline, o.u, base ? base.underline : false),
+        color: rtPick(o.color, null, base ? base.color : ANN_COLORS[0]) || ANN_COLORS[0]
+      };
+    }
+    function rtRunStyle(r) { return { fontFamily: r.fontFamily, fontSize: r.fontSize, bold: !!r.bold, italic: !!r.italic, underline: !!r.underline, color: r.color }; }
+    function rtStyleKey(s) { return [s.fontFamily, s.fontSize, s.bold ? 1 : 0, s.italic ? 1 : 0, s.underline ? 1 : 0, s.color].join('|'); }
+    function rtRun(text, style) { return Object.assign({ text: String(text == null ? '' : text) }, rtRunStyle(style)); }
+    function rtParaLen(p) { let n = 0; for (const r of p.runs) n += r.text.length; return n; }
+    function rtParaText(p) { return p.runs.map(r => r.text).join(''); }
+    function rtPlain(paras) { return paras.map(p => rtParaText(p).replace(/​/g, '')).join('\n'); }
+
+    // Paragraf dari item; data lama (plain-text tunggal) otomatis dikonversi
+    function rtItemParagraphs(item) {
+      const base = rtStyleOf(item);
+      // paragraphs hanya dipakai bila masih cocok dengan teks polosnya (teks diubah jalur lama = konversi ulang)
+      if (Array.isArray(item.paragraphs) && item.paragraphs.length &&
+          item.paragraphs.map(p => (p && Array.isArray(p.runs) ? p.runs : []).map(r => String((r && r.text) || '')).join('')).join('\n').replace(/\u200B/g, '') === String(item.text || '')) {
+        return item.paragraphs.map(p => {
+          const runs = (p && Array.isArray(p.runs) ? p.runs : []).map(r => rtRun(r && r.text, rtStyleOf(r, base)));
+          return { align: RT_ALIGNS.includes(p && p.align) ? p.align : 'left', runs: runs.length ? runs : [rtRun('', base)] };
+        });
+      }
+      return String(item.text || '').replace(/\r\n?/g, '\n').split('\n').map(line => ({ align: 'left', runs: [rtRun(line, base)] }));
+    }
+    // Rapikan: buang run kosong, gabung run bergaya sama; paragraf kosong tetap menyimpan gaya (pending)
+    function rtClean(paras, keepZw) {
+      return paras.map(p => {
+        const zwRun = p.runs.find(r => r.text.indexOf(RT_ZW) !== -1);
+        const keepStyle = rtRunStyle(zwRun || p.runs[p.runs.length - 1] || rtStyleOf({}));
+        const out = [];
+        for (const r0 of p.runs) {
+          const t = keepZw ? r0.text : r0.text.replace(/​/g, '');
+          if (!t) continue;
+          const last = out[out.length - 1];
+          if (last && rtStyleKey(last) === rtStyleKey(r0)) last.text += t;
+          else out.push(rtRun(t, r0));
+        }
+        if (!out.length) out.push(rtRun('', keepStyle));
+        return { align: RT_ALIGNS.includes(p.align) ? p.align : 'left', runs: out };
+      });
+    }
+    function rtSyncBase(item) { // gaya dasar item = run pertama (dipakai padding, kotak baru & data lama)
+      const r = item.paragraphs && item.paragraphs[0] && item.paragraphs[0].runs[0];
+      if (!r) return;
+      item.font = r.fontFamily; item.size = r.fontSize; item.b = r.bold; item.i = r.italic; item.u = r.underline; item.color = r.color;
+    }
+
+    // ----- Render DOM -----
+    function rtApplyRunCss(span, r, W) {
+      span.className = 'rt-run';
+      span.dataset.font = r.fontFamily;
+      span.dataset.size = String(r.fontSize);
+      span.dataset.b = r.bold ? '1' : '0';
+      span.dataset.i = r.italic ? '1' : '0';
+      span.dataset.u = r.underline ? '1' : '0';
+      span.dataset.color = r.color;
+      span.style.fontFamily = ANN_FONT_CSS[r.fontFamily] || ANN_FONT_CSS.sans;
+      span.style.fontSize = `${annFontPx(r.fontSize, W)}px`;
+      span.style.fontWeight = r.bold ? '700' : '400';
+      span.style.fontStyle = r.italic ? 'italic' : 'normal';
+      span.style.textDecoration = r.underline ? 'underline' : 'none';
+      span.style.color = r.color;
+    }
+    function rtRender(edit, paras, W) {
+      const frag = document.createDocumentFragment();
+      for (const p of paras) {
+        const div = document.createElement('div');
+        div.className = 'rt-p';
+        div.dataset.align = p.align;
+        div.style.textAlign = p.align;
+        const shown = p.runs.filter(r => r.text);
+        const list = shown.length ? shown : [p.runs[p.runs.length - 1] || rtRun('', rtStyleOf({}))];
+        const minSize = Math.min(...list.map(r => r.fontSize));
+        div.dataset.size = String(minSize); // strut baris = ukuran terkecil (tinggi baris ditentukan huruf terbesar)
+        div.style.fontSize = `${annFontPx(minSize, W)}px`;
+        for (const r of list) {
+          const sp = document.createElement('span');
+          rtApplyRunCss(sp, r, W);
+          if (r.text) sp.textContent = r.text; else sp.appendChild(document.createElement('br'));
+          div.appendChild(sp);
+        }
+        frag.appendChild(div);
+      }
+      edit.replaceChildren(frag);
+    }
+    function rtRescale(edit, W) { // zoom / resize: data-size tetap, px dihitung ulang
+      edit.querySelectorAll('.rt-p, .rt-run').forEach(el => {
+        const s = Number(el.dataset.size);
+        if (s) el.style.fontSize = `${annFontPx(s, W)}px`;
+      });
+    }
+    function rtIsCanonical(edit) {
+      if (!edit.childNodes.length) return false;
+      for (const p of edit.childNodes) {
+        if (p.nodeType !== 1 || p.tagName !== 'DIV' || !p.classList.contains('rt-p') || !p.childNodes.length) return false;
+        for (const s of p.childNodes) {
+          if (s.nodeType !== 1 || s.tagName !== 'SPAN' || !s.classList.contains('rt-run') || !s.dataset.size) return false;
+          for (const t of s.childNodes) if (!(t.nodeType === 3 || (t.nodeType === 1 && t.tagName === 'BR'))) return false;
+        }
+      }
+      return true;
+    }
+    // DOM (kanonis maupun hasil olahan browser) -> model paragraf
+    function rtFromDom(edit, base, keepZw) {
+      const paras = [];
+      let cur = null;
+      const start = align => { cur = { align: align || 'left', runs: [], emptyStyle: null, sawBr: false }; paras.push(cur); };
+      const styleOf = el => {
+        const sp = el && el.closest ? el.closest('.rt-run') : null;
+        if (!sp || !edit.contains(sp)) return rtStyleOf({}, base);
+        return rtStyleOf({ fontFamily: sp.dataset.font, fontSize: Number(sp.dataset.size) || null, bold: sp.dataset.b === '1', italic: sp.dataset.i === '1', underline: sp.dataset.u === '1', color: sp.dataset.color || null }, base);
+      };
+      const alignOf = el => { const a = (el.dataset && el.dataset.align) || (el.style && el.style.textAlign); return RT_ALIGNS.includes(a) ? a : null; };
+      const isBlock = n => n.nodeType === 1 && /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|UL|OL|TABLE|TR)$/.test(n.tagName);
+      const walk = (node, align) => {
+        for (const ch of Array.from(node.childNodes)) {
+          if (ch.nodeType === 3) {
+            let t = ch.nodeValue.replace(/ /g, ' ');
+            if (!keepZw) t = t.replace(/​/g, '');
+            const parts = t.split('\n');
+            parts.forEach((pt, i) => {
+              if (!cur || i > 0) start(cur && i > 0 ? cur.align : align);
+              if (pt) {
+                if (cur.sawBr) { const a = cur.align; start(a); }
+                cur.runs.push(rtRun(pt, styleOf(ch.parentElement)));
+              } else if (!cur.emptyStyle && ch.parentElement) cur.emptyStyle = styleOf(ch.parentElement);
+            });
+          } else if (ch.nodeType === 1) {
+            if (ch.tagName === 'BR') {
+              if (!cur) start(align);
+              if (cur.sawBr) start(cur.align); // <br><br> di tengah = baris kosong
+              if (!cur.emptyStyle) cur.emptyStyle = styleOf(ch);
+              cur.sawBr = true;
+            } else if (isBlock(ch)) {
+              const a = alignOf(ch) || align;
+              const before = paras.length;
+              cur = null;
+              walk(ch, a);
+              if (paras.length === before) { start(a); cur.emptyStyle = styleOf(ch.querySelector('.rt-run') || ch); }
+              cur = null;
+            } else {
+              if (ch.classList && ch.classList.contains('rt-run') && cur && !cur.emptyStyle) cur.emptyStyle = styleOf(ch);
+              walk(ch, align);
+            }
+          }
+        }
+      };
+      walk(edit, 'left');
+      if (!paras.length) start('left');
+      return paras.map(p => ({ align: p.align, runs: p.runs.length ? p.runs : [rtRun('', p.emptyStyle || rtStyleOf({}, base))] }));
+    }
+
+    // ----- Seleksi <-> posisi model { p, o } (o = jumlah karakter, termasuk penanda ZW) -----
+    function rtPointToPos(edit, node, offset) {
+      if (node === edit) {
+        const n = edit.childNodes.length;
+        if (!n) return { p: 0, o: 0 };
+        if (offset >= n) { const last = edit.childNodes[n - 1]; return { p: n - 1, o: last.textContent.length }; }
+        return { p: offset, o: 0 };
+      }
+      let top = node;
+      while (top && top.parentNode !== edit) top = top.parentNode;
+      if (!top) return null;
+      const p = Array.prototype.indexOf.call(edit.childNodes, top);
+      const r = document.createRange();
+      r.setStart(top, 0);
+      try { r.setEnd(node, offset); } catch (e) { return { p, o: 0 }; }
+      return { p, o: r.toString().length };
+    }
+    function rtLiveSel(edit) {
+      const s = window.getSelection ? window.getSelection() : null;
+      if (!s || !s.rangeCount) return null;
+      const r = s.getRangeAt(0);
+      if (!edit.contains(r.startContainer) || !edit.contains(r.endContainer)) return null;
+      const a = rtPointToPos(edit, r.startContainer, r.startOffset), b = rtPointToPos(edit, r.endContainer, r.endOffset);
+      if (!a || !b) return null;
+      return { s: a, e: b, collapsed: r.collapsed };
+    }
+    function rtDomPoint(edit, pos) {
+      const para = edit.childNodes[Math.max(0, Math.min(pos.p, edit.childNodes.length - 1))];
+      if (!para) return { node: edit, offset: 0 };
+      const w = document.createTreeWalker(para, NodeFilter.SHOW_TEXT);
+      let acc = 0, lastNode = null;
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const L = n.nodeValue.length;
+        if (pos.o <= acc + L) return { node: n, offset: Math.max(0, pos.o - acc) };
+        acc += L; lastNode = n;
+      }
+      if (lastNode) return { node: lastNode, offset: lastNode.nodeValue.length };
+      const sp = para.querySelector('.rt-run') || para;
+      return { node: sp, offset: 0 };
+    }
+    function rtSetSel(edit, sel) {
+      try {
+        const a = rtDomPoint(edit, sel.s), b = sel.collapsed ? a : rtDomPoint(edit, sel.e);
+        const r = document.createRange();
+        r.setStart(a.node, a.offset);
+        r.setEnd(b.node, b.offset);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      } catch (e) {}
+    }
+    function rtEndSel(paras) { const p = paras.length - 1; const o = rtParaLen(paras[p]); return { s: { p, o }, e: { p, o }, collapsed: true }; }
+    function rtClampSel(paras, sel) {
+      const cl = pos => { const p = Math.max(0, Math.min(paras.length - 1, pos.p)); return { p, o: Math.max(0, Math.min(rtParaLen(paras[p]), pos.o)) }; };
+      const s = cl(sel.s), e = cl(sel.e);
+      return { s, e, collapsed: s.p === e.p && s.o === e.o };
+    }
+    // DOM tidak kanonis (mis. hasil ketik di atas blok): render ulang dengan posisi kursor dipertahankan
+    function rtCanonicalize(edit, item, W) {
+      const s = window.getSelection ? window.getSelection() : null;
+      let gi = null, atStart = false;
+      if (s && s.rangeCount && edit.contains(s.getRangeAt(0).startContainer)) {
+        const r = s.getRangeAt(0);
+        const pre = document.createRange();
+        pre.setStart(edit, 0);
+        pre.setEnd(r.startContainer, r.startOffset);
+        gi = pre.toString().replace(/\n/g, '').length;
+        let blk = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+        while (blk && blk !== edit && !/^(DIV|P|LI)$/.test(blk.tagName)) blk = blk.parentElement;
+        if (blk && blk !== edit) { const b = document.createRange(); b.setStart(blk, 0); b.setEnd(r.startContainer, r.startOffset); atStart = b.toString().length === 0; }
+      }
+      const paras = rtClean(rtFromDom(edit, rtStyleOf(item), true), true);
+      rtRender(edit, paras, W);
+      if (gi === null) return;
+      let acc = 0, pos = rtEndSel(paras).s;
+      for (let p = 0; p < paras.length; p++) {
+        const L = rtParaLen(paras[p]);
+        if (gi < acc + L || (gi === acc + L && !(atStart && p + 1 < paras.length && L > 0))) { pos = { p, o: gi - acc }; break; }
+        acc += L;
+      }
+      rtSetSel(edit, { s: pos, e: pos, collapsed: true });
+    }
+
+    // ----- Operasi model -----
+    function rtSplitAt(para, o) { // pastikan batas run di posisi o; kembalikan indeks run pertama >= o
+      let acc = 0;
+      for (let i = 0; i < para.runs.length; i++) {
+        const r = para.runs[i], L = r.text.length;
+        if (o === acc) return i;
+        if (o < acc + L) {
+          para.runs.splice(i, 1, rtRun(r.text.slice(0, o - acc), r), rtRun(r.text.slice(o - acc), r));
+          return i + 1;
+        }
+        acc += L;
+      }
+      return para.runs.length;
+    }
+    function rtRunAtChar(para, idx) { // run yang memuat karakter ke-idx
+      let acc = 0;
+      for (const r of para.runs) { if (idx < acc + r.text.length) return r; acc += r.text.length; }
+      return null;
+    }
+    function rtStyleAt(paras, pos) { // gaya karakter sebelum kursor (seperti Word)
+      const para = paras[Math.max(0, Math.min(paras.length - 1, pos.p))];
+      if (!para || !para.runs.length) return rtStyleOf({});
+      if (pos.o > 0) { const r = rtRunAtChar(para, pos.o - 1); if (r) return rtRunStyle(r); }
+      const first = para.runs.find(r => r.text) || para.runs[0];
+      return rtRunStyle(first);
+    }
+    function rtSelStyle(paras, sel) { return sel.collapsed ? rtStyleAt(paras, sel.s) : rtStyleAt(paras, { p: sel.s.p, o: sel.s.o + 1 }); }
+    function rtForRange(paras, s, e, fn) {
+      for (let p = s.p; p <= e.p; p++) {
+        const para = paras[p];
+        if (!para) continue;
+        const from = p === s.p ? s.o : 0, to = p === e.p ? e.o : rtParaLen(para);
+        if (to <= from) continue;
+        const i = rtSplitAt(para, from);
+        const j = rtSplitAt(para, to);
+        for (let k = i; k < j; k++) fn(para.runs[k]);
+      }
+    }
+    function rtAllHave(paras, sel, key) {
+      if (sel.collapsed) return !!rtStyleAt(paras, sel.s)[key];
+      let all = true, any = false;
+      const copy = paras.map(p => ({ align: p.align, runs: p.runs.map(r => rtRun(r.text, r)) }));
+      rtForRange(copy, sel.s, sel.e, r => { if (r.text.replace(/​/g, '')) { any = true; if (!r[key]) all = false; } });
+      return any && all;
+    }
+    // Kursor tanpa blok: gaya baru hanya untuk ketikan berikutnya (span pending berisi ZW)
+    function rtPendingAt(paras, pos, patch) {
+      const para = paras[pos.p];
+      if (rtParaLen(para) === 0 || !rtParaText(para).replace(/​/g, '')) { // paragraf kosong: ubah gaya paragrafnya langsung
+        para.runs.forEach(patch);
+        return pos;
+      }
+      if (pos.o > 0) {
+        const prev = rtRunAtChar(para, pos.o - 1);
+        if (prev && prev.text === RT_ZW) { patch(prev); return pos; }
+      }
+      const style = rtStyleAt(paras, pos);
+      const idx = rtSplitAt(para, pos.o);
+      const nr = rtRun(RT_ZW, style);
+      patch(nr);
+      para.runs.splice(idx, 0, nr);
+      return { p: pos.p, o: pos.o + 1 };
+    }
+    function rtDeleteRange(paras, s, e) {
+      const keep = rtStyleAt(paras, { p: s.p, o: s.o + 1 });
+      if (s.p === e.p) {
+        const para = paras[s.p];
+        const i = rtSplitAt(para, s.o), j = rtSplitAt(para, e.o);
+        para.runs.splice(i, j - i);
+      } else {
+        const first = paras[s.p], last = paras[e.p];
+        const i = rtSplitAt(first, s.o);
+        first.runs = first.runs.slice(0, i);
+        const j = rtSplitAt(last, e.o);
+        first.runs = first.runs.concat(last.runs.slice(j));
+        paras.splice(s.p + 1, e.p - s.p);
+      }
+      if (!paras[s.p].runs.length) paras[s.p].runs.push(rtRun('', keep));
+      return { p: s.p, o: s.o };
+    }
+    function rtInsertText(paras, pos, text, style) {
+      const lines = String(text).split('\n');
+      const para = paras[pos.p];
+      const idx = rtSplitAt(para, pos.o);
+      if (lines.length === 1) { para.runs.splice(idx, 0, rtRun(lines[0], style)); return { p: pos.p, o: pos.o + lines[0].length }; }
+      const right = para.runs.splice(idx);
+      para.runs.push(rtRun(lines[0], style));
+      const added = lines.slice(1).map(l => ({ align: para.align, runs: [rtRun(l, style)] }));
+      const last = added[added.length - 1];
+      last.runs = last.runs.concat(right);
+      paras.splice(pos.p + 1, 0, ...added);
+      return { p: pos.p + lines.length - 1, o: lines[lines.length - 1].length };
+    }
+    function rtSplitParagraph(paras, sel) { // Enter: paragraf baru mewarisi perataan & gaya kursor
+      let pos = sel.collapsed ? sel.s : rtDeleteRange(paras, sel.s, sel.e);
+      const style = rtStyleAt(paras, pos);
+      const para = paras[pos.p];
+      const idx = rtSplitAt(para, pos.o);
+      const right = para.runs.splice(idx);
+      if (!para.runs.some(r => r.text)) para.runs = [rtRun('', style)];
+      const hasText = right.some(r => r.text);
+      paras.splice(pos.p + 1, 0, { align: para.align, runs: hasText ? right : [rtRun('', style)] });
+      return { p: pos.p + 1, o: 0 };
+    }
+    function rtDeleteChar(paras, pos, backward) { // Backspace/Delete yang melewati penanda ZW
+      const txt = rtParaText(paras[pos.p]);
+      if (backward) {
+        let k = pos.o;
+        while (k > 0 && txt[k - 1] === RT_ZW) k--;
+        if (k > 0) { const n = (k > 1 && /[\uDC00-\uDFFF]/.test(txt[k - 1]) && /[\uD800-\uDBFF]/.test(txt[k - 2])) ? 2 : 1; return rtDeleteRange(paras, { p: pos.p, o: k - n }, pos); }
+        if (pos.p === 0) return rtDeleteRange(paras, { p: 0, o: 0 }, pos);
+        const prevLen = rtParaLen(paras[pos.p - 1]);
+        return rtDeleteRange(paras, { p: pos.p - 1, o: prevLen }, pos);
+      }
+      let k = pos.o;
+      while (k < txt.length && txt[k] === RT_ZW) k++;
+      if (k < txt.length) { const n = (/[\uD800-\uDBFF]/.test(txt[k]) && k + 1 < txt.length) ? 2 : 1; rtDeleteRange(paras, pos, { p: pos.p, o: k + n }); return pos; }
+      if (pos.p >= paras.length - 1) { rtDeleteRange(paras, pos, { p: pos.p, o: txt.length }); return pos; }
+      rtDeleteRange(paras, pos, { p: pos.p + 1, o: 0 });
+      return pos;
+    }
+    // Hapus karakter ZW di node teks yang sedang diketik (posisi kursor disesuaikan)
+    function rtStripZwAtCaret(edit) {
+      const s = window.getSelection ? window.getSelection() : null;
+      if (!s || !s.rangeCount || !s.isCollapsed) return;
+      const n = s.anchorNode;
+      if (!n || n.nodeType !== 3 || !edit.contains(n)) return;
+      const v = n.nodeValue;
+      if (v.indexOf(RT_ZW) === -1 || v.replace(/​/g, '') === '') return;
+      const off = s.anchorOffset;
+      const before = (v.slice(0, off).match(/​/g) || []).length;
+      n.nodeValue = v.replace(/​/g, '');
+      try { s.collapse(n, Math.max(0, off - before)); } catch (e) {}
+    }
+    function rtCommit(item, paras, edit) {
+      item.paragraphs = rtClean(paras);
+      item.text = rtPlain(item.paragraphs);
+      rtSyncBase(item);
+      if (edit) edit._rtSig = JSON.stringify(item.paragraphs);
+    }
+    // Operasi edit berbasis model (Enter, tempel, hapus melewati ZW): render ulang + kursor dipulihkan
+    function rtEditOp(edit, itemId, fn) {
+      const f = annFindItem('text', itemId);
+      if (!f) return;
+      const W = annSizeEl(edit).W;
+      if (!rtIsCanonical(edit)) rtCanonicalize(edit, f.item, W);
+      const paras = rtFromDom(edit, rtStyleOf(f.item), true);
+      const sel = rtClampSel(paras, rtLiveSel(edit) || (annRtSaved && annRtSaved.id === itemId ? annRtSaved.sel : rtEndSel(paras)));
+      if (!annTextSnapTaken) { annPushHistory(); annTextSnapTaken = true; }
+      const pos = fn(paras, sel);
+      const live = rtClean(paras, true);
+      rtRender(edit, live, W);
+      const ns = rtClampSel(live, { s: pos, e: pos, collapsed: true });
+      rtSetSel(edit, ns);
+      annRtSaved = { id: itemId, sel: ns };
+      rtCommit(f.item, paras, edit);
+      const box = edit.closest('.ann-text');
+      const els = box ? annTextEls(itemId) : null;
+      if (els) annSyncBg(els.box, els.bg);
+      annSchedulePersist();
+      updateHighlightDraftControls();
+    }
+
+    // ----- Format dari sub-bilah Zona 2 (blok = hanya teks terblok; kursor = gaya untuk ketikan berikutnya) -----
+    function rtStyleToLast(st, align) {
+      return { font: st.fontFamily, size: st.fontSize, color: st.color, b: !!st.bold, i: !!st.italic, u: !!st.underline, hl: !!annLastStyle.hl, align: align || annLastStyle.align || 'left' };
+    }
+    function annRtFormat(kind, value) {
+      const f = annFormatTarget();
+      if (!f) {
+        // Editor PDF tanpa kotak terpilih: tombol mengatur setelan bawaan teks baru
+        if (ed.on && annotMode && annKind === 'text') {
+          const d = Object.assign({}, annLastStyle);
+          if (kind === 'font') d.font = value;
+          else if (kind === 'color') d.color = value;
+          else if (kind === 'size') d.size = annClamp((Number(d.size) || ANN_DEFAULT_SIZE) + value, 10, 36);
+          else if (kind === 'align') d.align = value;
+          else if (kind === 'b' || kind === 'i' || kind === 'u') d[kind] = !d[kind];
+          annLastStyle = d;
+          updateAnnToolbar();
+        }
+        return;
+      }
+      const item = f.item;
+      const els = annTextEls(item.id);
+      const W = els ? annSizeEl(els.box).W : annSize(f.page).W;
+      const base = rtStyleOf(item);
+      let paras, sel = null;
+      const focused = !!els && document.activeElement === els.edit;
+      if (els) {
+        if (!rtIsCanonical(els.edit)) rtCanonicalize(els.edit, item, W);
+        paras = rtFromDom(els.edit, base, true);
+        sel = rtLiveSel(els.edit) || (annRtSaved && annRtSaved.id === item.id ? annRtSaved.sel : null);
+      } else paras = rtItemParagraphs(item);
+      if (!ed.on) sel = null; // Latihan Soal: perilaku lama (format seluruh isi kotak)
+      if (!sel && annIsMainItem(item, f.page)) sel = rtEndSel(paras); // lembar halaman kosong: format untuk ketikan berikutnya
+      const range = sel ? rtClampSel(paras, sel)
+        : { s: { p: 0, o: 0 }, e: { p: paras.length - 1, o: rtParaLen(paras[paras.length - 1]) }, collapsed: false }; // kotak dipilih tanpa kursor: seluruh isi
+      annPushHistory();
+      annTextSnapTaken = false; // ketikan sesudah format = langkah Undo tersendiri
+      let newSel = range;
+      if (kind === 'align') {
+        for (let p = range.s.p; p <= range.e.p; p++) if (paras[p]) paras[p].align = value;
+      } else {
+        let patch;
+        if (kind === 'font') patch = r => { r.fontFamily = value; };
+        else if (kind === 'color') patch = r => { r.color = value; };
+        else if (kind === 'size') patch = r => { r.fontSize = annClamp((Number(r.fontSize) || ANN_DEFAULT_SIZE) + value, 10, 36); };
+        else {
+          const key = { b: 'bold', i: 'italic', u: 'underline' }[kind];
+          if (!key) return;
+          const on = rtAllHave(paras, range, key);
+          patch = r => { r[key] = !on; };
+        }
+        if (range.collapsed) { const pos = rtPendingAt(paras, range.s, patch); newSel = { s: pos, e: pos, collapsed: true }; }
+        else rtForRange(paras, range.s, range.e, patch);
+      }
+      const live = rtClean(paras, true);
+      if (els) {
+        rtRender(els.edit, live, W);
+        newSel = rtClampSel(live, newSel);
+        if (focused) rtSetSel(els.edit, newSel); // seleksi tetap aktif: A+ berkali-kali membesarkan kata yang sama
+        annRtSaved = { id: item.id, sel: newSel };
+      }
+      rtCommit(item, paras, els ? els.edit : null);
+      const st = rtSelStyle(live, newSel);
+      const al = (live[newSel.s.p] || live[0]).align;
+      annRtCaret = { id: item.id, style: st, align: al };
+      annLastStyle = rtStyleToLast(st, al);
+      annCommit();
+      if (els) annApplyTextStyle(item, els.box, els.edit, els.bg, W);
+      updateAnnToolbar();
+    }
+    function annSetAlign(a) { if (RT_ALIGNS.includes(a)) annRtFormat('align', a); }
+
+    // Indikator Zona 2 mengikuti posisi kursor + simpan seleksi terakhir (PC & HP)
+    function rtOnSelectionChange() {
+      const s = window.getSelection ? window.getSelection() : null;
+      if (!s || !s.rangeCount) return;
+      const n = s.anchorNode;
+      const el = n && (n.nodeType === 1 ? n : n.parentElement);
+      const edit = el && el.closest ? el.closest('.ann-edit') : null;
+      if (!edit || edit.contentEditable !== 'true') return;
+      const box = edit.closest('.ann-text');
+      const id = box && box.dataset.id;
+      if (!id) return;
+      const sel = rtLiveSel(edit);
+      if (!sel) return;
+      annRtSaved = { id, sel };
+      if (annRtRaf) return;
+      annRtRaf = requestAnimationFrame(() => {
+        annRtRaf = 0;
+        if (!edit.isConnected) return;
+        const f = annFindItem('text', id);
+        if (!f) return;
+        const cs = window.getSelection();
+        // penanda gaya pending yang ditinggalkan kursor tanpa diketik: buang
+        edit.querySelectorAll('.rt-run').forEach(sp => {
+          if (sp.textContent === RT_ZW && cs && cs.rangeCount && !sp.contains(cs.getRangeAt(0).startContainer) && sp.parentNode && sp.parentNode.childNodes.length > 1) sp.remove();
+        });
+        const live = rtLiveSel(edit);
+        if (!live) return;
+        annRtSaved = { id, sel: live };
+        const paras = rtFromDom(edit, rtStyleOf(f.item), true);
+        const sl = rtClampSel(paras, live);
+        annRtCaret = { id, style: rtSelStyle(paras, sl), align: (paras[sl.s.p] || paras[0]).align };
+        updateAnnToolbar();
+      });
+    }
+    document.addEventListener('selectionchange', rtOnSelectionChange);
 
     function buildTextEls(layer, item, W, H) {
       const bg = document.createElement('div');
@@ -8946,24 +9503,67 @@
         e.preventDefault();
       });
 
-      edit.addEventListener('input', () => {
+      const rtSyncFromDom = (composing) => {
         const f = annFindItem('text', item.id);
         if (!f) return;
         if (!annTextSnapTaken) { annPushHistory(); annTextSnapTaken = true; }
-        f.item.text = annReadEditText(edit);
+        if (!composing) {
+          if (!rtIsCanonical(edit)) rtCanonicalize(edit, f.item, annSizeEl(edit).W);
+          rtStripZwAtCaret(edit);
+        }
+        rtCommit(f.item, rtFromDom(edit, rtStyleOf(f.item), true), edit);
         annSyncBg(box, bg);
         annSchedulePersist();
         updateHighlightDraftControls();
-      });
+      };
+      edit.addEventListener('input', e => rtSyncFromDom(!!(e && e.isComposing)));
+      edit.addEventListener('compositionend', () => setTimeout(() => { if (edit.isConnected && edit.contentEditable === 'true') rtSyncFromDom(false); }, 0));
+      // Tempel: hanya teks polos (tanpa HTML/latar situs luar), baris baru = paragraf, memakai gaya kursor
       edit.addEventListener('paste', e => {
         e.preventDefault();
-        const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
-        document.execCommand('insertText', false, txt);
+        const cd = e.clipboardData || window.clipboardData;
+        let txt = (cd && (cd.getData('text/plain') || cd.getData('text'))) || '';
+        txt = txt.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/\u00A0/g, ' ').replace(/[\u200B\uFEFF]/g, '');
+        if (!txt) return;
+        rtEditOp(edit, item.id, (paras, sel) => {
+          const st = rtSelStyle(paras, sel);
+          const pos = sel.collapsed ? sel.s : rtDeleteRange(paras, sel.s, sel.e);
+          return rtInsertText(paras, pos, txt, st);
+        });
+      });
+      // Enter = paragraf baru yang bersih (tanpa <br>/<div> bersarang), mewarisi perataan & gaya kursor
+      edit.addEventListener('keydown', e => {
+        if (edit.contentEditable !== 'true' || e.isComposing || e.keyCode === 229) return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (e.key === 'Enter' && !mod && !e.altKey) { e.preventDefault(); rtEditOp(edit, item.id, (paras, sel) => rtSplitParagraph(paras, sel)); return; }
+        if (mod && !e.altKey && !e.shiftKey && ['b', 'i', 'u'].includes(e.key.toLowerCase())) { e.preventDefault(); annRtFormat(e.key.toLowerCase()); return; }
+        if (mod && !e.altKey && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
+          // Undo/Redo memakai riwayat aplikasi (↶ ↷) agar model rich text tetap konsisten
+          e.preventDefault(); e.stopPropagation();
+          const redo = e.key.toLowerCase() === 'y' || e.shiftKey;
+          setTimeout(() => { if (redo) redoDraftHighlight(); else undoDraftHighlight(); }, 0);
+          return;
+        }
+        if ((e.key === 'Backspace' || e.key === 'Delete') && !mod && !e.altKey && edit.textContent.indexOf(RT_ZW) !== -1) {
+          const sel = rtLiveSel(edit);
+          if (!sel || !sel.collapsed) return;
+          e.preventDefault();
+          rtEditOp(edit, item.id, (paras, s) => rtDeleteChar(paras, s.s, e.key === 'Backspace'));
+        }
+      });
+      edit.addEventListener('beforeinput', e => {
+        if (edit.contentEditable !== 'true') return;
+        if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { e.preventDefault(); rtEditOp(edit, item.id, (paras, sel) => rtSplitParagraph(paras, sel)); return; }
+        if (e.inputType === 'formatBold' || e.inputType === 'formatItalic' || e.inputType === 'formatUnderline') { e.preventDefault(); annRtFormat({ formatBold: 'b', formatItalic: 'i', formatUnderline: 'u' }[e.inputType]); }
       });
       edit.addEventListener('blur', () => {
         edit.contentEditable = 'false';
         annTextSnapTaken = false;
         if (annRebuilding || !edit.isConnected) return;
+        if (edit.textContent.indexOf(RT_ZW) !== -1) { // buang penanda gaya pending yang tidak jadi diketik
+          const fz = annFindItem('text', item.id);
+          if (fz) { const W2 = annSizeEl(edit).W; const ps = rtItemParagraphs(fz.item); rtRender(edit, ps, W2); edit._rtSig = JSON.stringify(ps); }
+        }
         annClosedAt = Date.now();
         const f = annFindItem('text', item.id);
         if (!f) return;
@@ -8994,6 +9594,7 @@
         hl: !!annLastStyle.hl,
         wrap: true
       };
+      item.paragraphs = [{ align: RT_ALIGNS.includes(annLastStyle.align) ? annLastStyle.align : 'left', runs: [rtRun('', rtStyleOf(annLastStyle))] }];
       if (extra) Object.assign(item, extra);
       annPushHistory();
       annCreateMark = { id: item.id, undoLen: annUndo.length };
@@ -9029,7 +9630,7 @@
         if (ed.on && annotMode && annKind === 'text') {
           const def = { ...annLastStyle };
           fn(def);
-          annLastStyle = { font: def.font, size: def.size, color: def.color, b: !!def.b, i: !!def.i, u: !!def.u, hl: !!def.hl };
+          annLastStyle = { font: def.font, size: def.size, color: def.color, b: !!def.b, i: !!def.i, u: !!def.u, hl: !!def.hl, align: def.align || 'left' };
           updateAnnToolbar();
         }
         return;
@@ -9037,16 +9638,17 @@
       annPushHistory();
       annTextSnapTaken = true;
       fn(f.item);
-      annLastStyle = { font: f.item.font, size: f.item.size, color: f.item.color, b: !!f.item.b, i: !!f.item.i, u: !!f.item.u, hl: !!f.item.hl };
+      annLastStyle = Object.assign({}, annLastStyle, { hl: !!f.item.hl });
       annCommit();
       const els = annTextEls(f.item.id);
       if (els) annApplyTextStyle(f.item, els.box, els.edit, els.bg, annSizeEl(els.box).W);
       updateAnnToolbar();
     }
-    function annSetFont(font) { annMutateSelectedText(it => { it.font = font; }); }
-    function annToggleStyle(key) { annMutateSelectedText(it => { it[key] = !it[key]; }); }
-    function annAdjustSize(delta) { annMutateSelectedText(it => { it.size = annClamp((Number(it.size) || ANN_DEFAULT_SIZE) + delta, 10, 36); }); }
-    function annSetColor(color) { annMutateSelectedText(it => { it.color = color; }); }
+    // Format per kata/bagian kalimat (Rich Text): lihat annRtFormat
+    function annSetFont(font) { annRtFormat('font', font); }
+    function annToggleStyle(key) { annRtFormat(key); }
+    function annAdjustSize(delta) { annRtFormat('size', delta); }
+    function annSetColor(color) { annRtFormat('color', color); }
     function annToggleHl() { annMutateSelectedText(it => { it.hl = !it.hl; }); }
 
     function annDeleteSelected() {
@@ -9056,14 +9658,17 @@
       if (annSel.kind === 'text' && annIsMainItem(f.item, f.page)) {
         // Halaman kosong: 🗑️ hanya mengosongkan lembar (masuk Undo ↶), lembar ketik tetap ada & kursor kembali ke kiri atas
         const els = annTextEls(f.item.id);
+        const ps0 = rtItemParagraphs(f.item);
+        const empty = [{ align: ps0[0].align, runs: [rtRun('', ps0[0].runs[0])] }];
         if (f.item.text) {
           annPushHistory();
-          f.item.text = '';
+          rtCommit(f.item, empty, null);
           annCommit();
         }
         annTextSnapTaken = false;
         if (els) {
-          els.edit.textContent = '';
+          rtRender(els.edit, rtItemParagraphs(f.item), annSizeEl(els.box).W);
+          els.edit._rtSig = JSON.stringify(rtItemParagraphs(f.item));
           annSyncBg(els.box, els.bg);
           annStartEditing(els.edit);
         }
@@ -9769,66 +10374,169 @@
       }
       return out;
     }
+    // Font standar pdf-lib (12 varian), di-embed sekali per dokumen (cache)
+    async function getEmbeddedPdfFont(pdfDoc, fontFamily, bold, italic) {
+      const SF = PDFLib.StandardFonts;
+      const fam = fontFamily === 'serif' ? 'serif' : fontFamily === 'mono' ? 'mono' : 'sans';
+      if (!pdfDoc.__rtFonts) pdfDoc.__rtFonts = {};
+      const key = `${fam}|${!!bold}|${!!italic}`;
+      if (!pdfDoc.__rtFonts[key]) {
+        const names = {
+          sans: [SF.Helvetica, SF.HelveticaBold, SF.HelveticaOblique, SF.HelveticaBoldOblique],
+          serif: [SF.TimesRoman, SF.TimesRomanBold, SF.TimesRomanItalic, SF.TimesRomanBoldItalic],
+          mono: [SF.Courier, SF.CourierBold, SF.CourierOblique, SF.CourierBoldOblique]
+        }[fam];
+        pdfDoc.__rtFonts[key] = pdfDoc.embedFont(names[(bold ? 1 : 0) + (italic ? 2 : 0)]);
+      }
+      return pdfDoc.__rtFonts[key];
+    }
+
+    // Rich text -> PDF: token kata/spasi per gaya, word-wrap, baseline sejajar per baris, 4 perataan, garis bawah
     async function annDrawTextItem(pdfDoc, page, item, width, height, ctx) {
-      const font = await annGetPdfFont(pdfDoc, ctx, item);
-      const fs = annFontPxToPt(item.size, width);
-      const lh = fs * 1.25, padX = fs * 0.2, padY = fs * 0.1;
-      const raw = annNormalizePdfText(item.text);
+      const paras = rtClean(rtItemParagraphs(item));
+      const base = rtStyleOf(item);
+      const baseFs = annFontPxToPt(base.fontSize, width);
+      const padX = baseFs * 0.2, padY = baseFs * 0.1; // = padding 0.1em 0.2em kotak di layar
+      const S = 2.5; // skala raster untuk karakter di luar WinAnsi
       if (!ctx.charsets) ctx.charsets = {};
-      const fkey = `${item.font}|${!!item.b}|${!!item.i}`;
-      if (!ctx.charsets[fkey]) { try { ctx.charsets[fkey] = new Set(font.getCharacterSet()); } catch (e) { ctx.charsets[fkey] = null; } }
-      const set = ctx.charsets[fkey];
-      const okCp = cp => (set ? set.has(cp) : cp >= 32 && cp < 127);
-      const needsRaster = Array.from(raw.replace(/\n/g, '')).some(ch => !okCp(ch.codePointAt(0)));
-      const S = 2.5;
-      let mctx = null;
-      const cssFont = `${item.i ? 'italic ' : ''}${item.b ? '700' : '400'} ${fs * S}px ${ANN_FONT_CSS[item.font] || ANN_FONT_CSS.sans}`;
-      if (needsRaster) { mctx = document.createElement('canvas').getContext('2d'); mctx.font = cssFont; }
-      const measure = needsRaster ? (t => mctx.measureText(t).width / S) : (t => font.widthOfTextAtSize(t, fs));
-      const maxW = item.w ? Math.max(fs * 2, item.w * width - padX * 2)
-        : item.wrap ? Math.max(fs * 4, (0.96 - item.x) * width) - padX * 2 : Infinity;
-      const lines = annWrapLines(raw.split('\n'), maxW, measure);
-      const widths = lines.map(l => measure(l));
-      const boxW = Math.max(...widths, fs * 0.6) + padX * 2;
-      const boxH = lines.length * lh + padY * 2;
+      const styleInfo = {};
+      const infoOf = async st => {
+        const k = rtStyleKey(st);
+        if (styleInfo[k]) return styleInfo[k];
+        const font = await getEmbeddedPdfFont(pdfDoc, st.fontFamily, st.bold, st.italic);
+        const fkey = `${st.fontFamily}|${!!st.bold}|${!!st.italic}`;
+        if (!(fkey in ctx.charsets)) { try { ctx.charsets[fkey] = new Set(font.getCharacterSet()); } catch (e) { ctx.charsets[fkey] = null; } }
+        const set = ctx.charsets[fkey];
+        const fs = annFontPxToPt(st.fontSize, width);
+        const css = `${st.italic ? 'italic ' : ''}${st.bold ? '700' : '400'} ${fs * S}px ${ANN_FONT_CSS[st.fontFamily] || ANN_FONT_CSS.sans}`;
+        let mctx = null;
+        const ok = t => Array.from(t).every(ch => { const cp = ch.codePointAt(0); return set ? set.has(cp) : cp >= 32 && cp < 127; });
+        const measure = t => {
+          if (!t) return 0;
+          if (ok(t)) { try { return font.widthOfTextAtSize(t, fs); } catch (e) {} }
+          if (!mctx) { mctx = document.createElement('canvas').getContext('2d'); mctx.font = css; }
+          return mctx.measureText(t).width / S;
+        };
+        const bl = (ANN_BASELINE[st.fontFamily] || ANN_BASELINE.sans) + (RT_LH - 1.25) / 2; // baseline dari atas kotak baris 1.35
+        return (styleInfo[k] = { st, font, fs, css, ok, measure, asc: bl * fs, desc: (RT_LH - bl) * fs, color: annHexToRgb(st.color) });
+      };
+      const maxW = item.w ? Math.max(baseFs * 2, item.w * width - padX * 2)
+        : item.wrap ? Math.max(baseFs * 4, (0.96 - item.x) * width) - padX * 2 : Infinity;
+
+      // 1. Susun baris per paragraf
+      const laid = [];
+      for (const p of paras) {
+        const toks = [];
+        for (const r of p.runs) {
+          const t = annNormalizePdfText(r.text).replace(/\n/g, ' ');
+          if (!t) continue;
+          const inf = await infoOf(rtRunStyle(r));
+          for (const part of t.split(/( +)/)) {
+            if (!part) continue;
+            const sp = part[0] === ' ';
+            const last = toks[toks.length - 1];
+            // kata yang tersambung lintas run (mis. "pan" + "tai" beda gaya) tetap satu kelompok kata
+            if (!sp && last && !last.sp) last.parts.push({ t: part, inf, w: inf.measure(part) });
+            else toks.push({ sp, parts: [{ t: part, inf, w: inf.measure(part) }] });
+          }
+        }
+        const strut = await infoOf(Object.assign({}, base, { fontSize: Math.min(...p.runs.map(r => r.fontSize)) }));
+        const lines = [];
+        let cur = [];
+        const lineW = l => { let w = 0, end = l.length; while (end > 0 && l[end - 1].sp) end--; for (let i = 0; i < end; i++) w += l[i].w; return w; };
+        const pushLine = () => { lines.push(cur); cur = []; };
+        const add = (seg, sp) => cur.push({ t: seg.t, inf: seg.inf, w: seg.w, sp });
+        for (const tok of toks) {
+          if (tok.sp) { if (cur.length) tok.parts.forEach(s => add(s, true)); continue; } // spasi di awal baris hasil wrap dibuang
+          const ww = tok.parts.reduce((a, s) => a + s.w, 0);
+          if (cur.length) {
+            // lebar baris termasuk spasi sebelum kata ini (spasi itu akan berada di tengah baris)
+            const withSpaces = cur.reduce((a, s) => a + s.w, 0);
+            if (withSpaces + ww > maxW + 0.01 && lineW(cur) > 0) { while (cur.length && cur[cur.length - 1].sp) cur.pop(); pushLine(); }
+          }
+          if (ww <= maxW + 0.01 || !isFinite(maxW)) { tok.parts.forEach(s => add(s, false)); continue; }
+          // kata tunggal lebih lebar dari kotak: pecah per huruf
+          for (const s of tok.parts) {
+            for (const ch of Array.from(s.t)) {
+              const cw = s.inf.measure(ch);
+              const used = cur.reduce((a, x) => a + x.w, 0);
+              if (cur.length && used + cw > maxW + 0.01) pushLine();
+              const last = cur[cur.length - 1];
+              if (last && !last.sp && last.inf === s.inf) { last.t += ch; last.w += cw; } else cur.push({ t: ch, inf: s.inf, w: cw, sp: false });
+            }
+          }
+        }
+        while (cur.length && cur[cur.length - 1].sp) cur.pop();
+        lines.push(cur);
+        lines.forEach((l, li) => {
+          let asc = strut.asc, desc = strut.desc;
+          for (const s of l) { asc = Math.max(asc, s.inf.asc); desc = Math.max(desc, s.inf.desc); }
+          laid.push({ segs: l, w: lineW(l), asc, desc, align: p.align, last: li === lines.length - 1 });
+        });
+      }
+      const natural = Math.max(baseFs * 0.6, ...laid.map(l => l.w));
+      const contentW = item.w ? maxW : Math.min(maxW, natural); // kotak bebas tanpa lebar tetap: selebar baris terpanjang (sama dengan layar)
+      const boxW = contentW + padX * 2;
+      const boxH = laid.reduce((a, l) => a + l.asc + l.desc, 0) + padY * 2;
       const left = item.x * width;
       const top = height - item.y * height;
-      const color = annHexToRgb(item.color);
-      const baseOff = (ANN_BASELINE[item.font] || ANN_BASELINE.sans) * fs;
 
       if (item.hl) page.drawRectangle(annMultiplyOpts({ x: left, y: top - boxH, width: boxW, height: boxH }));
 
-      if (!needsRaster) {
-        lines.forEach((line, idx) => {
-          const baseY = top - padY - idx * lh - baseOff;
-          if (line) page.drawText(line, { x: left + padX, y: baseY, size: fs, font, color });
-          if (item.u && line) {
-            page.drawLine({ start: { x: left + padX, y: baseY - fs * 0.12 }, end: { x: left + padX + widths[idx], y: baseY - fs * 0.12 }, thickness: Math.max(0.5, fs * 0.07), color });
-          }
-        });
-        return;
-      }
-      // Karakter di luar WinAnsi (•, ≤, ×, huruf Yunani, emoji, ...): render tajam di kanvas transparan lalu embedPng
-      const cv = document.createElement('canvas');
-      cv.width = Math.max(1, Math.ceil(boxW * S));
-      cv.height = Math.max(1, Math.ceil(boxH * S));
-      const c2 = cv.getContext('2d');
-      c2.font = cssFont;
-      c2.textBaseline = 'alphabetic';
-      c2.fillStyle = item.color || ANN_COLORS[0];
-      c2.strokeStyle = item.color || ANN_COLORS[0];
-      lines.forEach((line, idx) => {
-        if (!line) return;
-        const by = (padY + idx * lh + baseOff) * S;
-        c2.fillText(line, padX * S, by);
-        if (item.u) {
-          c2.lineWidth = Math.max(0.5, fs * 0.07) * S;
-          c2.beginPath(); c2.moveTo(padX * S, by + fs * 0.12 * S); c2.lineTo((padX + widths[idx]) * S, by + fs * 0.12 * S); c2.stroke();
+      // 2. Gambar: semua potongan satu baris memakai baseline yang sama
+      let y = top - padY;
+      for (const L of laid) {
+        const baseY = y - L.asc;
+        const free = Math.max(0, contentW - L.w);
+        let x = left + padX, gapExtra = 0;
+        if (L.align === 'center') x += free / 2;
+        else if (L.align === 'right') x += free;
+        else if (L.align === 'justify' && !L.last) {
+          const gaps = L.segs.reduce((a, s, i) => a + (s.sp && i > 0 && i < L.segs.length - 1 ? s.t.length : 0), 0);
+          if (gaps > 0) gapExtra = free / gaps; // per karakter spasi, sama dengan text-align: justify di layar
         }
-      });
-      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-      const png = await pdfDoc.embedPng(new Uint8Array(await blob.arrayBuffer()));
-      page.drawImage(png, { x: left, y: top - boxH, width: boxW, height: boxH });
+        // tanpa peregangan justify: potongan bergaya sama (termasuk spasinya) digabung jadi satu drawText
+        let segs = L.segs;
+        if (!gapExtra) {
+          segs = [];
+          for (const s of L.segs) {
+            const last = segs[segs.length - 1];
+            if (last && last.inf === s.inf && last.inf.ok(last.t) && s.inf.ok(s.t)) { last.t += s.t; last.w += s.w; last.sp = false; }
+            else segs.push({ t: s.t, inf: s.inf, w: s.w, sp: s.sp });
+          }
+        }
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          const segW = s.w + (s.sp ? gapExtra * s.t.length : 0);
+          const inf = s.inf;
+          if (!s.sp) {
+            if (inf.ok(s.t)) {
+              try { page.drawText(s.t, { x, y: baseY, size: inf.fs, font: inf.font, color: inf.color }); }
+              catch (e) { page.drawText(annSafeLine(inf.font, s.t), { x, y: baseY, size: inf.fs, font: inf.font, color: inf.color }); }
+            } else {
+              // Karakter di luar WinAnsi (•, ≤, ×, Yunani, emoji, ...): render tajam di kanvas lalu embedPng (anti-crash)
+              const hgt = inf.asc + inf.desc;
+              const cv = document.createElement('canvas');
+              cv.width = Math.max(1, Math.ceil(s.w * S) + 2);
+              cv.height = Math.max(1, Math.ceil(hgt * S));
+              const c2 = cv.getContext('2d');
+              c2.font = inf.css;
+              c2.textBaseline = 'alphabetic';
+              c2.fillStyle = inf.st.color;
+              c2.fillText(s.t, 0, inf.asc * S);
+              const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+              const png = await pdfDoc.embedPng(new Uint8Array(await blob.arrayBuffer()));
+              page.drawImage(png, { x, y: baseY - inf.desc, width: cv.width / S, height: cv.height / S });
+            }
+          }
+          if (inf.st.underline && segW > 0) {
+            const uy = baseY - Math.max(1, inf.fs * 0.12);
+            page.drawLine({ start: { x, y: uy }, end: { x: x + segW, y: uy }, thickness: Math.max(0.6, inf.fs * 0.06), color: inf.color });
+          }
+          x += segW;
+        }
+        y -= L.asc + L.desc;
+      }
     }
     function annFontPxToPt(size, pageWidth) { return (Number(size) || ANN_DEFAULT_SIZE) * pageWidth / ANN_REF_WIDTH; }
 
