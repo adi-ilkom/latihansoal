@@ -395,11 +395,11 @@
     .ann-text.sel .ann-move { display: flex; }
     .mode-on-text { background: #34d399; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #a7f3d0, 0 0 16px rgba(52, 211, 153, 0.9); }
     .mode-on-photo { background: #38bdf8; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #bae6fd, 0 0 16px rgba(56, 189, 248, 0.9); }
-    .mode-on-hl { background: #facc15; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #fef08a, 0 0 16px rgba(250, 204, 21, 0.9); }
+    .mode-on-hl { background: #f5b800; color: #020617; font-weight: 700; border-color: transparent; box-shadow: 0 0 0 2px #fcd34d, 0 0 16px rgba(245, 184, 0, 0.9); }
     .ann-badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #020617; }
     .ann-badge-text { background: #34d399; }
     .ann-badge-photo { background: #38bdf8; }
-    .ann-badge-hl { background: #facc15; }
+    .ann-badge-hl { background: #f5b800; }
     #pdfPageStage.hl-on .textLayer, #editView.hl-on .textLayer { cursor: text; }
 
     /* ===== Mode ✏️ Edit Dokumen (scroll kontinu) ===== */
@@ -2014,7 +2014,7 @@
         <button type="button" id="edBtnPhoto" onclick="togglePhotoMode()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 font-semibold text-teal-300 border-teal-500/40" title="Sisipkan & atur foto">
           <span>🖼️</span><span>Sisipkan Foto</span>
         </button>
-        <button type="button" id="edBtnHl" onpointerdown="captureCurrentSelection()" onclick="onHighlightButton()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold border-amber-400/50" title="Seret teks untuk stabilo kuning; klik stabilo lama untuk menghapus">
+        <button type="button" id="edBtnHl" onmousedown="event.preventDefault()" onpointerdown="captureCurrentSelection();annCaptureHlRange()" onclick="onHighlightButton()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs border transition inline-flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold border-amber-400/50" title="Blok tulisan untuk stabilo kuning tua; klik pita stabilo untuk memilih/menghapus">
           <span>🖍️</span><span>Highlight</span>
         </button>
         <button type="button" id="edBtnPreview" onclick="edTogglePreview()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition inline-flex items-center gap-1.5" title="Tampilkan / sembunyikan pratinjau halaman">
@@ -2638,12 +2638,17 @@
 
       <!-- Stabilo tarik bebas (hanya Editor PDF, mode Highlight) -->
       <div id="annMarkGroup" class="hidden flex items-center gap-1.5">
-        <button type="button" class="ann-dot" data-mcolor="#fde047" onclick="annSetMarkColor('#fde047')" title="Kuning" style="background:#fde047"></button>
-        <button type="button" class="ann-dot" data-mcolor="#86efac" onclick="annSetMarkColor('#86efac')" title="Hijau" style="background:#86efac"></button>
-        <button type="button" class="ann-dot" data-mcolor="#7dd3fc" onclick="annSetMarkColor('#7dd3fc')" title="Biru" style="background:#7dd3fc"></button>
-        <button type="button" class="ann-dot" data-mcolor="#f9a8d4" onclick="annSetMarkColor('#f9a8d4')" title="Pink" style="background:#f9a8d4"></button>
-        <button type="button" class="ann-dot" data-mcolor="#fdba74" onclick="annSetMarkColor('#fdba74')" title="Oranye" style="background:#fdba74"></button>
-        <button type="button" id="annBtnMarkDel" class="ann-btn hidden" onclick="annDeleteSelected()" title="Hapus stabilo terpilih (Delete)">🗑️ Hapus</button>
+        <button type="button" class="ann-dot" data-mcolor="#f5b800" onclick="annSetMarkColor('#f5b800')" title="Kuning Tua" style="background:#f5b800"></button>
+        <button type="button" class="ann-dot" data-mcolor="#22c55e" onclick="annSetMarkColor('#22c55e')" title="Hijau" style="background:#22c55e"></button>
+        <button type="button" class="ann-dot" data-mcolor="#38bdf8" onclick="annSetMarkColor('#38bdf8')" title="Biru" style="background:#38bdf8"></button>
+        <button type="button" class="ann-dot" data-mcolor="#f472b6" onclick="annSetMarkColor('#f472b6')" title="Pink" style="background:#f472b6"></button>
+        <button type="button" class="ann-dot" data-mcolor="#fb923c" onclick="annSetMarkColor('#fb923c')" title="Oranye" style="background:#fb923c"></button>
+        <div class="ann-sep"></div>
+        <div class="ann-hlmode" role="group" aria-label="Cara menandai">
+          <button type="button" id="annBtnMarkBlock" class="ann-btn on" onclick="annSetMarkMode('block')" title="Blok tulisan seperti copy-paste (teks PDF & teks ketikan)">Blok Teks</button>
+          <button type="button" id="annBtnMarkBox" class="ann-btn" onclick="annSetMarkMode('box')" title="Seret kotak stabilo bebas di atas foto / PDF scan">Kotak Foto/Scan</button>
+        </div>
+        <button type="button" id="annBtnMarkDel" class="ann-btn" disabled onclick="annDeleteSelected()" title="Hapus stabilo terpilih (Delete)">🗑️ Hapus</button>
       </div>
 
       <span id="annHint" class="text-[11px] font-medium text-slate-500 px-1">Ketuk halaman untuk menambah teks</span>
@@ -4043,12 +4048,15 @@
       document.addEventListener('mouseup', () => setTimeout(captureCurrentSelection, 10));
       // Mode Highlight (mouse/pen): seret teks lalu lepas = stabilo otomatis. Di layar sentuh gunakan tombol Highlight setelah memblok teks.
       document.addEventListener('mouseup', () => setTimeout(() => {
-        if (!highlightMode || !activeCourse || !isAnswerMode) return;
+        if (!highlightMode || !activeCourse) return;
+        if (ed.on) { annMarkMouseUp(); return; } // Editor PDF: Blok Teks -> pita stabilo per baris
+        if (!isAnswerMode) return;
         if (extractSelectionNormalizedRects()) applyHighlightToSelection();
       }, 30));
       // Editor PDF di layar sentuh: live highlight (lihat liveHl* di bawah). Mouse tidak terpengaruh.
       document.addEventListener('pointerdown', e => { liveHlTouch = e.pointerType === 'touch'; }, true);
       document.addEventListener('selectionchange', liveHlOnSelectionChange);
+      document.addEventListener('selectionchange', () => { if (typeof annMarkSelectionChange === 'function') annMarkSelectionChange(); });
       document.addEventListener('touchstart', e => {
         liveHlTapStart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
       }, { passive: true, capture: true });
@@ -4128,6 +4136,7 @@
 
     function liveHlOnSelectionChange() {
       if (!highlightMode || !liveHlTouch || !activeCourse || !isAnswerMode) return;
+      if (ed.on) return; // Editor PDF memakai Blok Teks -> pita stabilo (annMarkSelectionChange)
       const s = window.getSelection ? window.getSelection() : null;
       if (!s || s.rangeCount === 0) return;
       const data = extractSelectionNormalizedRects();
@@ -8243,8 +8252,16 @@
     let annClosedAt = 0; // waktu terakhir kotak teks ditutup (klik pertama di luar hanya menutup edit)
     let annPersistTimer = null;
     let annLastStyle = { font: 'sans', size: 14, color: ANN_COLORS[0], b: false, i: false, u: false };
-    const ANN_MARK_OPACITY = 0.5;     // stabilo tarik bebas (layar, mode multiply)
-    let annMarkColor = '#fde047';
+    // Stabilo Editor PDF: kuning tua pekat senada lencana MODE HIGHLIGHT AKTIF (layar: multiply + opacity 0.85/0.82)
+    const ANN_MARK_DEFAULT = '#f5b800';
+    const ANN_MARK_OPACITY = 0.85;
+    const ANN_MARK_LEGACY = { '#fde047': '#f5b800', '#86efac': '#22c55e', '#7dd3fc': '#38bdf8', '#f9a8d4': '#f472b6', '#fdba74': '#fb923c' };
+    function annMarkHex(c) { const k = String(c || ANN_MARK_DEFAULT).toLowerCase(); return ANN_MARK_LEGACY[k] || k; } // data lama (warna pastel) ikut pekat
+    function annMarkOpacity(c) { return annMarkHex(c) === ANN_MARK_DEFAULT ? 0.85 : 0.82; }
+    let annMarkColor = ANN_MARK_DEFAULT;
+    let annMarkMode = 'block';        // 'block' = Blok Teks (default) | 'box' = Kotak Foto/Scan
+    let annHlRange = null;            // seleksi yang diamankan saat tombol Highlight ditekan (pintasan ala Word)
+    let annHlTouchTimer = 0;
 
     function annIsObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
     function annClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -8481,9 +8498,12 @@
       if (!on && annSel && annSel.kind === 'mark') annSel = null;
       highlightMode = !!on;
       cachedTextSelection = null;
+      if (highlightMode) annMarkMode = 'block'; // Blok Teks selalu jadi mode bawaan
       for (const stage of annModeTargets()) {
         if (stage) stage.classList.toggle('hl-on', highlightMode);
       }
+      const ev = document.getElementById('editView');
+      if (ev) ev.classList.toggle('hl-box', highlightMode && annMarkMode === 'box');
       annRefreshHeaderButtons();
       updateAnnToolbar();
     }
@@ -8567,6 +8587,16 @@
     async function onHighlightButton() {
       if (!activeCourse || !activeDeck.length) return;
       // Editor PDF + sentuh, mode kontinu menyala: tombol hanya mematikan mode (sesi live dikunci)
+      if (ed.on) {
+        // Pintasan ala Word: teks (PDF / ketikan) yang sedang diblok langsung jadi pita stabilo per baris
+        const r = annCurrentHlRange() || annHlRange;
+        annHlRange = null;
+        if (r && annSelectionToMarks(r)) return;
+        if (highlightMode) { setHighlightMode(false); return; }
+        await annEnsureAnswerMode();
+        setHighlightMode(true);
+        return;
+      }
       if (highlightMode && liveHlTouch) { setHighlightMode(false); return; }
       let sel = extractSelectionNormalizedRects();
       if (!sel && cachedTextSelection && (ed.on || cachedTextSelection.page === getCurrentOrigPage())) sel = cachedTextSelection;
@@ -8589,8 +8619,10 @@
           const kind = el.classList.contains('ann-text') ? 'text' : 'image';
           el.classList.toggle('sel', !!annSel && annSel.kind === kind && annSel.id === el.dataset.id);
         });
+        const selMark = annSel && annSel.kind === 'mark' ? annFindItem('mark', annSel.id) : null;
+        const selG = selMark && selMark.item.g ? selMark.item.g : null; // grup Blok Teks = satu pita
         layer.querySelectorAll('.ann-mark, .ann-mark-ui').forEach(el => {
-          el.classList.toggle('sel', !!annSel && annSel.kind === 'mark' && annSel.id === el.dataset.id);
+          el.classList.toggle('sel', !!annSel && annSel.kind === 'mark' && (annSel.id === el.dataset.id || (!!selG && el.dataset.g === selG)));
         });
       }
       updateAnnToolbar();
@@ -8624,14 +8656,17 @@
       const mg = document.getElementById('annMarkGroup');
       if (mg) {
         mg.classList.toggle('hidden', !hlEd);
-        const curC = mf ? mf.item.color : annMarkColor;
+        const curC = annMarkHex(mf ? mf.item.color : annMarkColor);
         mg.querySelectorAll('[data-mcolor]').forEach(b => b.classList.toggle('on', b.dataset.mcolor === curC));
         const md = document.getElementById('annBtnMarkDel');
-        if (md) md.classList.toggle('hidden', !mf);
+        if (md) md.disabled = !mf; // aktif hanya saat ada stabilo terpilih
+        const bb = document.getElementById('annBtnMarkBlock'), bx = document.getElementById('annBtnMarkBox');
+        if (bb) bb.classList.toggle('on', annMarkMode !== 'box');
+        if (bx) bx.classList.toggle('on', annMarkMode === 'box');
       }
       const hint = document.getElementById('annHint');
       hint.classList.toggle('hidden', (highlightMode && !hlEd) || !!tf || !!imf);
-      hint.textContent = hlEd ? 'Seret di atas teks, foto, atau halaman mana pun untuk menandai'
+      hint.textContent = hlEd ? (annMarkMode === 'box' ? 'Seret kotak di atas foto / PDF scan untuk menandai' : 'Blok tulisan seperti copy-paste untuk menandai')
         : phMode ? 'Pilih foto untuk diatur, atau unggah foto baru'
         : blankHere ? 'Klik di halaman untuk mulai mengetik' : 'Ketuk halaman untuk menambah teks';
       if (tf) {
@@ -8995,7 +9030,10 @@
       const wasImage = annSel.kind === 'image';
       const wasMark = annSel.kind === 'mark';
       annPushHistory();
-      f.list.splice(f.idx, 1);
+      if (wasMark && f.item.g) { // pita Blok Teks: hapus seluruh baris dalam grupnya
+        const g = f.item.g;
+        for (const k of Object.keys(annWork.mark)) if (Array.isArray(annWork.mark[k])) annWork.mark[k] = annWork.mark[k].filter(m => !m || m.g !== g);
+      } else f.list.splice(f.idx, 1);
       annSel = null;
       annCommit();
       renderAnnotLayer();
@@ -9082,14 +9120,21 @@
       const el = document.createElement('div');
       el.className = 'ann-mark';
       el.dataset.id = item.id;
-      el.style.background = item.color || '#fde047';
-      el.style.opacity = String(Number(item.opacity) || ANN_MARK_OPACITY);
+      if (item.g) el.dataset.g = item.g;
+      el.style.background = annMarkHex(item.color);
+      el.style.opacity = String(annMarkOpacity(item.color)); // data lama (opacity 0.5) ikut pekat
       annApplyMarkGeom(item, el);
       layer.appendChild(el);
       if (!ed.on) return; // Latihan Soal: hanya tampilan
       const ui = document.createElement('div');
       ui.className = 'ann-mark-ui';
       ui.dataset.id = item.id;
+      if (item.g) {
+        ui.dataset.g = item.g;
+        ui.classList.add('grp');
+        const sib = annPageList('mark', Number((layer.closest && layer.closest('.ed-stage') || {}).dataset?.page), false).find(m => m.g === item.g);
+        if (!sib || sib.id === item.id) ui.classList.add('grp-first');
+      }
       ui.innerHTML = '<button type="button" class="ann-mark-x" title="Hapus stabilo">×</button><div class="ann-mark-h" title="Ubah ukuran"></div>';
       annApplyMarkGeom(item, ui);
       layer.appendChild(ui);
@@ -9139,17 +9184,144 @@
     function annSetMarkColor(c) {
       annMarkColor = c;
       const mf = annSelectedFound('mark');
-      if (mf && mf.item.color !== c) {
+      if (mf && annMarkHex(mf.item.color) !== c) {
         annPushHistory();
-        mf.item.color = c;
+        if (mf.item.g) annForEachMarkInGroup(mf.item.g, m => { m.color = c; m.opacity = annMarkOpacity(c); });
+        else { mf.item.color = c; mf.item.opacity = annMarkOpacity(c); }
         annCommit();
         renderAnnotLayer();
       }
       updateAnnToolbar();
     }
+    function annForEachMarkInGroup(g, fn) {
+      for (const k of Object.keys(annWork.mark || {})) {
+        const list = annWork.mark[k];
+        if (Array.isArray(list)) list.filter(m => m && m.g === g).forEach(fn);
+      }
+    }
+    function annSetMarkMode(mode) {
+      annMarkMode = mode === 'box' ? 'box' : 'block';
+      const ev = document.getElementById('editView');
+      if (ev) ev.classList.toggle('hl-box', highlightMode && annMarkMode === 'box');
+      try { window.getSelection().removeAllRanges(); } catch (e) {}
+      if (annSel && annSel.kind === 'mark') annSel = null;
+      annRefreshSelection();
+    }
+
+    // ----- Highlight Blok Teks (seperti copy-paste / Microsoft Word): seleksi -> pita stabilo pas per baris -----
+    function annCaptureHlRange() { const r = annCurrentHlRange(); if (r) annHlRange = r; }
+    function annCurrentHlRange() {
+      const sel = window.getSelection ? window.getSelection() : null;
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !sel.toString().trim()) return null;
+      const r = sel.getRangeAt(0);
+      const host = document.getElementById('edPages');
+      if (!host || !r.intersectsNode(host)) return null;
+      return r.cloneRange();
+    }
+    // Kumpulkan persegi baris dari node teks yang terseleksi saja (teks PDF.js & teks ketikan), per halaman
+    function annRangeLineRects(range) {
+      const out = new Map(); // page -> [DOMRect-like]
+      for (const n of Object.keys(ed.pages)) {
+        const st = ed.pages[n];
+        if (!st || !st.el || !st.el.isConnected || !range.intersectsNode(st.el)) continue;
+        const sr = st.el.getBoundingClientRect();
+        if (sr.width <= 0 || sr.height <= 0) continue;
+        const raw = [];
+        const walker = document.createTreeWalker(st.el, NodeFilter.SHOW_TEXT, {
+          acceptNode: node => {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            const pe = node.parentElement;
+            if (!pe || !pe.closest('.textLayer, .ann-edit')) return NodeFilter.FILTER_REJECT;
+            return range.intersectsNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+          }
+        });
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const nr = document.createRange();
+          nr.selectNodeContents(node);
+          if (node === range.startContainer) nr.setStart(node, range.startOffset);
+          if (node === range.endContainer) nr.setEnd(node, range.endOffset);
+          if (nr.collapsed || !nr.toString().trim()) continue;
+          for (const r of Array.from(nr.getClientRects())) {
+            const left = Math.max(r.left, sr.left), top = Math.max(r.top, sr.top);
+            const right = Math.min(r.right, sr.right), bottom = Math.min(r.bottom, sr.bottom);
+            if (right - left >= 2 && bottom - top >= 2) raw.push({ left, top, width: right - left, height: bottom - top });
+          }
+        }
+        if (raw.length) out.set(Number(n), { raw, sr });
+      }
+      return out;
+    }
+    function annSelectionToMarks(range) {
+      if (!ed.on || !activeCourse || !range) return false;
+      let byPage;
+      try { byPage = annRangeLineRects(range); } catch (e) { console.error('Highlight blok teks:', e); return false; }
+      const g = annNewId('mg');
+      const color = annMarkColor;
+      const items = [];
+      byPage.forEach(({ raw, sr }, pg) => {
+        const pad = 1.5 / sr.height; // padding vertikal halus agar pita memeluk tinggi huruf
+        for (const r of mergeClientRectsIntoNormalized(raw, sr)) {
+          const y = Math.max(0, r.y - pad), h = Math.min(1 - y, r.h + pad * 2);
+          items.push({ pg, item: { id: annNewId('mk'), g, x: r.x, y: +y.toFixed(5), w: r.w, h: +h.toFixed(5), color, opacity: annMarkOpacity(color) } });
+        }
+      });
+      if (!items.length) return false;
+      annPushHistory(); // satu blok (multi-baris / multi-halaman) = satu langkah Undo
+      items.forEach(({ pg, item }) => annPageList('mark', pg, true).push(item));
+      try { window.getSelection().removeAllRanges(); } catch (e) {}
+      annHlRange = null;
+      if (annSel && annSel.kind === 'mark') annSel = null;
+      annCommit();
+      new Set(items.map(o => o.pg)).forEach(pg => edRenderAnnotPage(pg));
+      annRefreshSelection();
+      return true;
+    }
+    // Klik sekali pada pita (tanpa menyeret) = pilih pita/grup untuk dihapus; klik area lain = kembali polos
+    function annMarkHitClick(e) {
+      if (!ed.on || !highlightMode || !activeCourse) return;
+      const sel = window.getSelection ? window.getSelection() : null;
+      if (sel && !sel.isCollapsed && sel.toString().trim()) return; // sedang memblok teks
+      if (e.target && e.target.closest && e.target.closest('.ann-mark-ui .ann-mark-x, .ann-mark-ui .ann-mark-h')) return;
+      const stage = e.target && e.target.closest ? e.target.closest('.ed-stage') : null;
+      if (!stage) return;
+      const pg = Number(stage.dataset.page);
+      const r = stage.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      const tolX = 2 / r.width, tolY = 2 / r.height;
+      const list = annPageList('mark', pg, false);
+      let hit = null;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        if (px >= m.x - tolX && px <= m.x + m.w + tolX && py >= m.y - tolY && py <= m.y + m.h + tolY) { hit = m; break; }
+      }
+      if (hit) {
+        e.stopPropagation();
+        e.preventDefault();
+        annSelect('mark', hit.id);
+      } else if (annSel && annSel.kind === 'mark') {
+        annSel = null;
+        annRefreshSelection();
+      }
+    }
+    function annMarkMouseUp() {
+      if (!ed.on || !highlightMode || annMarkMode === 'box') return;
+      const r = annCurrentHlRange();
+      if (r) annSelectionToMarks(r);
+    }
+    // HP: seleksi lewat gagang sentuh -> jadikan pita setelah seleksi berhenti berubah
+    function annMarkSelectionChange() {
+      if (!ed.on || !highlightMode || annMarkMode === 'box' || !liveHlTouch) return;
+      clearTimeout(annHlTouchTimer);
+      annHlTouchTimer = setTimeout(() => {
+        if (!ed.on || !highlightMode || annMarkMode === 'box') return;
+        const r = annCurrentHlRange();
+        if (r) annSelectionToMarks(r);
+      }, 900);
+    }
     // Seret di area mana pun (teks PDF, foto, kotak teks, PDF scan) = pita stabilo baru
     function annMarkPointerDown(e) {
-      if (!ed.on || !highlightMode || !activeCourse) return;
+      if (!ed.on || !highlightMode || !activeCourse || annMarkMode !== 'box') return; // hanya mode Kotak Foto/Scan
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const t = e.target;
       if (!t || !t.closest || t.closest('.ann-mark, .ann-mark-ui')) return;
@@ -9172,8 +9344,8 @@
         if (!prev || !prev.isConnected) {
           prev = document.createElement('div');
           prev.className = 'ann-mark drawing';
-          prev.style.background = annMarkColor;
-          prev.style.opacity = String(ANN_MARK_OPACITY);
+          prev.style.background = annMarkHex(annMarkColor);
+          prev.style.opacity = String(annMarkOpacity(annMarkColor));
           st.annot.appendChild(prev);
         }
         prev.style.left = `${box.l}px`; prev.style.top = `${box.t}px`;
@@ -9187,11 +9359,11 @@
           id: annNewId('mk'),
           x: +(box.l / rect.width).toFixed(5), y: +(box.t / rect.height).toFixed(5),
           w: +(box.w / rect.width).toFixed(5), h: +(box.h / rect.height).toFixed(5),
-          color: annMarkColor, opacity: ANN_MARK_OPACITY
+          color: annMarkColor, opacity: annMarkOpacity(annMarkColor)
         };
         annPushHistory();
         annPageList('mark', page, true).push(item);
-        annSel = { kind: 'mark', id: item.id };
+        annSel = null; // langsung polos (tanpa garis), klik lagi untuk memilih
         annCommit();
         edRenderAnnotPage(page);
         annRefreshSelection();
@@ -9501,7 +9673,7 @@
         try {
           const o = {
             x: m.x * width, y: height - (m.y + m.h) * height, width: m.w * width, height: m.h * height,
-            color: annHexToRgb(m.color || '#fde047'), opacity: 0.38
+            color: annHexToRgb(annMarkHex(m.color)), opacity: 0.78
           };
           const bm = (PDFLib.BlendMode && PDFLib.BlendMode.Multiply) ? PDFLib.BlendMode.Multiply : undefined;
           if (bm) o.blendMode = bm;
@@ -9658,6 +9830,7 @@
         }
       });
       host.addEventListener('pointerdown', annMarkPointerDown);
+      host.addEventListener('click', annMarkHitClick, true); // pilih pita stabilo dengan klik sekali
 
       // Fokus keyboard ke wadah dokumen agar tombol panah langsung bekerja
       sc.tabIndex = -1;
@@ -13620,15 +13793,26 @@ function mobileStudyMenuHome() {
 <style>
   /* Stabilo tarik bebas: multiply agar huruf hitam (teks PDF, foto, kotak teks) tetap pekat */
   .ann-mark { position: absolute; z-index: 5; mix-blend-mode: multiply; pointer-events: none; border-radius: 2px; }
-  .ann-mark.drawing { pointer-events: none !important; outline: 1px dashed rgba(15, 23, 42, 0.45); }
-  .ann-mark-ui { position: absolute; z-index: 7; display: none; pointer-events: none; outline: 1.5px dashed #0f172a; outline-offset: 1px; }
+  .ann-mark.drawing { pointer-events: none !important; outline: none; }
+  .ann-mark-ui { position: absolute; z-index: 7; display: none; pointer-events: none; outline: 1px solid rgba(15, 23, 42, 0.55); outline-offset: 1px; border-radius: 2px; }
   .ann-mark-ui.sel { display: block; }
-  .ann-mark-x { position: absolute; top: -11px; right: -11px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #dc2626; color: #fff; font-size: 14px; font-weight: 800; line-height: 18px; text-align: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); touch-action: none; }
+  .ann-mark-x { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #dc2626; color: #fff; font-size: 12px; font-weight: 800; line-height: 14px; text-align: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); touch-action: none; }
   .ann-mark-h { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; background: #fff; border: 2px solid #0f172a; border-radius: 3px; cursor: nwse-resize; touch-action: none; }
-  #editView.hl-on .ann-mark { pointer-events: auto; cursor: move; }
+  /* Pita stabilo grup Blok Teks: × hanya di baris pertama, tanpa titik ubah ukuran */
+  .ann-mark-ui.grp .ann-mark-h { display: none; }
+  .ann-mark-ui.grp:not(.grp-first) .ann-mark-x { display: none; }
   #editView.hl-on .ann-mark-ui.sel .ann-mark-x, #editView.hl-on .ann-mark-ui.sel .ann-mark-h { pointer-events: auto; }
-  #editView.hl-on .ed-stage { cursor: crosshair; touch-action: none; }
-  #editView.hl-on .ed-stage .textLayer { pointer-events: none; }
+  /* Mode opsional Kotak Foto/Scan: seret kotak bebas (crosshair) */
+  #editView.hl-on.hl-box .ann-mark { pointer-events: auto; cursor: move; }
+  #editView.hl-on.hl-box .ed-stage { cursor: crosshair; touch-action: none; }
+  #editView.hl-on.hl-box .ed-stage .textLayer { pointer-events: none; }
+  /* Mode default Blok Teks: blok tulisan seperti copy-paste (teks PDF & teks ketikan), tanpa crosshair */
+  #editView.hl-on:not(.hl-box) .ed-stage { cursor: text; }
+  #editView.hl-on:not(.hl-box) .ed-stage .textLayer { pointer-events: auto; user-select: text !important; -webkit-user-select: text !important; }
+  #editView.hl-on:not(.hl-box) .ann-mark { pointer-events: none; }
+  #editView.hl-on:not(.hl-box) .ann-text, #editView.hl-on:not(.hl-box) .ann-text .ann-edit { pointer-events: auto !important; cursor: text !important; user-select: text !important; -webkit-user-select: text !important; }
+  .ann-hlmode { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(15, 23, 42, 0.5); }
+  #edToolZone #annToolbar #annBtnMarkDel:disabled { opacity: 0.4; cursor: not-allowed; }
   /* Kotak teks Editor PDF: blok/seleksi huruf normal */
   #editView.annot-text .ann-edit { cursor: text; }
   #editView .ann-edit[contenteditable="true"] { user-select: text !important; -webkit-user-select: text !important; cursor: text; }
@@ -13639,7 +13823,9 @@ function mobileStudyMenuHome() {
   #editView .ann-text.ann-main .ann-move, #editView .ann-text.ann-main .ann-edge { display: none !important; pointer-events: none !important; }
   #editView .ann-text.ann-main .ann-edit { flex: 1 1 auto; width: 100% !important; max-width: none !important; box-sizing: border-box; white-space: pre-wrap !important; word-wrap: break-word; overflow-wrap: break-word !important; border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; cursor: text; }
   #editView.annot-text .ann-text.ann-main, #editView.annot-text .ann-text.ann-main .ann-edit { pointer-events: auto; user-select: text !important; -webkit-user-select: text !important; }
-  #editView:not(.annot-text) .ann-text.ann-main, #editView:not(.annot-text) .ann-text.ann-main * { pointer-events: none !important; }
+  #editView:not(.annot-text):not(.hl-on) .ann-text.ann-main, #editView:not(.annot-text):not(.hl-on) .ann-text.ann-main *,
+  #editView.hl-on.hl-box .ann-text.ann-main, #editView.hl-on.hl-box .ann-text.ann-main * { pointer-events: none !important; }
+  #editView.hl-on:not(.hl-box) .ann-text.ann-main .ann-move, #editView.hl-on:not(.hl-box) .ann-text.ann-main .ann-edge { display: none !important; }
 </style>
 <!-- ==================== TATA LETAK EDITOR PDF: 4 ZONA (header | sub-bilah alat | kanvas | footer) ==================== -->
 <style>
