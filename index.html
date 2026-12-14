@@ -2614,7 +2614,7 @@
         <div class="ann-sep"></div>
         <div class="flex items-center gap-1">
           <button type="button" class="ann-btn" onclick="annAdjustSize(-2)" title="Perkecil huruf">A−</button>
-          <span id="annSizeLabel" class="text-xs font-bold text-slate-700 min-w-[24px] text-center">(14)</span>
+          <span id="annSizeLabel" class="text-xs font-bold text-slate-700 min-w-[24px] text-center">(12)</span>
           <button type="button" class="ann-btn" onclick="annAdjustSize(2)" title="Perbesar huruf">A+</button>
         </div>
         <div class="ann-sep"></div>
@@ -2627,7 +2627,7 @@
         </div>
         <div class="ann-sep"></div>
         <button type="button" id="annBtnHl" class="ann-btn" onclick="annToggleHl()" title="Latar stabilo kuning pada kotak teks ini">🖍️ Highlight: <span id="annHlState">MATI</span></button>
-        <button type="button" class="ann-btn" onclick="annDeleteSelected()" title="Hapus kotak teks">🗑️</button>
+        <button type="button" id="annBtnTextDel" class="ann-btn" onclick="annDeleteSelected()" title="Hapus kotak teks">🗑️</button>
       </div>
 
       <!-- Kontrol foto (hanya saat foto aktif) -->
@@ -8251,7 +8251,8 @@
     let annRebuilding = false;
     let annClosedAt = 0; // waktu terakhir kotak teks ditutup (klik pertama di luar hanya menutup edit)
     let annPersistTimer = null;
-    let annLastStyle = { font: 'sans', size: 14, color: ANN_COLORS[0], b: false, i: false, u: false };
+    const ANN_DEFAULT_SIZE = 12;   // ukuran huruf bawaan teks baru (ala Microsoft Word); teks lama tetap memakai ukuran tersimpannya
+    let annLastStyle = { font: 'sans', size: ANN_DEFAULT_SIZE, color: ANN_COLORS[0], b: false, i: false, u: false, hl: false }; // setelan bawaan teks baru
     // Stabilo Editor PDF: kuning tua pekat senada lencana MODE HIGHLIGHT AKTIF (layar: multiply + opacity 0.85/0.82)
     const ANN_MARK_DEFAULT = '#f5b800';
     const ANN_MARK_OPACITY = 0.85;
@@ -8573,6 +8574,13 @@
       cachedTextSelection = null;
       await annEnsureAnswerMode();
       setAnnotMode(true, 'text');
+      if (ed.on && annIsBlankPage(annCtxPage())) {
+        // Halaman kosong: kursor langsung siap di lembar ketik (kiri atas, atau di akhir teks)
+        const pg = annCtxPage();
+        ed.focusPage = pg;
+        await annFocusMainBox(pg);
+        return;
+      }
       showToast('Mode Teks aktif — ketuk halaman untuk menambah teks', 'info');
     }
 
@@ -8650,7 +8658,11 @@
         ? '🖍️ MODE HIGHLIGHT AKTIF'
         : phMode ? '🖼️ MODE EDIT FOTO AKTIF' : '✍️ MODE TEKS AKTIF';
 
-      document.getElementById('annTextGroup').classList.toggle('hidden', !tf);
+      // Editor PDF: kontrol format MODE TEKS AKTIF langsung tampil penuh (kotak terpilih atau setelan bawaan teks baru)
+      const txtFull = !!ed.on && txtMode;
+      document.getElementById('annTextGroup').classList.toggle('hidden', !tf && !txtFull);
+      const tdel = document.getElementById('annBtnTextDel');
+      if (tdel) { tdel.disabled = !tf; tdel.style.opacity = tf ? '' : '0.4'; tdel.style.cursor = tf ? '' : 'not-allowed'; }
       document.getElementById('annImageGroup').classList.toggle('hidden', !imf);
       document.getElementById('annBtnPick').classList.toggle('hidden', !phMode);
       const mg = document.getElementById('annMarkGroup');
@@ -8665,17 +8677,17 @@
         if (bx) bx.classList.toggle('on', annMarkMode === 'box');
       }
       const hint = document.getElementById('annHint');
-      hint.classList.toggle('hidden', (highlightMode && !hlEd) || !!tf || !!imf);
+      hint.classList.toggle('hidden', (highlightMode && !hlEd) || !!tf || !!imf || txtFull);
       hint.textContent = hlEd ? (annMarkMode === 'box' ? 'Seret kotak di atas foto / PDF scan untuk menandai' : 'Blok tulisan seperti copy-paste untuk menandai')
         : phMode ? 'Pilih foto untuk diatur, atau unggah foto baru'
         : blankHere ? 'Klik di halaman untuk mulai mengetik' : 'Ketuk halaman untuk menambah teks';
-      if (tf) {
-        const it = tf.item;
+      if (tf || txtFull) {
+        const it = tf ? tf.item : annLastStyle;
         bar.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === it.font));
         document.getElementById('annBtnB').classList.toggle('on', !!it.b);
         document.getElementById('annBtnI').classList.toggle('on', !!it.i);
         document.getElementById('annBtnU').classList.toggle('on', !!it.u);
-        document.getElementById('annSizeLabel').textContent = `(${it.size})`;
+        document.getElementById('annSizeLabel').textContent = `(${Number(it.size) || ANN_DEFAULT_SIZE})`;
         bar.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === it.color));
         document.getElementById('annBtnHl').classList.toggle('on', !!it.hl);
         document.getElementById('annHlState').textContent = it.hl ? 'NYALA' : 'MATI';
@@ -8755,7 +8767,7 @@
     }
 
     // ----- Teks -----
-    function annFontPx(size, W) { return size * W / ANN_REF_WIDTH; }
+    function annFontPx(size, W) { return (Number(size) || ANN_DEFAULT_SIZE) * W / ANN_REF_WIDTH; }
 
     function annSyncBg(box, bg) {
       const mvh = box.querySelector('.ann-move');
@@ -8971,7 +8983,7 @@
         u: annLastStyle.u,
         size: annLastStyle.size,
         color: annLastStyle.color,
-        hl: false,
+        hl: !!annLastStyle.hl,
         wrap: true
       };
       if (extra) Object.assign(item, extra);
@@ -8988,11 +9000,20 @@
 
     function annMutateSelectedText(fn) {
       const f = annSelectedFound('text');
-      if (!f) return;
+      if (!f) {
+        // Editor PDF tanpa kotak terpilih: tombol format mengatur setelan bawaan teks baru
+        if (ed.on && annotMode && annKind === 'text') {
+          const def = { ...annLastStyle };
+          fn(def);
+          annLastStyle = { font: def.font, size: def.size, color: def.color, b: !!def.b, i: !!def.i, u: !!def.u, hl: !!def.hl };
+          updateAnnToolbar();
+        }
+        return;
+      }
       annPushHistory();
       annTextSnapTaken = true;
       fn(f.item);
-      annLastStyle = { font: f.item.font, size: f.item.size, color: f.item.color, b: !!f.item.b, i: !!f.item.i, u: !!f.item.u };
+      annLastStyle = { font: f.item.font, size: f.item.size, color: f.item.color, b: !!f.item.b, i: !!f.item.i, u: !!f.item.u, hl: !!f.item.hl };
       annCommit();
       const els = annTextEls(f.item.id);
       if (els) annApplyTextStyle(f.item, els.box, els.edit, els.bg, annSizeEl(els.box).W);
@@ -9000,7 +9021,7 @@
     }
     function annSetFont(font) { annMutateSelectedText(it => { it.font = font; }); }
     function annToggleStyle(key) { annMutateSelectedText(it => { it[key] = !it[key]; }); }
-    function annAdjustSize(delta) { annMutateSelectedText(it => { it.size = annClamp((Number(it.size) || 14) + delta, 10, 36); }); }
+    function annAdjustSize(delta) { annMutateSelectedText(it => { it.size = annClamp((Number(it.size) || ANN_DEFAULT_SIZE) + delta, 10, 36); }); }
     function annSetColor(color) { annMutateSelectedText(it => { it.color = color; }); }
     function annToggleHl() { annMutateSelectedText(it => { it.hl = !it.hl; }); }
 
@@ -9785,7 +9806,7 @@
       const png = await pdfDoc.embedPng(new Uint8Array(await blob.arrayBuffer()));
       page.drawImage(png, { x: left, y: top - boxH, width: boxW, height: boxH });
     }
-    function annFontPxToPt(size, pageWidth) { return size * pageWidth / ANN_REF_WIDTH; }
+    function annFontPxToPt(size, pageWidth) { return (Number(size) || ANN_DEFAULT_SIZE) * pageWidth / ANN_REF_WIDTH; }
 
     // ==================== MODE ✏️ EDIT DOKUMEN (SCROLL KONTINU + LAZY RENDER) ====================
     function $ed(id) { return document.getElementById(id); }
