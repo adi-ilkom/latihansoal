@@ -12213,14 +12213,24 @@ function mobileStudyMenuHome() {
     .cbt-seg button { padding: 6px 6px; font-size: 10.5px; }
   }
 
-  /* ===== HP: kartu & dock selaras #studyView (tepi 12px = px-3, radius 12px, dock ramping) — PC tidak tersentuh ===== */
+  /* ===== HP (<=640px): #cbtView terkunci tepat 100dvh (flex kolom). Bilah atas & dock di aliran normal (bukan fixed/sticky) -> dock tidak bisa menimpa kartu;
+     kartu putih di area tengah dengan jarak 4 sisi seragam = jarak tepi Flashcard (#studyView: main px-3 = 12px, radius 12px). PC tidak tersentuh. ===== */
   @media (max-width: 640px) {
-    .cbt-stage { padding: 0 12px 6px; }
-    .cbt-paper { min-height: var(--cbt-avail, 0px); border-radius: 12px; }
-    .cbt-bottom { padding: 6px 12px max(6px, env(safe-area-inset-bottom)); gap: 6px; }
+    html.cbt-open { --cbt-card-gap: 12px; }
+    #cbtView { position: relative; top: auto; left: auto; right: auto; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; min-height: 0; overflow: hidden; box-sizing: border-box; }
+    .cbt-top { position: static; flex: 0 0 auto; }
+    .cbt-stage { flex: 1 1 0%; min-height: 0; max-width: none; width: 100%; padding: var(--cbt-card-gap); overflow: hidden; box-sizing: border-box; display: flex; align-items: stretch; justify-content: center; }
+    .cbt-paper { position: relative; flex: 1 1 auto; width: 100% !important; height: 100%; min-height: 0; max-width: 100%; max-height: 100%; margin: 0; background: #ffffff; border-radius: 12px; overflow: hidden; box-sizing: border-box; }
+    .cbt-paper canvas { display: block; flex: none; margin: 0 auto; max-width: none; }
+    .cbt-paper.cbt-zoomed { overflow: auto; -webkit-overflow-scrolling: touch; } /* scroll hanya di dalam kartu saat zoom > 100% */
+    .cbt-msg { inset: 0; }
+    /* Dock: aliran normal di dasar layar, latar solid penuh sampai tepi bawah (nol rembesan di balik bilah navigasi HP) */
+    .cbt-bottom { position: relative; bottom: auto; z-index: 5; flex: 0 0 auto; max-width: none; width: 100%; margin: 0; padding: 8px var(--cbt-card-gap) max(6px, env(safe-area-inset-bottom)); gap: 6px; background: #e2e8f0; box-sizing: border-box; }
+    html.cbt-open.dark-mode #cbtView .cbt-bottom { position: relative; background: #1e293b; box-shadow: none; clip-path: none; }
+    html.cbt-open.dark-mode #cbtView .cbt-bottom::before { left: 0; right: 0; }
     .cbt-fb { min-height: 16px; line-height: 16px; font-size: 12px; }
     .cbt-opts { gap: 8px; }
-    .cbt-opt { height: 44px; font-size: 19px; border-radius: 12px; }
+    .cbt-opt { height: 42px; font-size: 19px; border-radius: 12px; }
     .cbt-nav { gap: 6px; }
     .cbt-nbtn, .cbt-mbtn { min-height: 40px; padding: 6px 10px; }
   }
@@ -12738,28 +12748,31 @@ function mobileStudyMenuHome() {
       const base = pg.getViewport({ scale: 1 });
       const mob = window.innerWidth <= 640;
       let sw = Math.max(120, stage.clientWidth - (mob ? 12 : 20));
-      if (mob) { // HP: lebar kartu = lebar isi stage persis (sama dgn #pdfFrame Flashcard), tanpa pengurang ekstra
+      let mh = 0; // HP: tinggi isi kotak kartu (stage terkunci flex 1 1 0 -> tidak bergantung pada isinya)
+      if (mob) {
         const scs = getComputedStyle(stage);
         sw = Math.max(120, stage.clientWidth - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0));
+        mh = Math.max(120, stage.clientHeight - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0));
       }
       // Scroll dokumen: tinggi kartu "Pas" = layar dikurangi bilah atas (sticky) & dock bawah (sticky), bukan tinggi stage
       const topEl = $('cbtTop'), botEl = document.querySelector('#cbtView .cbt-bottom');
       const sh = Math.max(120, window.innerHeight - (topEl ? topEl.offsetHeight : 0) - (botEl ? botEl.offsetHeight : 0) - 8);
-      // HP: fit-width (halaman penuh selebar kartu putih, sisanya di-scroll halaman); PC: muat lebar & tinggi seperti semula
-      const fit = mob ? (sw / base.width) : Math.min(sw / base.width, sh / base.height);
+      // HP: muat lebar DAN tinggi kotak kartu (tanpa scroll pada Pas/100%); PC: muat lebar & tinggi seperti semula
+      const fit = mob ? Math.min(sw / base.width, mh / base.height) : Math.min(sw / base.width, sh / base.height);
       const vp = pg.getViewport({ scale: Math.max(0.1, fit * S.zoom) });
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const cv = document.createElement('canvas');
       cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
-      const cssW = (mob && S.zoom === 1) ? sw : Math.floor(vp.width); // 100%: tepat selebar kartu (tanpa celah 1px)
-      cv.style.width = cssW + 'px'; cv.style.height = Math.round(vp.height * cssW / vp.width) + 'px';
+      const cssW = Math.floor(vp.width);
+      cv.style.width = cssW + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
       setCbtAvail();
       await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
       if (tok !== S.tok) return false;
       const paper = $('cbtPaper');
       paper.style.width = cssW + 'px';
+      paper.classList.toggle('cbt-zoomed', mob && S.zoom > 1); // HP: scroll di dalam kartu hanya saat zoom > 100%
       paper.replaceChildren(cv);
-      if (resetScroll || S.lastPage !== page) { try { window.scrollTo(0, 0); } catch (e) {} stage.scrollLeft = 0; } // soal baru dibaca dari atas
+      if (resetScroll || S.lastPage !== page) { try { window.scrollTo(0, 0); } catch (e) {} stage.scrollLeft = 0; paper.scrollTop = 0; paper.scrollLeft = 0; } // soal baru dibaca dari atas
       S.lastPage = page;
       return true;
     } catch (e) { if (tok === S.tok) console.warn('Render CBT gagal:', e); return false; }
@@ -12769,8 +12782,9 @@ function mobileStudyMenuHome() {
   let roW = 0, roH = 0;
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
     if (!S.open) return;
-    const w = $('cbtStage').clientWidth, vh = window.innerHeight;
-    if (w === roW && Math.abs(vh - roH) < 120) return; // stage memanjang mengikuti kartu: abaikan agar tidak berputar-putar
+    const stg = $('cbtStage'), w = stg.clientWidth, mobile = window.innerWidth <= 640;
+    const vh = mobile ? stg.clientHeight : window.innerHeight; // HP: stage terkunci 100dvh (tinggi tidak bergantung isi); PC: stage memanjang mengikuti kartu
+    if (w === roW && Math.abs(vh - roH) < (mobile ? 3 : 120)) return;
     roW = w; roH = vh;
     clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120);
   }).observe($('cbtStage'));
