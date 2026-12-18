@@ -3305,6 +3305,7 @@
         localStorage.removeItem(getDraftStorageKey(id));
         localStorage.removeItem(annDraftKey(id));
         localStorage.removeItem(edDraftTsKey(id));
+        localStorage.removeItem('latihansoal_draft_pages_' + id); // draf hapus halaman dokumen Rak
       } catch (e) {}
     }
     function edLocalDraftInfo(id) {
@@ -3314,6 +3315,8 @@
         if (Array.isArray(h) && h.length) has = true;
         if (localStorage.getItem(annDraftKey(id))) has = true;
         ts = Number(localStorage.getItem(edDraftTsKey(id))) || 0;
+        const pg = JSON.parse(localStorage.getItem('latihansoal_draft_pages_' + id) || 'null');
+        if (pg && Array.isArray(pg.kept) && pg.kept.length) { has = true; ts = Math.max(ts, Number(pg.ts) || 0); }
       } catch (e) {}
       return { has, ts };
     }
@@ -4918,13 +4921,16 @@
     // Tulis saved_pages: PDF lokal -> IndexedDB perangkat; mata kuliah rak -> Supabase
     async function edWriteSavedPages(sp, nowIso) {
       if (activeCourse.isLocal) { await edLocalSaveDraft(sp, nowIso); return; }
+      // Struktur halaman berubah (Hapus Halaman): unggah PDF baru ke Supabase Storage + perbarui baris sekaligus
+      if (typeof window.edRakPending === 'function' && window.edRakPending()) { await window.edRakCommit(sp, nowIso); return; }
       const { error } = await coursesTbl().update({ saved_pages: sp, updated_at: nowIso }).eq('id', activeCourse.id);
       if (error) throw error;
     }
     async function saveDraftHighlights() {
       const hasHlDraft = draftHighlights.length > 0;
       const hasAnnDraft = annIsDirty();
-      if (!activeCourse || (!hasHlDraft && !hasAnnDraft && !(activeCourse.isLocal && edLocalPendingSave))) return !!activeCourse;
+      const rakPagesPending = typeof window.edRakPending === 'function' && window.edRakPending();
+      if (!activeCourse || (!hasHlDraft && !hasAnnDraft && !(activeCourse.isLocal && edLocalPendingSave) && !rakPagesPending)) return !!activeCourse;
       if (edSaving) return false;
 
       const btnSave = document.getElementById('btnSaveDraftHighlights');
@@ -4950,7 +4956,7 @@
       const updatedSavedPages = { ...(activeCourse.saved_pages || {}) };
       { // Lindungi metadata CBT (kunci jawaban & skor): selalu pakai versi terbaru dari daftar mata kuliah
         const liveCbt = (coursesList.find(c => c.id === activeCourse.id) || {}).saved_pages;
-        if (liveCbt && liveCbt['__cbt__']) updatedSavedPages['__cbt__'] = liveCbt['__cbt__'];
+        if (liveCbt && liveCbt['__cbt__'] && !rakPagesPending) updatedSavedPages['__cbt__'] = liveCbt['__cbt__']; // saat hapus halaman: pakai __cbt__ yang sudah digeser
       }
       if (hasHlDraft) updatedSavedPages[COURSE_HIGHLIGHTS_KEY] = existingMap;
       if (hasAnnDraft) {
@@ -8581,7 +8587,7 @@
     function annChangeCount() {
       return annIsDirty() ? Math.max(1, annUndo.length) : 0;
     }
-    function hasAnyDraft() { return draftHighlights.length > 0 || annIsDirty() || (isStandaloneLocalPdf && edLocalPendingSave); }
+    function hasAnyDraft() { return draftHighlights.length > 0 || annIsDirty() || (isStandaloneLocalPdf && edLocalPendingSave) || (typeof window.edRakPending === 'function' && window.edRakPending()); }
     function hasAnyUndo() { return ed.on ? (draftHighlights.length > 0 || annUndo.length > 0) : hasAnyDraft(); }
     function hasAnyRedo() { return redoHighlightStack.length > 0 || annRedo.length > 0; }
 
@@ -10943,7 +10949,7 @@
     }
 
     async function openCourseEdit(courseId, localCourse) {
-      const course = localCourse || coursesList.find(c => c.id === courseId);
+      let course = localCourse || coursesList.find(c => c.id === courseId);
       if (!course || ed.on || activeCourse || edDraftPrompting) return;
       try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
       // Opsi B: draf belum disimpan tidak pernah dimuat diam-diam; pengguna memilih Pulihkan / Buang dulu
@@ -10957,6 +10963,14 @@
           if (ch === 'discard') await edDiscardStoredDraft(course.id);
           if (ed.on || activeCourse) return;
         }
+      }
+      if (!course.isLocal && !course.__pagesApplied && typeof window.edRakPrepareCourse === 'function') {
+        edDraftPrompting = true;
+        let prep = null;
+        try { prep = await window.edRakPrepareCourse(course); } finally { edDraftPrompting = false; }
+        if (prep && prep.abort) return;
+        if (prep) course = prep;
+        if (ed.on || activeCourse) return;
       }
       closeFilesModal(true);
       isStandaloneLocalPdf = !!course.isLocal; // Mode PDF Lokal / Mandiri: tanpa cloud, tanpa entri rak
@@ -15006,8 +15020,318 @@ function mobileStudyMenuHome() {
       return { has: true, n: pages.filter(p => p >= 1 && p <= m.keys.length).length };
     } catch (e) { return { has: false, n: 0 }; }
   }
+  // ---------- Hapus halaman universal: dokumen Rak (Pilihan Ganda / Flashcard / PDF lain dari Supabase) ----------
+  // State struktur halaman disimpan di activeCourse.__rak = { kept: [nomor halaman PDF server yang tersisa, urut], origTotal, src: {kunci, soal}, hl: [highlight belum disimpan yang sudah digabung] }.
+  // Halaman baru benar-benar diunggah ke Supabase Storage HANYA saat Simpan (edRakCommit). Buang & Keluar / Buang Draf = file server tidak berubah.
+  const RAK_PG_PREFIX = 'latihansoal_draft_pages_';
+  let rakOrig = null;           // cache byte PDF asli server { key, kunci, soal }
+  let rakHist = [], rakRedo = [], rakHistOwner = null;
+  let rakBlobUrls = [];
+  const rakClone = o => JSON.parse(JSON.stringify(o == null ? null : o));
+  function isRakEd() {
+    try { return !!(ed.on && activeCourse && !activeCourse.isLocal && !isStandaloneLocalPdf); } catch (e) { return false; }
+  }
+  function rakSrcOf(c) {
+    if (c.__rak && c.__rak.src) return c.__rak.src;
+    const sep = !!(c.kunci_url && c.kunci_url !== c.soal_url);
+    return { kunci: sep ? c.kunci_url : c.soal_url, soal: sep ? c.soal_url : null };
+  }
+  function rakState(c) {
+    if (c.__rak && Array.isArray(c.__rak.kept)) return c.__rak;
+    const n = ed.total || c.total_pages || 1;
+    return { kept: Array.from({ length: n }, (_, i) => i + 1), origTotal: n, src: rakSrcOf(c), hl: [] };
+  }
+  async function rakFetch(url) {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  async function rakGetOrig(src) {
+    const key = src.kunci + '|' + (src.soal || '');
+    if (rakOrig && rakOrig.key === key) return rakOrig;
+    try {
+      const kunci = await rakFetch(src.kunci);
+      const soal = src.soal ? await rakFetch(src.soal) : null;
+      rakOrig = { key, kunci, soal };
+      return rakOrig;
+    } catch (e) {
+      throw new Error('PDF asli tidak bisa diunduh dari server (' + (e && e.message || e) + '). Periksa koneksi lalu coba lagi');
+    }
+  }
+  // Bangun PDF baru dari PDF asli: hanya halaman di "kept" (+ halaman ekstra di atas origTotal, mis. PDF soal Flashcard yang lebih panjang)
+  async function rakReduce(bytes, kept, origTotal) {
+    const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+    const n = doc.getPageCount(), keep = new Set(kept);
+    for (let p = n; p >= 1; p--) if (!keep.has(p) && !(p > origTotal)) doc.removePage(p - 1);
+    return { bytes: await doc.save(), pages: doc.getPageCount() };
+  }
+  async function rakBuild(entry) {
+    const orig = await rakGetOrig(entry.src);
+    const k = await rakReduce(orig.kunci, entry.kept, entry.origTotal);
+    const s = orig.soal ? await rakReduce(orig.soal, entry.kept, entry.origTotal) : null;
+    return { k, s };
+  }
+  function rakIdentity(entry) { return entry.kept.length === entry.origTotal && entry.kept.every((p, i) => p === i + 1); }
+  function rakShiftHl(list, fn) {
+    return (list || []).map(it => { const t = fn(Number(it.page)); return t === null ? null : Object.assign({}, it, { page: t }); }).filter(Boolean);
+  }
+  function rakMergeHl(sp, list) {
+    if (!list.length) return sp;
+    const m = (sp[COURSE_HIGHLIGHTS_KEY] && typeof sp[COURSE_HIGHLIGHTS_KEY] === 'object') ? sp[COURSE_HIGHLIGHTS_KEY] : {};
+    list.forEach(it => { const k = String(it.page); if (!Array.isArray(m[k])) m[k] = []; m[k].push({ id: it.id, rects: it.rects, text: it.text || '' }); });
+    sp[COURSE_HIGHLIGHTS_KEY] = m;
+    return sp;
+  }
+  function rakShiftAll(sp, fn) {
+    sp = shiftExtraPages(shiftPages(sp, fn), fn);
+    let bl = Array.isArray(sp[COURSE_BLANK_PAGES_KEY]) ? sp[COURSE_BLANK_PAGES_KEY].map(Number).map(fn).filter(n => n !== null) : [];
+    bl = Array.from(new Set(bl)).sort((a, b) => a - b);
+    if (bl.length) sp[COURSE_BLANK_PAGES_KEY] = bl; else delete sp[COURSE_BLANK_PAGES_KEY];
+    return sp;
+  }
+  function rakSnap(c, page) {
+    const st = rakState(c);
+    try { annCleanup(); } catch (e) {}
+    return { kept: st.kept.slice(), origTotal: st.origTotal, src: st.src, base: rakClone(c.saved_pages || {}), rakHl: rakClone(st.hl || []), hl: rakClone(draftHighlights), ann: annClone(annWork), page };
+  }
+  // Draf (localStorage) dengan nomor halaman BARU: dipakai Opsi B setelah refresh; dihapus oleh Buang Draf / Buang & Keluar / Simpan
+  function rakWriteDrafts(id, entry, identity) {
+    try {
+      if (entry.hl.length) localStorage.setItem(getDraftStorageKey(id), JSON.stringify(entry.hl)); else localStorage.removeItem(getDraftStorageKey(id));
+      const savedAnn = getSavedAnnotations({ saved_pages: entry.base });
+      const annDirty = annSerialize(entry.ann) !== annSerialize(savedAnn);
+      if (annDirty) localStorage.setItem(annDraftKey(id), annSerialize(entry.ann)); else localStorage.removeItem(annDraftKey(id));
+      if (identity) localStorage.removeItem(RAK_PG_PREFIX + id);
+      else localStorage.setItem(RAK_PG_PREFIX + id, JSON.stringify({ v: 1, kept: entry.kept, origTotal: entry.origTotal, hl: entry.rakHl, ts: Date.now() }));
+      if (!identity || annDirty || entry.hl.length) localStorage.setItem(edDraftTsKey(id), String(Date.now()));
+      else localStorage.removeItem(edDraftTsKey(id));
+      return true;
+    } catch (e) {
+      console.warn('Draf hapus halaman:', e);
+      toast('Draf hapus halaman tidak bisa dicatat untuk pemulihan setelah refresh (penyimpanan perangkat penuh). Segera tekan Simpan.', 'warning');
+      return false;
+    }
+  }
+  // Buka ulang Editor dengan struktur halaman "entry" (render ulang sekali, render lama dibatalkan oleh exitStudyMode/edTeardown)
+  async function rakOpen(entry, courseBase, built) {
+    const identity = rakIdentity(entry);
+    const id = courseBase.id;
+    const course = rakClone(courseBase);
+    delete course.__rak; delete course.__pagesApplied;
+    const urls = [];
+    if (identity) {
+      course.kunci_url = entry.src.kunci;
+      course.soal_url = entry.src.soal || entry.src.kunci;
+    } else {
+      const b = built || await rakBuild(entry);
+      const ku = URL.createObjectURL(new Blob([b.k.bytes], { type: 'application/pdf' })); urls.push(ku);
+      let su = ku;
+      if (b.s) { su = URL.createObjectURL(new Blob([b.s.bytes], { type: 'application/pdf' })); urls.push(su); }
+      course.kunci_url = ku; course.soal_url = su;
+      course.__rak = { kept: entry.kept.slice(), origTotal: entry.origTotal, src: entry.src, hl: rakClone(entry.rakHl || []) };
+    }
+    course.saved_pages = rakClone(entry.base);
+    course.total_pages = entry.kept.length;
+    course.__pagesApplied = true;
+    exitStudyMode(true);
+    rakWriteDrafts(id, entry, identity);
+    edDraftDecision = 'restore';
+    await openCourseEdit(id, course);
+    const old = rakBlobUrls; rakBlobUrls = urls;
+    setTimeout(() => old.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }), 4000);
+    if (ed.on && entry.page && ed.curPage !== entry.page) { try { edGoToPage(entry.page); } catch (e) {} }
+    return !!ed.on;
+  }
+  async function rakDelBatch(del, fn, viewCur, target) {
+    const c = activeCourse, st = rakState(c);
+    try { annBlurEditor(); } catch (e) {}
+    const snap = rakSnap(c, viewCur);
+    const newKept = st.kept.filter((_, i) => fn(i + 1) !== null);
+    const draftsNew = rakShiftHl(draftHighlights, fn);
+    const base = rakMergeHl(rakShiftAll(rakClone(c.saved_pages || {}), fn), draftsNew);
+    const annSp = shiftPages({ [COURSE_TEXT_ANN_KEY]: annClone(annWork.text || {}), [COURSE_IMAGE_ANN_KEY]: annClone(annWork.image || {}), [COURSE_MARK_ANN_KEY]: annClone(annWork.mark || {}) }, fn);
+    const entry = {
+      kept: newKept, origTotal: st.origTotal, src: st.src, base,
+      rakHl: rakShiftHl(st.hl || [], fn).concat(draftsNew), hl: [],
+      ann: { text: annSp[COURSE_TEXT_ANN_KEY] || {}, image: annSp[COURSE_IMAGE_ANN_KEY] || {}, mark: annSp[COURSE_MARK_ANN_KEY] || {} },
+      page: target
+    };
+    const built = await rakBuild(entry); // unduh & bangun PDF dulu: bila gagal, editor tetap utuh
+    const ok = await rakOpen(entry, c, built);
+    if (!ok) { try { await rakOpen(snap, c); } catch (e) {} return false; }
+    rakHist.push(snap); // 1 langkah Undo: halaman + anotasi + __cbt__ + data Flashcard
+    rakRedo = [];
+    rakHistOwner = activeCourse.id;
+    try { sessionStorage.removeItem('cbt_session_' + activeCourse.id); } catch (e) {}
+    updateHighlightDraftControls();
+    return true;
+  }
+  function rakHistValid() {
+    const ok = isRakEd() && rakHistOwner === activeCourse.id;
+    if (!ok && !Q.busy && (rakHist.length || rakRedo.length)) { rakHist = []; rakRedo = []; rakHistOwner = null; }
+    return ok;
+  }
+  async function rakStep(dir) {
+    if (Q.busy || !rakHistValid()) return;
+    const from = dir === 'undo' ? rakHist : rakRedo, to = dir === 'undo' ? rakRedo : rakHist;
+    if (!from.length) return;
+    const entry = from.pop();
+    Q.busy = true; refreshPageBtns();
+    try {
+      try { annBlurEditor(); } catch (e) {}
+      const c = activeCourse;
+      const now = rakSnap(c, Math.min(Math.max(1, ed.curPage || 1), ed.total || 1));
+      const built = rakIdentity(entry) ? null : await rakBuild(entry);
+      const ok = await rakOpen(entry, c, built);
+      if (!ok) { from.push(entry); try { await rakOpen(now, c); } catch (e) {} return; }
+      to.push(now);
+      rakHistOwner = activeCourse.id;
+      updateHighlightDraftControls();
+      toast(dir === 'undo' ? 'Undo hapus halaman' : 'Redo hapus halaman', 'info');
+    } catch (err) {
+      from.push(entry);
+      console.error('Undo/Redo hapus halaman:', err);
+      toast('Gagal mengembalikan halaman: ' + (err && err.message || err), 'error');
+    } finally {
+      Q.busy = false;
+      refreshPageBtns();
+      try { updateHighlightDraftControls(); } catch (e) {}
+    }
+  }
+  (function wrapRakUndo() {
+    const oHasU = window.hasAnyUndo, oHasR = window.hasAnyRedo, oU = window.undoDraftHighlight, oR = window.redoDraftHighlight;
+    if ([oHasU, oHasR, oU, oR].some(f => typeof f !== 'function')) return;
+    window.hasAnyUndo = function () { return oHasU.apply(this, arguments) || (rakHistValid() && rakHist.length > 0); };
+    window.hasAnyRedo = function () { return oHasR.apply(this, arguments) || (rakHistValid() && rakRedo.length > 0 && annUndo.length === 0); };
+    window.undoDraftHighlight = function () {
+      if (oHasU()) return oU.apply(this, arguments);
+      if (rakHistValid() && rakHist.length) rakStep('undo');
+    };
+    window.redoDraftHighlight = function () {
+      if (oHasR()) return oR.apply(this, arguments);
+      if (rakHistValid() && rakRedo.length && annUndo.length === 0) rakStep('redo');
+    };
+  })();
+
+  // Ada perubahan struktur halaman dokumen Rak yang belum disimpan
+  window.edRakPending = function () {
+    try { return !!(activeCourse && !activeCourse.isLocal && activeCourse.__rak && Array.isArray(activeCourse.__rak.kept)); } catch (e) { return false; }
+  };
+  // Opsi B / buka ulang: terapkan draf hapus halaman (nomor halaman baru) sebelum Editor dibuka. null = tidak ada draf; {abort} = batal buka (draf tetap utuh)
+  window.edRakPrepareCourse = async function (course) {
+    if (!course || course.isLocal || course.__pagesApplied) return null;
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(RAK_PG_PREFIX + course.id) || 'null'); } catch (e) { d = null; }
+    if (!d || !Array.isArray(d.kept) || !d.kept.length) return null;
+    try {
+      toast('Menyiapkan draf hapus halaman...', 'info');
+      const src = rakSrcOf(course);
+      const orig = await rakGetOrig(src);
+      const n = (await PDFLib.PDFDocument.load(orig.kunci.slice(0), { ignoreEncryption: true })).getPageCount();
+      if (n !== d.origTotal || d.kept.some(p => !(p >= 1 && p <= n))) {
+        try { localStorage.removeItem(RAK_PG_PREFIX + course.id); } catch (e) {}
+        toast('PDF di server sudah berubah sejak draf hapus halaman dibuat; draf hapus halaman diabaikan.', 'warning');
+        return null;
+      }
+      const map = new Map(d.kept.map((p, i) => [p, i + 1]));
+      const fn = p => (map.has(p) ? map.get(p) : null);
+      const entry = { kept: d.kept, origTotal: n, src, rakHl: Array.isArray(d.hl) ? d.hl : [] };
+      const b = await rakBuild(entry);
+      const c = rakClone(course);
+      c.kunci_url = URL.createObjectURL(new Blob([b.k.bytes], { type: 'application/pdf' }));
+      c.soal_url = b.s ? URL.createObjectURL(new Blob([b.s.bytes], { type: 'application/pdf' })) : c.kunci_url;
+      rakBlobUrls.push(c.kunci_url); if (b.s) rakBlobUrls.push(c.soal_url);
+      c.saved_pages = rakMergeHl(rakShiftAll(rakClone(course.saved_pages || {}), fn), entry.rakHl);
+      c.total_pages = d.kept.length;
+      c.__rak = { kept: d.kept.slice(), origTotal: n, src, hl: entry.rakHl };
+      c.__pagesApplied = true;
+      return c;
+    } catch (err) {
+      console.error('Draf hapus halaman:', err);
+      toast('Draf hapus halaman belum bisa diterapkan: ' + (err && err.message || err) + '. Coba buka lagi.', 'error');
+      return { abort: true };
+    }
+  };
+  // Simpan: unggah PDF hasil pdf-lib (tanpa halaman terhapus) ke Supabase Storage lalu perbarui baris mata kuliah sekaligus saved_pages
+  window.edRakCommit = async function (sp, nowIso) {
+    const c = activeCourse, st = c.__rak, id = c.id;
+    const b = await rakBuild(st);
+    const listItem = coursesList.find(x => x.id === id) || null;
+    const slug = String(c.title || 'matkul').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 35) || 'matkul';
+    const stamp = Date.now();
+    const uploaded = [];
+    const up = async (bytes, tag) => {
+      const path = `${authUserId}/${stamp}_${slug}_${tag}.pdf`;
+      const r = await sb.storage.from(STORAGE_BUCKET).upload(path, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+      if (r.error) throw r.error;
+      uploaded.push(path);
+      return { path, url: sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl };
+    };
+    let row;
+    try {
+      const soalRes = await up(b.s ? b.s.bytes : b.k.bytes, 'soal_edit');
+      const kunciRes = b.s ? await up(b.k.bytes, 'kunci_edit') : null;
+      row = {
+        saved_pages: sp, updated_at: nowIso,
+        total_pages: b.s ? Math.min(b.k.pages, b.s.pages) : b.k.pages,
+        soal_path: soalRes.path, soal_url: soalRes.url,
+        kunci_path: kunciRes ? kunciRes.path : '', kunci_url: kunciRes ? kunciRes.url : soalRes.url,
+        current_index: 0, shuffled_order: []
+      };
+      const { error } = await coursesTbl().update(row).eq('id', id);
+      if (error) throw error;
+    } catch (err) {
+      if (uploaded.length) { try { await sb.storage.from(STORAGE_BUCKET).remove(uploaded); } catch (e) {} }
+      throw err;
+    }
+    // Data lokal per halaman ikut digeser (nomor halaman PDF server lama -> baru)
+    const map = new Map(st.kept.map((p, i) => [p, i + 1]));
+    const fn = p => (map.has(p) ? map.get(p) : null);
+    const remap = o => { const out = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return o; for (const k of Object.keys(o)) { if (!/^\d+$/.test(k)) { out[k] = o[k]; continue; } const t = fn(Number(k)); if (t !== null) out[String(t)] = o[k]; } return out; };
+    try {
+      for (const pre of [LS_MASTERY_PREFIX, LS_QNOTE_PREFIX]) {
+        const raw = localStorage.getItem(pre + id);
+        if (raw) { const v = JSON.parse(raw); if (v && typeof v === 'object' && !Array.isArray(v)) localStorage.setItem(pre + id, JSON.stringify(remap(v))); }
+      }
+    } catch (e) {}
+    const shiftSess = s => {
+      if (!s || typeof s !== 'object' || !Array.isArray(s.deck)) return s;
+      s.deck = s.deck.map(Number).map(fn).filter(n => n !== null);
+      s.ans = remap(s.ans || {}); s.doubt = remap(s.doubt || {});
+      s.idx = Math.max(0, Math.min(s.idx | 0, Math.max(0, s.deck.length - 1)));
+      return s.deck.length ? s : null;
+    };
+    try {
+      const k1 = 'latihansoal_cbt_sess_' + id, raw1 = localStorage.getItem(k1);
+      if (raw1) { const s = shiftSess(JSON.parse(raw1)); if (s) localStorage.setItem(k1, JSON.stringify(s)); else localStorage.removeItem(k1); }
+      sessionStorage.removeItem('cbt_session_' + id);
+    } catch (e) {}
+    try { const a = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null'); if (a && a.courseId === id) localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
+    try { if (msCache && msCache.id === id) msCache = { id: null, map: {}, notes: {} }; } catch (e) {}
+    Object.assign(c, { total_pages: row.total_pages, soal_path: row.soal_path, soal_url: row.soal_url, kunci_path: row.kunci_path, kunci_url: row.kunci_url, current_index: 0, shuffled_order: [] });
+    delete c.__rak; delete c.__pagesApplied;
+    if (listItem) Object.assign(listItem, { total_pages: row.total_pages, soal_path: row.soal_path, soal_url: row.soal_url, kunci_path: row.kunci_path, kunci_url: row.kunci_url, current_index: 0, shuffled_order: [] });
+    try { localStorage.removeItem(RAK_PG_PREFIX + id); } catch (e) {}
+    rakOrig = null; rakHist = []; rakRedo = []; rakHistOwner = null;
+  };
+  // Dampak penghapusan untuk pratinjau modal (Pilihan Ganda / Flashcard)
+  function pageImpact(pages) {
+    const out = { cbt: 0, hasCbt: false, pair: false, ms: 0, notes: 0, trig: 0 };
+    try {
+      const c = activeCourse; if (!c) return out;
+      const sp = c.saved_pages || {}, set = new Set(pages);
+      const m = sp['__cbt__'];
+      if (m && typeof m === 'object' && Array.isArray(m.keys)) { out.hasCbt = true; out.cbt = pages.filter(p => p >= 1 && p <= m.keys.length).length; }
+      out.pair = !c.isLocal && !!(rakSrcOf(c).soal);
+      const cnt = o => (o && typeof o === 'object') ? Object.keys(o).filter(k => /^\d+$/.test(k) && set.has(Number(k)) && o[k]).length : 0;
+      out.ms = cnt(sp[COURSE_MASTERY_KEY]); out.notes = cnt(sp[COURSE_QNOTES_KEY]);
+      out.trig = Object.keys(sp).filter(k => /^\d+$/.test(k) && set.has(Number(k))).length;
+    } catch (e) {}
+    return out;
+  }
   async function pageDelBatch(list) {
-    if (Q.busy || !ed.on || !isStandaloneLocalPdf || !edLocalPdf || edLocalBusy) return false;
+    const rakMode = isRakEd();
+    if (Q.busy || !ed.on || edLocalBusy || (!rakMode && (!isStandaloneLocalPdf || !edLocalPdf))) return false;
     const total = ed.total || 1;
     const del = Array.from(new Set((list || []).map(Number))).filter(n => Number.isInteger(n) && n >= 1 && n <= total).sort((a, b) => a - b);
     if (!del.length || del.length >= total) return false;
@@ -15023,6 +15347,11 @@ function mobileStudyMenuHome() {
     Q.busy = true;
     refreshPageBtns();
     try {
+      if (rakMode) {
+        const ok = await rakDelBatch(del, fn, viewCur, target);
+        if (ok) toast(`${del.length} halaman dihapus. Tekan Simpan untuk menyimpan permanen.`, 'success');
+        return ok;
+      }
       try { annBlurEditor(); } catch (e) {}
       const doc = await PDFLib.PDFDocument.load(edLocalPdf.bytes.slice(0), { ignoreEncryption: true });
       for (let i = del.length - 1; i >= 0; i--) doc.removePage(del[i] - 1); // dari belakang agar indeks 0-based tidak bergeser
@@ -15100,9 +15429,9 @@ function mobileStudyMenuHome() {
     window.edApplyLayout = function () { const r = origLayout.apply(this, arguments); try { refreshPageBtns(); } catch (e) {} return r; };
   }
   window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), addPageEnd: () => pageOp('add', true), deletePage: () => pageOp('del'),
-    deletePages: pageDelBatch, cbtKeysOnPages,
-    canEditPages: () => !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf && edLocalPdf && !Q.busy && !edLocalBusy),
-    docName: () => (edLocalPdf && edLocalPdf.name) || '' };
+    deletePages: pageDelBatch, cbtKeysOnPages, pageImpact,
+    canEditPages: () => !!(typeof ed !== 'undefined' && ed.on && activeCourse && !Q.busy && !edLocalBusy && (isRakEd() || (isStandaloneLocalPdf && edLocalPdf))),
+    docName: () => (isStandaloneLocalPdf && edLocalPdf && edLocalPdf.name) || (activeCourse && activeCourse.title) || '' };
 })();
 </script>
 <!-- ==================== EDITOR PDF: MENU ⋮ (fitur lanjutan, modular) + MODAL HAPUS HALAMAN ==================== -->
@@ -15233,8 +15562,8 @@ function mobileStudyMenuHome() {
   const ITEMS = [
     {
       id: 'delPages', label: 'Hapus Halaman', danger: true, icon: TRASH,
-      sub: () => canEdit() ? 'Hapus satu atau banyak halaman' : 'Khusus PDF Mandiri (Edit PDF dari perangkat)',
-      enabled: () => canEdit() && totPages() > 1,
+      sub: () => totPages() > 1 ? 'Hapus satu atau banyak halaman PDF' : 'Minimal harus tersisa 1 halaman',
+      enabled: () => edOn() && totPages() > 1,
       run: () => openDelModal()
     }
   ];
@@ -15331,9 +15660,11 @@ function mobileStudyMenuHome() {
     if (r.valid) {
       const n = r.pages.length;
       let html = `Akan menghapus ${n} halaman: ${r.pages.join(', ')} • Tersisa ${r.remaining} halaman`;
-      const cbt = QuickPdf.cbtKeysOnPages ? QuickPdf.cbtKeysOnPages(r.pages) : { has: false, n: 0 };
-      if (cbt.has && cbt.n > 0) html = esc(html) + `<span class="edp-cbt">• ${cbt.n} soal/kunci Pilihan Ganda pada halaman tersebut ikut dihapus dan nomor halaman soal lainnya disesuaikan otomatis.</span>`;
-      else html = esc(html);
+      const im = QuickPdf.pageImpact ? QuickPdf.pageImpact(r.pages) : {};
+      html = esc(html);
+      if (im.hasCbt && im.cbt > 0) html += `<span class="edp-cbt">• ${im.cbt} soal/kunci Pilihan Ganda pada halaman tersebut ikut dihapus dan nomor halaman soal lainnya disesuaikan otomatis.</span>`;
+      if (im.pair) html += `<span class="edp-cbt">• Flashcard: pasangan halaman soal ↔ jawaban (PDF Soal & PDF Kunci) pada nomor tersebut ikut dihapus bersamaan.</span>`;
+      if (im.ms || im.notes || im.trig) html += `<span class="edp-cbt">• Status Hafal/Netral/Ragu (${im.ms}), catatan (${im.notes}) & Trigger (${im.trig}) di halaman tersebut ikut dihapus; milik halaman lain ikut bergeser.</span>`;
       prevBox.className = 'edp-prev ok'; prevBox.innerHTML = html;
       goBtn.disabled = running || !canEdit();
       goBtn.textContent = `Hapus ${n} Halaman`;
@@ -15346,7 +15677,9 @@ function mobileStudyMenuHome() {
     return r;
   }
   function openDelModal() {
-    if (!edOn() || !canEdit()) { toast('Hapus Halaman hanya tersedia untuk PDF Mandiri (Edit PDF dari perangkat).', 'warning'); return; }
+    if (!edOn()) return;
+    if (totPages() <= 1) { toast('Minimal harus tersisa 1 halaman', 'warning'); return; }
+    if (!canEdit()) { toast('Tunggu proses halaman sebelumnya selesai, lalu coba lagi.', 'info'); return; }
     buildModal();
     lastFocus = document.activeElement;
     const total = totPages(), cur = curPage();
