@@ -3287,7 +3287,20 @@
         edDraftPrompting = true;
         let ch = 'restore';
         try { ch = await edAskDraftChoice({ name: (crs && crs.title) || st.courseTitle, ts: recHasDraft ? rec.updatedAt : lsInfo.ts }); } finally { edDraftPrompting = false; }
-        if (ch === 'discard') { await edDiscardStoredDraft(st.courseId); return true; }
+        if (ch === 'discard') {
+          // Ambil identitas & halaman terakhir SEBELUM draf dihapus, lalu buka versi tersimpan yang bersih
+          const targetPage = Number((rec && rec.editor && (rec.editor.lastPage || rec.editor.currentPage)) || st.pageNumber) || 1;
+          await edDiscardStoredDraft(st.courseId);
+          if (!coursesList.find(c => c.id === st.courseId)) return true; // tidak ada versi tersimpan: tetap di Menu Utama
+          edDraftDecision = 'restore'; // draf baru saja dihapus: jangan tanya lagi (skipDraftPrompt)
+          await openCourseEdit(st.courseId);
+          if (ed.on) {
+            if (ed.pages[1] && targetPage > 1) edGoToPage(Math.min(Math.max(1, targetPage), ed.total || 1));
+            isEditorDirty = false;
+            try { updateHighlightDraftControls(); } catch (e) {}
+          }
+          return true;
+        }
         edDraftDecision = 'restore';
       }
       const opening = openCourseEdit(st.courseId);
@@ -14592,6 +14605,8 @@ function mobileStudyMenuHome() {
       isLocal: !!isStandaloneLocalPdf,
       draftHighlights: JSON.parse(JSON.stringify(draftHighlights || [])),
       annDirty: annD,
+      source: isStandaloneLocalPdf ? 'local' : 'rack',
+      lastPage: ed.curPage || 1,
       annWork: annD ? annSerialize(annWork) : null,
       isDirty: editorDirty(),
       pendingSave: !!(isStandaloneLocalPdf && edLocalPendingSave),
