@@ -1259,7 +1259,7 @@
     (function () {
       try {
         var st = JSON.parse(sessionStorage.getItem('activePdfEditorState') || 'null');
-        if (st && st.courseId) {
+        if ((st && st.courseId) || /^#edit=[^&]+/.test(location.hash || '')) {
           document.documentElement.classList.add('is-restoring-pdf-editor');
           // Pengaman anti-macet: maksimal 6 detik
           setTimeout(function () { window.releasePdfEditorRestoreOverlay(); }, 6000);
@@ -3199,8 +3199,56 @@
     // ----- Pengaman refresh Editor PDF (sessionStorage + peringatan beforeunload) -----
     const SS_EDITOR_KEY = 'activePdfEditorState';
     let isEditorDirty = false;
+
+    // ----- Sinkronisasi URL hash #edit=<courseId>&hal=<n> (hanya history.replaceState; tanpa listener buka/tutup editor) -----
+    function edIsAuthHash(hs) { return /(^|[#&?])(access_token|refresh_token|error|error_description|code)=|type=recovery/.test(hs || ''); }
+    function parseEditorHash() {
+      try {
+        const hs = window.location.hash || '';
+        if (!hs || edIsAuthHash(hs) || hs.indexOf('#edit=') !== 0) return null;
+        const p = new URLSearchParams(hs.slice(1));
+        const docId = String(p.get('edit') || '').trim();
+        if (!docId) return null;
+        return { docId, hal: Math.max(1, parseInt(p.get('hal'), 10) || 1) };
+      } catch (e) { return null; }
+    }
+    // Hash ditulis ulang tanpa membuang state riwayat milik jebakan tombol Back HP / #appConfirmModal
+    function edReplaceUrl(url) { try { history.replaceState(history.state, '', url); } catch (e) {} }
+    let edUrlHashTimer = 0;
+    function setEditorUrlHash(docId, pageNum) {
+      if (docId === null || docId === undefined || String(docId).trim() === '') { clearEditorUrlHash(); return; }
+      if (edIsAuthHash(window.location.hash)) return; // jangan pernah menimpa hash Supabase Auth
+      const target = `#edit=${encodeURIComponent(String(docId))}&hal=${Math.max(1, parseInt(pageNum, 10) || 1)}`;
+      if (window.location.hash === target) return;
+      edReplaceUrl(window.location.pathname + window.location.search + target);
+    }
+    // Throttle 200 ms: gulir cepat dokumen 30+ halaman tidak membanjiri replaceState (Safari membatasi lajunya)
+    function scheduleEditorUrlHashSync(docId, pageNum) {
+      clearTimeout(edUrlHashTimer);
+      edUrlHashTimer = setTimeout(() => {
+        edUrlHashTimer = 0;
+        try {
+          const v = document.getElementById('editView');
+          if (!ed.on || !activeCourse || activeCourse.isLocal || isNavigatingToMenu || edClosing || !v || v.classList.contains('hidden')) return;
+          if (String(activeCourse.id) !== String(docId)) return;
+          setEditorUrlHash(docId, pageNum);
+        } catch (e) {}
+      }, 200);
+    }
+    function clearEditorUrlHash() {
+      clearTimeout(edUrlHashTimer); edUrlHashTimer = 0;
+      try { if ((window.location.hash || '').indexOf('#edit=') === 0) edReplaceUrl(window.location.pathname + window.location.search); } catch (e) {}
+    }
+    window.clearEditorUrlHash = clearEditorUrlHash;
+    // Langkah A: hash tujuan dibaca sekali saat halaman dimuat (sebelum Auth & Rak siap); dipakai one-shot di startup
+    const pendingInitialEditorHash = parseEditorHash();
+    let hasAppliedInitialEditorHash = false;
+    // Kembali lewat riwayat ke entri lama yang masih membawa #edit= saat editor sudah tertutup: hanya hapus hash (tidak membuka/menutup apa pun)
+    window.addEventListener('popstate', () => { try { if (!ed.on) clearEditorUrlHash(); } catch (e) {} });
+
     function edPersistState(pageNumber) {
       if (!activeCourse || !ed.on || activeCourse.isLocal) return;
+      scheduleEditorUrlHashSync(activeCourse.id, pageNumber || 1);
       try {
         sessionStorage.setItem(SS_EDITOR_KEY, JSON.stringify({
           courseId: activeCourse.id, pageNumber: pageNumber || 1,
@@ -3319,13 +3367,15 @@
         try { ch = await edAskDraftChoice({ name: (crs && crs.title) || st.courseTitle, ts: recHasDraft ? rec.updatedAt : lsInfo.ts }); } finally { edDraftPrompting = false; }
         if (ch === 'discard') {
           // Ambil identitas & halaman terakhir SEBELUM draf dihapus, lalu buka versi tersimpan yang bersih
-          const targetPage = Number((rec && rec.editor && (rec.editor.lastPage || rec.editor.currentPage)) || st.pageNumber) || 1;
+          const hashPg = (pendingInitialEditorHash && String(pendingInitialEditorHash.docId) === String(st.courseId)) ? pendingInitialEditorHash.hal : 0;
+          const targetPage = Number((rec && rec.editor && (rec.editor.lastPage || rec.editor.currentPage)) || hashPg || st.pageNumber) || 1;
           await edDiscardStoredDraft(st.courseId);
           if (!coursesList.find(c => c.id === st.courseId)) return true; // tidak ada versi tersimpan: tetap di Menu Utama
           edDraftDecision = 'restore'; // draf baru saja dihapus: jangan tanya lagi (skipDraftPrompt)
           await openCourseEdit(st.courseId);
           if (ed.on) {
-            if (ed.pages[1] && targetPage > 1) edGoToPage(Math.min(Math.max(1, targetPage), ed.total || 1));
+            if (ed.pages[1] && targetPage > 1) { edLockPageTracking(800); edGoToPage(Math.min(Math.max(1, targetPage), ed.total || 1)); }
+            setEditorUrlHash(st.courseId, ed.curPage || 1);
             isEditorDirty = false;
             try { updateHighlightDraftControls(); } catch (e) {}
           }
@@ -3340,13 +3390,37 @@
       const opening = openCourseEdit(st.courseId);
       if (rec) window.LsRecovery.applyEditorAnn(rec); // dipasang sebelum halaman dibangun
       await opening;
-      if (rec) { await window.LsRecovery.afterEditorOpen(rec); return true; }
+      if (rec) { await window.LsRecovery.afterEditorOpen(rec); if (ed.on) setEditorUrlHash(st.courseId, ed.curPage || 1); return true; }
+      if (ed.on) setEditorUrlHash(st.courseId, ed.curPage || 1);
       if (ed.on && ed.pages[1] && st.pageNumber > 1) edGoToPage(Number(st.pageNumber) || 1);
       return true;
     }
 
+    // Langkah D: buka bersih dari URL hash (one-shot). Draf lokal yang ada tetap memunculkan modal Opsi B lewat openCourseEdit.
+    async function tryOpenFromInitialEditorHash() {
+      if (hasAppliedInitialEditorHash) return false;
+      hasAppliedInitialEditorHash = true;
+      const hp = pendingInitialEditorHash;
+      if (!hp) return false;
+      if (parseEditorHash() === null) return false; // hash sudah berubah/dihapus sejak dimuat
+      try { if (window.LsRecovery && window.LsRecovery.standalonePending && window.LsRecovery.standalonePending()) { clearEditorUrlHash(); return false; } } catch (e) {}
+      if (ed.on || activeCourse || edDraftPrompting || (window.isAppConfirmOpen && window.isAppConfirmOpen())) return false;
+      const course = coursesList.find(c => String(c.id) === String(hp.docId));
+      if (!course) { clearEditorUrlHash(); return false; } // ID tidak valid / sudah dihapus / beda akun
+      await openCourseEdit(course.id);
+      if (!ed.on) { clearEditorUrlHash(); return false; }
+      if (ed.pages[1] && hp.hal > 1) { edLockPageTracking(800); edGoToPage(Math.min(Math.max(1, hp.hal), ed.total || 1)); }
+      setEditorUrlHash(course.id, ed.curPage || 1);
+      try { updateHighlightDraftControls(); } catch (e) {}
+      return true;
+    }
+
     async function tryRestoreActiveSession() {
-      if (await tryRestoreEditorFromSession()) return;
+      // Prioritas 1: Opsi B (Draf Belum Disimpan Ditemukan). Bila tampil, hash tidak dibuka paralel.
+      if (await tryRestoreEditorFromSession()) { hasAppliedInitialEditorHash = true; return; }
+      // Prioritas 2: buka bersih dari #edit=<id>&hal=<n> (tanpa popup, tanpa toast)
+      if (await tryOpenFromInitialEditorHash()) return;
+      hasAppliedInitialEditorHash = true;
       let session = null;
       try {
         session = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null');
@@ -3925,6 +3999,7 @@
           try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
           try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
           try { sessionStorage.clear(); } catch (e) {}
+          clearEditorUrlHash();
           location.reload();
           await new Promise(() => {}); // tahan tombol "Keluar..." sampai halaman dimuat ulang
         }
@@ -6180,6 +6255,7 @@
     async function openCourseStudy(courseId, options = {}) {
       const course = coursesList.find(c => c.id === courseId);
       if (!course) return;
+      clearEditorUrlHash();
 
       activeCourse = JSON.parse(JSON.stringify(course));
       if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
@@ -6394,6 +6470,7 @@
     }
 
     function exitStudyMode(fromPopstate = false) {
+      clearEditorUrlHash();
       try { dsFsReset(); } catch (e) {}
       try { if (mfsActive() || mfsHist) { document.documentElement.classList.remove('ls-mobile-fullscreen'); if (mfsHist) { mfsHist = false; if (!fromPopstate) { suppressPopCount++; history.back(); } } } } catch (e) {}
       window.__restoringTriggerMode = false;
@@ -10879,6 +10956,7 @@
       ed.token = token;
       isEditorDirty = false;
       edPersistState(1);
+      if (isStandaloneLocalPdf) clearEditorUrlHash(); else setEditorUrlHash(activeCourse.id, 1);
       ed.zoom = 1;
       ed.curPage = 1;
       ed.focusPage = null;
@@ -11545,6 +11623,7 @@
           v.style.top = ''; v.style.height = '100dvh';
           v.classList.add('hidden');
           document.getElementById('dashboardView').classList.remove('hidden');
+          clearEditorUrlHash(); // sinkron, tidak ditunda
           window.scrollTo(0, 0);
         } catch (e) {}
         // 3) Pembersihan berat (kanvas, blob, undo, cloud refresh) di luar jalur klik
@@ -12320,6 +12399,7 @@ function mobileStudyMenuHome() {
   // ==================== BUKA / TUTUP ====================
   async function openCbt(courseId, opts) {
     opts = opts || {};
+    try { if (window.clearEditorUrlHash) window.clearEditorUrlHash(); } catch (e) {}
     const course = coursesList.find(c => c.id === courseId);
     if (!course || !isCbt(course)) { if (opts.restore) closeCbt(true, true); return; }
     S.course = course; S.meta = cbtMeta(course);
@@ -14956,7 +15036,7 @@ function mobileStudyMenuHome() {
         if (!hasDraft) { await withTimeout(discardStored(), 1500); finish(false); return; }
         {
           const ch = await window.edAskDraftChoice({ name: m.editor.fileName || blob.name, ts: m.updatedAt });
-          if (ch === 'discard') { await withTimeout(discardStored(), 1500); finish(false); return; }
+          if (ch === 'discard') { await withTimeout(discardStored(), 1500); try { window.clearEditorUrlHash(); } catch (e) {} finish(false); return; }
         }
         await restoreStandalone(m, blob);
         if (hasDraft) { edLocalSig = null; try { updateHighlightDraftControls(); } catch (e) {} } // Simpan tetap menyala (isDirty = true)
@@ -14980,6 +15060,7 @@ function mobileStudyMenuHome() {
   window.LsRecovery = {
     touch, flush, computeView, hasActiveUnsavedWork,
     discard, endDiscard, discardStored, afterSaved, clearSession, metaHasDraft,
+    standalonePending: () => isStandaloneView(pending),
     // Dipakai tryRestoreEditorFromSession (Mode Rak) setelah rak termuat
     async rackMeta(courseId) {
       if (!isRackView(pending)) return null;
