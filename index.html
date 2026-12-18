@@ -12337,6 +12337,41 @@ function mobileStudyMenuHome() {
   @keyframes cbtGradeBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes cbtGradeIn { from { opacity: 0; } to { opacity: 1; } }
   .cbt-ov.cbt-res-in { animation: cbtGradeIn .2s ease-out; }
+  /* ===== LAYAR PENUH #cbtView: kotak terkunci seukuran viewport (fixed inset 0), 3 zona flex, dock di aliran normal & buram solid ===== */
+  html.cbt-fullscreen-active, html.cbt-open.cbt-fullscreen-active, body.cbt-fullscreen-active, html.cbt-open.cbt-fullscreen-active body { overflow: hidden !important; margin: 0 !important; height: 100% !important; overscroll-behavior: none !important; }
+  html.cbt-open #cbtView.cbt-fs { position: fixed !important; inset: 0; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-height: 100vh; max-height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; margin: 0; padding: 0; z-index: 40; }
+  #cbtView.cbt-fs .cbt-head, #cbtView.cbt-fs .cbt-progress, #cbtView.cbt-fs .cbt-tool > .cbt-modebadge, #cbtView.cbt-fs .cbt-tool > .cbt-zoom { display: none !important; }
+  #cbtView.cbt-fs .cbt-top { position: static; flex: 0 0 auto; background: transparent; box-shadow: none; }
+  #cbtView.cbt-fs .cbt-tool { display: flex; justify-content: center; align-items: center; max-width: none; margin: 0; padding: 5px 12px 1px; min-height: 0; background: transparent; border: none; box-shadow: none; gap: 0; }
+  #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px; font-size: 11.5px; line-height: 1; border-radius: 999px; transition: background-color .15s, border-color .15s; }
+  #cbtView .cbt-fsbtn svg { width: 11px; height: 11px; flex: none; pointer-events: none; }
+  #cbtView.cbt-fs .cbt-stage { flex: 1 1 0%; min-height: 0; max-width: none; width: 100%; margin: 0; padding: 6px 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  #cbtView.cbt-fs .cbt-paper { flex: none; margin: 0; max-width: 100%; max-height: 100%; overflow: hidden; box-sizing: border-box; border-radius: 12px; background: #ffffff; }
+  #cbtView.cbt-fs .cbt-paper.cbt-zoomed { overflow: auto; -webkit-overflow-scrolling: touch; }
+  html.cbt-open #cbtView.cbt-fs .cbt-bottom { flex: 0 0 auto; position: relative; bottom: auto; z-index: 2; box-sizing: border-box; background: #e2e8f0; padding: 6px 16px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+  html.cbt-open.dark-mode #cbtView.cbt-fs .cbt-bottom { background: #1e293b; box-shadow: 0 0 0 100vmax #1e293b; clip-path: inset(0 -100vmax); }
+  #cbtView.cbt-fs .cbt-opt { height: 46px; }
+  #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
+  /* Kapsul melayang khusus HP (disembunyikan di PC) */
+  #cbtFsExitPill { display: none; }
+  @media (max-width: 640px) {
+    #cbtView.cbt-fs .cbt-top { display: none !important; }
+    #cbtView.cbt-fs .cbt-stage { padding: var(--cbt-card-gap); align-items: stretch; }
+    #cbtView.cbt-fs .cbt-paper { flex: 1 1 auto; width: 100% !important; height: 100%; min-height: 0; }
+    html.cbt-open #cbtView.cbt-fs .cbt-bottom { max-width: none; width: 100%; margin: 0; padding: 5px var(--cbt-card-gap) max(4px, env(safe-area-inset-bottom)); gap: 4px; box-shadow: none; clip-path: none; }
+    #cbtView.cbt-fs .cbt-fb { margin: 0; line-height: 1.2; min-height: 15px; }   /* font-size tetap */
+    #cbtView.cbt-fs .cbt-opts, #cbtView.cbt-fs .cbt-nav { gap: 5px; }
+    #cbtView.cbt-fs .cbt-opt { height: 40px; line-height: 1.1; }
+    #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: auto; min-height: 37px; padding-top: 3px; padding-bottom: 3px; line-height: 1.15; }
+    #cbtView.cbt-fs #cbtFsExitPill { display: inline-flex; align-items: center; gap: 6px; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; z-index: 44; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(15,23,42,.9); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(15,23,42,.35); cursor: pointer; touch-action: manipulation; transform: translate(-50%, -150%); opacity: 0; pointer-events: none; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease; }
+    @supports ((-webkit-backdrop-filter: blur(8px)) or (backdrop-filter: blur(8px))) { #cbtView.cbt-fs #cbtFsExitPill { background: rgba(15,23,42,.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); } }
+    html.dark-mode #cbtView.cbt-fs #cbtFsExitPill { border-color: rgba(148,163,184,.45); }
+    #cbtView.cbt-fs #cbtFsExitPill.is-visible { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    #cbtFsExitPill svg { width: 12px; height: 12px; flex: none; pointer-events: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #cbtView.cbt-fs #cbtFsExitPill, #cbtView.cbt-fs #cbtFsExitPill.is-visible { transform: translate(-50%, 0); transition: opacity 120ms ease; }
+  }
   /* Hasil ujian: warna per tingkat nilai, pulse, pendar & kanvas partikel */
   .cbt-ov .cbt-score { position: relative; isolation: isolate; }
   .cbt-ov .cbt-score .num.cbt-tier-peak, .cbt-ov .cbt-score .num.cbt-tier-high { color: #059669; }
@@ -12576,6 +12611,7 @@ function mobileStudyMenuHome() {
   // ==================== OVERLAY SEDERHANA ====================
   const overlays = [];
   function openOverlay(html, onClose) {
+    try { hideFsPill(); } catch (e) {}
     const ov = document.createElement('div');
     ov.className = 'cbt-ov';
     ov.innerHTML = html;
@@ -12841,6 +12877,8 @@ function mobileStudyMenuHome() {
     v.classList.add('cbt-hidden'); v.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('cbt-open', 'cbt-ov-lock');
     document.body.classList.remove('cbt-view-active');
+    document.documentElement.classList.remove('cbt-fullscreen-active'); document.body.classList.remove('cbt-fullscreen-active');
+    hideFsPill();
     lsDel(LS_ACTIVE);
     const wasOpen = S.open;
     S.open = false; S.tok++;
@@ -12904,9 +12942,10 @@ function mobileStudyMenuHome() {
       const stage = $('cbtStage');
       const base = pg.getViewport({ scale: 1 });
       const mob = window.innerWidth <= 640;
+      const locked = mob || S.fsOn; // HP & Layar Penuh: stage terkunci flex 1 1 0 -> ukur kotaknya langsung
       let sw = Math.max(120, stage.clientWidth - (mob ? 12 : 20));
       let mh = 0; // HP: tinggi isi kotak kartu (stage terkunci flex 1 1 0 -> tidak bergantung pada isinya)
-      if (mob) {
+      if (locked) {
         const scs = getComputedStyle(stage);
         sw = Math.max(120, stage.clientWidth - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0));
         mh = Math.max(120, stage.clientHeight - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0));
@@ -12915,7 +12954,7 @@ function mobileStudyMenuHome() {
       const topEl = $('cbtTop'), botEl = document.querySelector('#cbtView .cbt-bottom');
       const sh = Math.max(120, window.innerHeight - (topEl ? topEl.offsetHeight : 0) - (botEl ? botEl.offsetHeight : 0) - 8);
       // HP: muat lebar DAN tinggi kotak kartu (tanpa scroll pada Pas/100%); PC: muat lebar & tinggi seperti semula
-      const fit = mob ? Math.min(sw / base.width, mh / base.height) : Math.min(sw / base.width, sh / base.height);
+      const fit = locked ? Math.min(sw / base.width, mh / base.height) : Math.min(sw / base.width, sh / base.height);
       const vp = pg.getViewport({ scale: Math.max(0.1, fit * S.zoom) });
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const cv = document.createElement('canvas');
@@ -12927,7 +12966,7 @@ function mobileStudyMenuHome() {
       if (tok !== S.tok) return false;
       const paper = $('cbtPaper');
       paper.style.width = cssW + 'px';
-      paper.classList.toggle('cbt-zoomed', mob && S.zoom > 1); // HP: scroll di dalam kartu hanya saat zoom > 100%
+      paper.classList.toggle('cbt-zoomed', locked && S.zoom > 1); // HP: scroll di dalam kartu hanya saat zoom > 100%
       paper.replaceChildren(cv);
       if (resetScroll || S.lastPage !== page) { try { window.scrollTo(0, 0); } catch (e) {} stage.scrollLeft = 0; paper.scrollTop = 0; paper.scrollLeft = 0; } // soal baru dibaca dari atas
       S.lastPage = page;
@@ -12939,9 +12978,9 @@ function mobileStudyMenuHome() {
   let roW = 0, roH = 0;
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
     if (!S.open) return;
-    const stg = $('cbtStage'), w = stg.clientWidth, mobile = window.innerWidth <= 640;
-    const vh = mobile ? stg.clientHeight : window.innerHeight; // HP: stage terkunci 100dvh (tinggi tidak bergantung isi); PC: stage memanjang mengikuti kartu
-    if (w === roW && Math.abs(vh - roH) < (mobile ? 3 : 120)) return;
+    const stg = $('cbtStage'), w = stg.clientWidth, mobile = window.innerWidth <= 640, locked = mobile || S.fsOn;
+    const vh = locked ? stg.clientHeight : window.innerHeight; // HP & Layar Penuh: stage terkunci (tinggi tidak bergantung isi); PC normal: stage memanjang mengikuti kartu
+    if (w === roW && Math.abs(vh - roH) < (locked ? 3 : 120)) return;
     roW = w; roH = vh;
     clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120);
   }).observe($('cbtStage'));
@@ -12958,7 +12997,7 @@ function mobileStudyMenuHome() {
     badge.className = 'cbt-modebadge' + (s.review ? ' rev' : (s.mode === 'sim' ? ' sim' : ''));
     badge.textContent = s.review ? '🔍 TINJAU JAWABAN' : (s.mode === 'sim' ? '⏱ MODE UJIAN' : '✓ CEK LANGSUNG');
     $('cbtZoomLbl').textContent = Math.round(S.zoom * 100) + '%';
-    $('cbtBtnFs').textContent = S.fsOn ? '✕ Keluar Layar Penuh' : '⛶ Layar Penuh';
+    if (S.fsOn) $('cbtBtnFs').innerHTML = FS_X_SVG + '<span>Keluar Layar Penuh</span>'; else $('cbtBtnFs').textContent = '⛶ Layar Penuh';
 
     const opts = optsOf(), box = $('cbtOpts');
     if (box.children.length !== opts) {
@@ -13068,6 +13107,7 @@ function mobileStudyMenuHome() {
     if (!(await cbtConfirm('Selesai & Nilai', msg, 'Ya, Nilai Sekarang', 'pri'))) return;
     if (isGradingCbt || !S.open || S.sess !== s || s.done) return;
     isGradingCbt = true;
+    hideFsPill();
     const btn = $('cbtFinish'); btn.disabled = true; btn.classList.add('cbt-grading');
     const answered = s.deck.filter(p => s.ans[p]).length;
     const el = document.createElement('div');
@@ -13298,16 +13338,73 @@ function mobileStudyMenuHome() {
   }
 
   // ==================== LAYAR PENUH & ZOOM ====================
+  const FS_X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  let cbtFsPillTimer = 0;
+  function fsPill() {
+    let b = $('cbtFsExitPill');
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.id = 'cbtFsExitPill'; b.setAttribute('aria-label', 'Keluar Layar Penuh');
+      b.innerHTML = FS_X_SVG + '<span>Keluar Layar Penuh</span>';
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); hideFsPill(); exitFs(); });
+      b.addEventListener('pointerdown', e => e.stopPropagation());
+      $('cbtView').appendChild(b);
+    }
+    return b;
+  }
+  function hideFsPill() {
+    if (cbtFsPillTimer) { clearTimeout(cbtFsPillTimer); cbtFsPillTimer = 0; }
+    const b = $('cbtFsExitPill'); if (b) b.classList.remove('is-visible');
+  }
+  function showFsPill() {
+    const b = fsPill();
+    b.classList.add('is-visible');
+    if (cbtFsPillTimer) clearTimeout(cbtFsPillTimer);
+    cbtFsPillTimer = setTimeout(hideFsPill, 3000);
+  }
+  function fsRefit() { requestAnimationFrame(() => requestAnimationFrame(() => { if (S.open) renderPage(false); })); }
+  // HP Layar Penuh: ketuk kartu PDF -> kapsul ✕ muncul (auto-hide 3 dtk) / ketuk lagi -> sembunyi. Pointer Events saja = 1 sumber, tanpa dobel touchend+click
+  (function bindFsTap() {
+    const stage = $('cbtStage'); if (!stage) return;
+    const ptrs = new Set(); let st = null, multi = false, lastTap = 0;
+    const active = () => S.open && S.fsOn && window.innerWidth <= 640 && !overlays.length && !isGradingCbt;
+    stage.addEventListener('pointerdown', e => {
+      if (e.isPrimary) ptrs.clear(); // kontak pertama: buang id lama yang mungkin tertinggal
+      ptrs.add(e.pointerId);
+      if (ptrs.size > 1) { multi = true; st = null; return; }
+      multi = false;
+      st = active() && e.isPrimary !== false ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    }, { passive: true });
+    const end = (e, ok) => {
+      ptrs.delete(e.pointerId);
+      const s0 = st; if (ptrs.size === 0) st = null;
+      if (!ok || !s0 || multi || !active()) { if (ptrs.size === 0) multi = false; return; }
+      if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 10 || performance.now() - s0.t > 350) return;
+      const now = performance.now(); if (now - lastTap < 300) return; lastTap = now;
+      const b = $('cbtFsExitPill');
+      if (b && b.classList.contains('is-visible')) hideFsPill(); else showFsPill();
+    };
+    stage.addEventListener('pointerup', e => end(e, true), { passive: true });
+    stage.addEventListener('pointercancel', e => end(e, false), { passive: true });
+  })();
   function enterFs() {
     S.fsOn = true; $('cbtView').classList.add('cbt-fs');
+    document.documentElement.classList.add('cbt-fullscreen-active'); document.body.classList.add('cbt-fullscreen-active');
+    S.zoomBeforeFs = S.zoom; S.zoom = 1; // muat utuh lebar & tinggi di ruang Layar Penuh
+    try { window.scrollTo(0, 0); } catch (e) {}
+    hideFsPill(); fsPill();
     if (window.innerWidth > 640) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); S.fsReal = !!r; if (r && r.catch) r.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; } }
-    paint();
+    paint(); fsRefit();
   }
   function exitFs() {
     if (!S.fsOn) return;
     S.fsOn = false; $('cbtView').classList.remove('cbt-fs');
+    document.documentElement.classList.remove('cbt-fullscreen-active'); document.body.classList.remove('cbt-fullscreen-active');
+    hideFsPill();
+    if (typeof S.zoomBeforeFs === 'number') { S.zoom = S.zoomBeforeFs; S.zoomBeforeFs = null; }
+    try { window.scrollTo(0, 0); } catch (e) {}
     if (S.fsReal) { S.fsReal = false; try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {} }
-    paint();
+    paint(); fsRefit();
   }
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
     if (S.open && S.fsReal && !document.fullscreenElement && !document.webkitFullscreenElement) { S.fsReal = false; exitFs(); }
