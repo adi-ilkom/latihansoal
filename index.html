@@ -12352,6 +12352,16 @@ function mobileStudyMenuHome() {
   html.cbt-open.dark-mode #cbtView.cbt-fs .cbt-bottom { background: #1e293b; box-shadow: 0 0 0 100vmax #1e293b; clip-path: inset(0 -100vmax); }
   #cbtView.cbt-fs .cbt-opt { height: 46px; }
   #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
+  /* PC/Laptop Layar Penuh: ruang atas dipangkas (slot ✕ 27px + 4px), kartu menempel ke atas, dock ringkas 2 baris (A–D | Sebelumnya·Ragu-ragu·Selesai·Berikutnya) */
+  @media (min-width: 641px) {
+    #cbtView.cbt-fs .cbt-tool { padding: 3px 0 2px; margin: 0; min-height: 0; line-height: 1; }
+    #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { height: 22px; padding: 0 10px; font-size: 11px; }
+    #cbtView.cbt-fs .cbt-stage { align-items: flex-start; justify-content: center; padding: 4px 12px 4px; }
+    html.cbt-open #cbtView.cbt-fs .cbt-bottom { padding: 5px 16px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 5px; }
+    #cbtView.cbt-fs .cbt-fb { min-height: 15px; padding: 1px 0; margin: 0; line-height: 1.2; box-sizing: content-box; }
+    #cbtView.cbt-fs .cbt-opt { height: 38px; }
+    #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
+  }
   /* Kapsul melayang khusus HP (disembunyikan di PC) */
   #cbtFsExitPill { display: none; }
   @media (max-width: 640px) {
