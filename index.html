@@ -12308,6 +12308,38 @@ function mobileStudyMenuHome() {
   html.dark-mode #cbtView .cbt-mbtn.on { background: #facc15; border-color: #ca8a04; color: #0f172a; }
   html.dark-mode #cbtView .cbt-mbtn.fin { background: #4f46e5; border-color: #6366f1; color: #fff; }
   html.dark-mode #cbtView .cbt-mbtn.fin:hover { background: #4338ca; }
+  /* Selesai & Nilai menyala: hanya warna + box-shadow yang berubah (ukuran/tata letak dock tetap) */
+  #cbtView #cbtFinish { transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease, color .25s ease; }
+  #cbtView #cbtFinish.cbt-finish-ready, html.dark-mode #cbtView #cbtFinish.cbt-finish-ready { background: linear-gradient(135deg, #8b5cf6, #6d28d9); border-color: #c4b5fd; color: #fff; animation: cbtFinishPulse 2.2s ease-in-out infinite; }
+  #cbtView #cbtFinish.cbt-finish-complete, html.dark-mode #cbtView #cbtFinish.cbt-finish-complete { background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff; text-shadow: 0 1px 1px rgba(2,44,34,.35); animation: cbtFinishGlow 1.8s ease-in-out infinite; }
+  #cbtView #cbtFinish.cbt-finish-ready:hover, #cbtView #cbtFinish.cbt-finish-complete:hover { filter: brightness(1.07); }
+  #cbtView #cbtFinish.cbt-grading { cursor: wait; animation: none; opacity: .9; }
+  @keyframes cbtFinishPulse { 0%, 100% { box-shadow: 0 0 5px rgba(139,92,246,.35); } 50% { box-shadow: 0 0 0 3px rgba(196,181,253,.3), 0 0 14px rgba(139,92,246,.55); } }
+  @keyframes cbtFinishGlow { 0%, 100% { box-shadow: 0 0 7px rgba(16,185,129,.45); } 50% { box-shadow: 0 0 0 3px rgba(110,231,183,.38), 0 0 18px rgba(16,185,129,.7); } }
+  @media (prefers-reduced-motion: reduce) {
+    #cbtView #cbtFinish.cbt-finish-ready, html.dark-mode #cbtView #cbtFinish.cbt-finish-ready { animation: none; box-shadow: 0 0 0 2px rgba(196,181,253,.45); }
+    #cbtView #cbtFinish.cbt-finish-complete, html.dark-mode #cbtView #cbtFinish.cbt-finish-complete { animation: none; box-shadow: 0 0 0 2px rgba(110,231,183,.55), 0 0 10px rgba(16,185,129,.5); }
+  }
+  /* Jeda penilaian 1 detik */
+  .cbt-grade-ov { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(241,245,249,.9); animation: cbtGradeIn .15s ease-out; cursor: wait; }
+  @supports ((-webkit-backdrop-filter: blur(4px)) or (backdrop-filter: blur(4px))) { .cbt-grade-ov { background: rgba(241,245,249,.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); } html.dark-mode .cbt-grade-ov { background: rgba(15,23,42,.72); } }
+  html.dark-mode .cbt-grade-ov { background: rgba(15,23,42,.9); }
+  .cbt-grade-card { width: min(300px, calc(100vw - 48px)); box-sizing: border-box; padding: 22px 22px 20px; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 18px 40px rgba(15,23,42,.18); text-align: center; color: #0f172a; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  html.dark-mode .cbt-grade-card { background: #1e293b; border-color: #334155; color: #e2e8f0; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .cbt-grade-card b { font-size: 15px; font-weight: 800; }
+  .cbt-grade-card small { font-size: 12.5px; color: #64748b; }
+  html.dark-mode .cbt-grade-card small { color: #94a3b8; }
+  .cbt-grade-spin { width: 38px; height: 38px; margin-bottom: 6px; border-radius: 50%; border: 3px solid rgba(139,92,246,.2); border-top-color: #10b981; border-right-color: #8b5cf6; animation: cbtGradeSpin .8s linear infinite; }
+  .cbt-grade-bar { width: 100%; height: 4px; margin-top: 10px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+  html.dark-mode .cbt-grade-bar { background: #334155; }
+  .cbt-grade-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b5cf6, #10b981); transform: scaleX(0); transform-origin: left center; animation: cbtGradeBar 1s linear forwards; }
+  @keyframes cbtGradeSpin { to { transform: rotate(360deg); } }
+  @keyframes cbtGradeBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes cbtGradeIn { from { opacity: 0; } to { opacity: 1; } }
+  .cbt-ov.cbt-res-in { animation: cbtGradeIn .2s ease-out; }
+  .cbt-ov.cbt-res-in > .cbt-card { animation: cbtResPop .2s ease-out; }
+  @keyframes cbtResPop { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .cbt-grade-spin { animation-duration: 1.6s; } .cbt-ov.cbt-res-in, .cbt-ov.cbt-res-in > .cbt-card { animation: none; } }
   /* Panel Nomor, Hasil, Konfirmasi, Edit Kunci (overlay .cbt-ov) */
   html.dark-mode .cbt-ov .cbt-card { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
   html.dark-mode .cbt-ov .cbt-card-f { border-top-color: #334155; }
@@ -12559,25 +12591,73 @@ function mobileStudyMenuHome() {
   }
 
   // ==================== SUARA (Web Audio API, terpisah dari fungsi suara aplikasi) ====================
-  let actx = null;
-  function tone(seq, type, vol) {
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      const t0 = actx.currentTime + 0.01;
-      seq.forEach(([f, at, dur]) => {
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = type; o.frequency.setValueAtTime(f, t0 + at);
-        g.gain.setValueAtTime(0.0001, t0 + at);
-        g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
-        o.connect(g); g.connect(actx.destination);
-        o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
-      });
-    } catch (e) {}
-  }
-  const sndOk = () => tone([[659.25, 0, 0.14], [987.77, 0.09, 0.22]], 'sine', 0.07);
-  const sndBad = () => tone([[233.08, 0, 0.16], [174.61, 0.11, 0.24]], 'triangle', 0.06);
+  // Hanya dipanggil dari tombol jawaban A–E (klik / keyboard). 1 AudioContext bersama aplikasi (lazy-init).
+  const cbtAudio = (function () {
+    function ctx() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+        window._lsAudioCtx = window._lsAudioCtx || new AC();
+        const c = window._lsAudioCtx;
+        if (c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
+        return c;
+      } catch (e) { return null; }
+    }
+    // Buka kunci audio (tanpa bunyi) pada sentuhan/klik pertama di ruang Pilihan Ganda — iOS Safari / Chrome Android
+    let unlocked = false;
+    function unlock() {
+      if (unlocked) return;
+      try { const c = ctx(); if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlocked = true; } } catch (e) {}
+    }
+    // Satu nada dengan envelope halus (attack singkat, decay eksponensial, tanpa klik di ujung)
+    function note(c, dest, t, { f0, f1, type, vol, att, dur, glide }) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + (glide || dur));
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + att);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest);
+      o.start(t); o.stop(t + dur + 0.03);
+    }
+    let lastAt = 0;
+    function play(build) {
+      try {
+        const c = ctx(); if (!c) return;
+        const now = c.currentTime;
+        if (now - lastAt < 0.03) return; // cegah bunyi bertumpuk dari 1 aksi
+        lastAt = now;
+        const out = c.createGain(); out.gain.value = 1; out.connect(c.destination);
+        build(c, out, now + 0.008);
+        setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 1200);
+      } catch (e) {}
+    }
+    return {
+      unlock,
+      // Mode Ujian: soft click / pop hangat ~55ms (460Hz -> 180Hz)
+      select: () => play((c, out, t) => {
+        note(c, out, t, { f0: 460, f1: 180, type: 'triangle', vol: 0.2, att: 0.003, dur: 0.055, glide: 0.045 });
+        note(c, out, t, { f0: 920, f1: 360, type: 'sine', vol: 0.05, att: 0.002, dur: 0.03, glide: 0.028 });
+      }),
+      // Cek Langsung benar: chime naik C5 -> E5 -> G5 (~300ms)
+      correct: () => play((c, out, t) => {
+        [[523.25, 0], [659.25, 0.075], [783.99, 0.15]].forEach(([f, at], i) => {
+          note(c, out, t + at, { f0: f, type: 'sine', vol: 0.17, att: 0.008, dur: i === 2 ? 0.16 : 0.12 });
+          note(c, out, t + at, { f0: f * 2, type: 'triangle', vol: 0.025, att: 0.008, dur: 0.08 });
+        });
+      }),
+      // Cek Langsung salah: 2 nada turun rendah ber-low-pass (~260ms)
+      wrong: () => play((c, out, t) => {
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.7; lp.connect(out);
+        note(c, lp, t, { f0: 293.66, type: 'triangle', vol: 0.18, att: 0.006, dur: 0.12 });
+        note(c, lp, t + 0.11, { f0: 220, f1: 207.65, type: 'triangle', vol: 0.18, att: 0.006, dur: 0.15 });
+      })
+    };
+  })();
+  const playSelectSound = cbtAudio.select, playCorrectSound = cbtAudio.correct, playWrongSound = cbtAudio.wrong;
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+    try { if (S.open && (ev === 'keydown' || (e.target && e.target.closest && e.target.closest('#cbtView')))) cbtAudio.unlock(); } catch (er) {}
+  }, { passive: true, capture: true }));
 
   // ==================== STATE RUANG LATIHAN ====================
   const S = { open: false, course: null, meta: null, doc: null, docUrl: null, sess: null, zoom: 1, tok: 0, fsReal: false, lastPage: 0 };
@@ -12696,6 +12776,7 @@ function mobileStudyMenuHome() {
   function showMsg(t, spin) { $('cbtMsg').classList.remove('cbt-hidden'); $('cbtMsg').querySelector('.cbt-spin').classList.toggle('cbt-hidden', !spin); $('cbtMsgText').textContent = t; }
   function hideMsg() { $('cbtMsg').classList.add('cbt-hidden'); }
   function closeCbt(fromPop, silent) {
+    cancelCbtGrading();
     while (overlays.length) closeOverlay(overlays[overlays.length - 1], true);
     exitFs();
     const v = $('cbtView');
@@ -12714,6 +12795,7 @@ function mobileStudyMenuHome() {
   window.addEventListener('popstate', () => {
     if (!S.open) return;
     if (history.state && history.state.cbtView) return;
+    if (isGradingCbt) cancelCbtGrading();
     if (overlays.length) { closeTopOverlay(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     if (S.fsOn) { exitFs(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     // Ujian sedang berjalan: tahan dulu, minta konfirmasi (jawaban tetap tersimpan di perangkat)
@@ -12861,8 +12943,22 @@ function mobileStudyMenuHome() {
     dbt.classList.toggle('cbt-hidden', s.review || s.mode !== 'sim');
     dbt.classList.toggle('on', !!s.doubt[p]);
     $('cbtFinish').textContent = s.review ? 'Lihat Hasil' : 'Selesai & Nilai';
+    updateCbtFinishButtonState();
     if (S.open && S.course) scheduleCbtHash();
     setCbtAvail();
+  }
+  // Status visual tombol Selesai & Nilai (dipanggil dari paint(): pindah soal, jawab, ganti mode/urutan, reset, pemulihan #cbt=)
+  function updateCbtFinishButtonState() {
+    const b = $('cbtFinish'), s = S.sess; if (!b) return;
+    let ready = false, complete = false;
+    if (s && !s.review && !s.done && Array.isArray(s.deck)) {
+      const total = s.deck.length, answered = s.deck.filter(p => s.ans[p]).length;
+      complete = total > 0 && answered === total;
+      ready = !complete && total > 0 && s.idx === total - 1;
+    }
+    b.classList.toggle('cbt-finish-ready', ready);
+    b.classList.toggle('cbt-finish-complete', complete);
+    if (complete) b.setAttribute('title', 'Semua soal sudah terjawab — klik untuk melihat nilai'); else b.removeAttribute('title');
   }
   function go(idx) {
     const s = S.sess; if (!s) return;
@@ -12878,10 +12974,12 @@ function mobileStudyMenuHome() {
       if (s.ans[p]) return;
       s.ans[p] = l;
       const k = keyOf(p);
-      if (k) (l === k ? sndOk : sndBad)();
+      if (k) (l === k ? playCorrectSound : playWrongSound)();
+      else playSelectSound(); // kunci belum diisi: klik netral saja
     } else {
       s.ans[p] = s.ans[p] === l ? '' : l;
       if (!s.ans[p]) delete s.ans[p];
+      playSelectSound(); // Mode Ujian: tidak membocorkan benar/salah
     }
     saveSess(); paint();
   }
@@ -12893,8 +12991,15 @@ function mobileStudyMenuHome() {
     const scored = ok + bad + emp;
     return { score: scored ? Math.round((ok / scored) * 100) : 0, correct: ok, wrong: bad, empty: emp, nokey, total: s.deck.length, scope: s.scope, at: new Date().toISOString() };
   }
+  let isGradingCbt = false, cbtGradingTimer = 0, cbtGradingEl = null;
+  function cancelCbtGrading() {
+    if (cbtGradingTimer) { clearTimeout(cbtGradingTimer); cbtGradingTimer = 0; }
+    if (cbtGradingEl) { try { cbtGradingEl.remove(); } catch (e) {} cbtGradingEl = null; }
+    isGradingCbt = false;
+    const b = $('cbtFinish'); if (b) { b.disabled = false; b.classList.remove('cbt-grading'); }
+  }
   async function finish() {
-    const s = S.sess; if (!s) return;
+    const s = S.sess; if (!s || isGradingCbt) return;
     if (s.review) { showResult(); return; }
     const unans = s.deck.filter(p => !s.ans[p]).length;
     const doubts = s.mode === 'sim' ? s.deck.filter(p => s.doubt[p] && s.ans[p]).length : 0;
@@ -12902,10 +13007,28 @@ function mobileStudyMenuHome() {
     if (unans) msg = `Masih ada <b>${unans}</b> soal yang belum dijawab. ` + msg;
     if (doubts) msg += `<br><span style="color:#a16207">${doubts} soal masih ditandai ragu-ragu.</span>`;
     if (!(await cbtConfirm('Selesai & Nilai', msg, 'Ya, Nilai Sekarang', 'pri'))) return;
-    const r = computeResult();
-    s.done = true; s.review = false; s.result = r; saveSess();
-    saveScore(r);
-    paint(); showResult();
+    if (isGradingCbt || !S.open || S.sess !== s || s.done) return;
+    isGradingCbt = true;
+    const btn = $('cbtFinish'); btn.disabled = true; btn.classList.add('cbt-grading');
+    const answered = s.deck.filter(p => s.ans[p]).length;
+    const el = document.createElement('div');
+    el.className = 'cbt-grade-ov';
+    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `<div class="cbt-grade-card"><div class="cbt-grade-spin" aria-hidden="true"></div><b>Menghitung hasil ujian...</b><small>Memeriksa ${answered} jawaban Anda</small><div class="cbt-grade-bar" aria-hidden="true"><i></i></div></div>`;
+    document.body.appendChild(el);
+    cbtGradingEl = el;
+    cbtGradingTimer = setTimeout(() => {
+      cbtGradingTimer = 0;
+      try {
+        if (!S.open || S.sess !== s || s.done) return; // keluar / sesi berganti di tengah jeda
+        const r = computeResult();
+        s.done = true; s.review = false; s.result = r; saveSess();
+        saveScore(r);
+        paint(); showResult();
+      } catch (e) {
+        console.error('Penilaian:', e);
+      } finally { cancelCbtGrading(); }
+    }, 1000);
   }
   async function saveScore(r) {
     const course = coursesList.find(c => c.id === S.course.id) || S.course;
@@ -12938,6 +13061,7 @@ function mobileStudyMenuHome() {
       `<button type="button" class="cbt-btn red" data-a="retry" ${retryN ? '' : 'disabled'}>↻ Latih Ulang yang Salah${retryN ? ` (${retryN})` : ''}</button>` +
       `<button type="button" class="cbt-btn grn" data-a="all">⟲ Ulangi Semua</button>` +
       `<button type="button" class="cbt-btn" data-a="home">🏠 Kembali ke Rak</button></div></div></div>`);
+    ov.classList.add('cbt-res-in');
     ov.querySelector('[data-a="review"]').addEventListener('click', () => { closeOverlay(ov, true); s.review = true; s.idx = 0; saveSess(); paint(); renderPage(true); });
     ov.querySelector('[data-a="retry"]').addEventListener('click', () => {
       const pages = s.deck.filter(p => keyOf(p) && s.ans[p] !== keyOf(p));
@@ -13064,6 +13188,7 @@ function mobileStudyMenuHome() {
   document.querySelectorAll('[data-cbt-zoom]').forEach(b => b.addEventListener('click', () => zoom(+b.dataset.cbtZoom)));
   document.addEventListener('keydown', e => {
     if (!S.open && !overlays.length) return;
+    if (isGradingCbt) { if (S.open) e.preventDefault(); return; }
     const t = e.target, tag = (t && t.tagName || '').toLowerCase();
     if (overlays.length) {
       if (e.key === 'Escape' && tag !== 'textarea') { e.preventDefault(); closeTopOverlay(); }
