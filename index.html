@@ -1253,6 +1253,13 @@
   <script>
     // Mode Gelap: pasang class sejak milidetik pertama agar tidak berkedip putih saat refresh
     try { if (localStorage.getItem('alat_latihan_dark_mode') === '1') document.documentElement.classList.add('dark-mode'); } catch (e) {}
+    // Reload saat di ruang Pilihan Ganda (#cbt=): tahan Rak agar tidak berkedip; pasti dilepas (timeout pengaman 8 dtk)
+    try {
+      if (/^#cbt=[^&]+/.test(location.hash || '') && document.documentElement.classList.contains('ls-auth-cached')) {
+        document.documentElement.classList.add('booting-cbt');
+        setTimeout(function () { document.documentElement.classList.remove('booting-cbt'); }, 8000);
+      }
+    } catch (e) {}
   </script>
   <script>
     // Sinkron sebelum body digambar: deteksi sesi Editor PDF (kunci sama dgn SS_EDITOR_KEY)
@@ -4000,6 +4007,7 @@
           try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
           try { sessionStorage.clear(); } catch (e) {}
           clearEditorUrlHash();
+          try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
           location.reload();
           await new Promise(() => {}); // tahan tombol "Keluar..." sampai halaman dimuat ulang
         }
@@ -6256,6 +6264,7 @@
       const course = coursesList.find(c => c.id === courseId);
       if (!course) return;
       clearEditorUrlHash();
+      try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
 
       activeCourse = JSON.parse(JSON.stringify(course));
       if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
@@ -10913,6 +10922,7 @@
     async function openCourseEdit(courseId, localCourse) {
       const course = localCourse || coursesList.find(c => c.id === courseId);
       if (!course || ed.on || activeCourse || edDraftPrompting) return;
+      try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
       // Opsi B: draf belum disimpan tidak pernah dimuat diam-diam; pengguna memilih Pulihkan / Buang dulu
       const decided = edDraftDecision; edDraftDecision = null;
       if (!course.isLocal && decided !== 'restore') {
@@ -12160,7 +12170,8 @@ function mobileStudyMenuHome() {
   @media (max-width: 640px) {
     .cbt-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; box-sizing: border-box; }
     .cbt-mid { display: contents; }
-    #cbtPrev { order: 1; } #cbtNext { order: 2; } #cbtDoubt { order: 3; } #cbtFinish { order: 4; }
+    /* Baris 1 (tepat di bawah A–D): Ragu-ragu | Selesai & Nilai. Baris 2 (paling bawah): Sebelumnya | Berikutnya */
+    #cbtDoubt { order: 1; } #cbtFinish { order: 2; } #cbtPrev { order: 3; } #cbtNext { order: 4; }
     #cbtDoubt.cbt-hidden + #cbtFinish { grid-column: 1 / -1; } /* Cek Langsung / Tinjau: tombol tunggal penuh, tanpa lubang */
     .cbt-nbtn, .cbt-mbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; width: 100%; height: auto; min-height: 44px; padding: 8px 10px; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
     .cbt-nbtn { font-size: 13px; }
@@ -12174,6 +12185,19 @@ function mobileStudyMenuHome() {
     .cbt-ctrls { gap: 4px; }
     .cbt-seg button { padding: 6px 6px; font-size: 10.5px; }
   }
+
+  /* ===== Tarik-untuk-segarkan khusus kartu soal (indikator di dalam bingkai kartu, nol layout shift) ===== */
+  #cbtView .cbt-stage { overscroll-behavior-y: contain; }
+  .cbt-ptr { position: sticky; top: 0; height: 0; z-index: 3; display: flex; justify-content: center; pointer-events: none; overflow: visible; }
+  .cbt-ptr-pill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; margin-top: -40px; border-radius: 9999px; background: rgba(15,23,42,.88); color: #f1f5f9; font-size: 11.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; transform: translateY(0); will-change: transform, opacity; }
+  .cbt-ptr-pill svg { flex-shrink: 0; transition: transform .15s; }
+  .cbt-ptr.ready .cbt-ptr-pill svg { transform: rotate(180deg); }
+  .cbt-ptr.busy .cbt-ptr-pill svg { animation: cbtspin .8s linear infinite; }
+  .cbt-ptr.settle .cbt-ptr-pill { transition: transform .2s ease, opacity .2s ease; }
+  #cbtPaper canvas.cbt-swap { opacity: .92; transition: opacity .15s ease; }
+  /* Reload dengan #cbt=: Rak tidak sempat tampil terang sebelum ruang Pilihan Ganda siap */
+  html.booting-cbt, html.booting-cbt body { background: #0f172a !important; }
+  html.booting-cbt #dashboardView { visibility: hidden !important; }
 
   /* ===== Mode Gelap #cbtView — palet disalin dari #studyView (Flashcard) ===== */
   html.dark-mode #cbtView { background: #0f172a; color: #f1f5f9; }                        /* = html.dark-mode #studyView */
@@ -12281,6 +12305,7 @@ function mobileStudyMenuHome() {
     </div>
   </div>
   <div class="cbt-stage" id="cbtStage">
+    <div class="cbt-ptr" id="cbtPtr" aria-live="polite"><span class="cbt-ptr-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span id="cbtPtrTxt">Tarik untuk segarkan kartu</span></span></div>
     <div class="cbt-paper" id="cbtPaper"></div>
     <div class="cbt-msg" id="cbtMsg"><div class="cbt-spin"></div><div id="cbtMsgText">Memuat PDF soal...</div></div>
   </div>
@@ -12489,7 +12514,54 @@ function mobileStudyMenuHome() {
     return { v: 1, order, mode, scope: scope || 'all', deck: order === 'rand' ? shuffle(base) : base, idx: 0, ans: {}, doubt: {}, done: false, review: false, result: null };
   }
   function allPages() { const n = (S.course && S.course.total_pages) || 0; return Array.from({ length: n }, (_, i) => i + 1); }
-  function saveSess() { if (S.course && S.sess) lsSet(LS_SESS + S.course.id, S.sess); }
+  // ===== Hash #cbt=<id>&idx=<n>&mode=<cek|simulasi>&urut=<urut|acak> + snapshot sessionStorage sementara =====
+  const SS_CBT = 'cbt_session_';
+  const isAuthHash = hs => /(^|[#&?])(access_token|refresh_token|error|error_description|code)=|type=recovery/.test(hs || '');
+  function parseCbtHash() {
+    try {
+      const hs = location.hash || '';
+      if (!hs || isAuthHash(hs) || hs.indexOf('#edit=') === 0 || hs.indexOf('#cbt=') !== 0) return null;
+      const p = new URLSearchParams(hs.slice(1));
+      const docId = String(p.get('cbt') || '').trim();
+      if (!docId) return null;
+      return { docId, idx: Math.max(0, parseInt(p.get('idx'), 10) || 0), mode: p.get('mode') === 'simulasi' ? 'sim' : 'check', order: p.get('urut') === 'acak' ? 'rand' : 'seq' };
+    } catch (e) { return null; }
+  }
+  // State riwayat dipertahankan (popstate ruang ini memakai history.state.cbtView)
+  const replaceUrl = u => { try { history.replaceState(history.state, '', u); } catch (e) {} };
+  let cbtHashTimer = 0;
+  function setCbtUrlHash(st) {
+    if (!st || !st.docId) return;
+    const hs = location.hash || '';
+    if (isAuthHash(hs) || hs.indexOf('#edit=') === 0) return;
+    const t = `#cbt=${encodeURIComponent(String(st.docId))}&idx=${Math.max(0, st.idx | 0)}&mode=${st.mode === 'sim' ? 'simulasi' : 'cek'}&urut=${st.order === 'rand' ? 'acak' : 'urut'}`;
+    if (hs !== t) replaceUrl(location.pathname + location.search + t);
+  }
+  function scheduleCbtHash() {
+    clearTimeout(cbtHashTimer);
+    cbtHashTimer = setTimeout(() => {
+      cbtHashTimer = 0;
+      if (S.open && S.course && S.sess) setCbtUrlHash({ docId: S.course.id, idx: S.sess.idx, mode: S.sess.mode, order: S.sess.order });
+    }, 200);
+  }
+  function clearCbtUrlHash() {
+    clearTimeout(cbtHashTimer); cbtHashTimer = 0;
+    if ((location.hash || '').indexOf('#cbt=') === 0) replaceUrl(location.pathname + location.search);
+  }
+  function clearCbtSessionTemp() {
+    clearCbtUrlHash();
+    try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.indexOf(SS_CBT) === 0) sessionStorage.removeItem(k); } } catch (e) {}
+  }
+  function releaseBootingCbt() { document.documentElement.classList.remove('booting-cbt'); }
+  window.clearCbtUrlHash = clearCbtUrlHash;
+  window.clearCbtSessionTemp = clearCbtSessionTemp;
+  let hasAppliedInitialCbtHash = false;
+
+  function saveSess() {
+    if (!S.course || !S.sess) return;
+    lsSet(LS_SESS + S.course.id, S.sess);
+    try { sessionStorage.setItem(SS_CBT + S.course.id, JSON.stringify(S.sess)); } catch (e) {}
+  }
 
   // ==================== BUKA / TUTUP ====================
   async function openCbt(courseId, opts) {
@@ -12499,19 +12571,29 @@ function mobileStudyMenuHome() {
     if (!course || !isCbt(course)) { if (opts.restore) closeCbt(true, true); return; }
     S.course = course; S.meta = cbtMeta(course);
     const n = course.total_pages || 0;
-    let sess = lsGet(LS_SESS + course.id, null);
-    if (!sess || !Array.isArray(sess.deck) || !sess.deck.length || sess.deck.some(p => !(p >= 1 && p <= n))) sess = newSession(allPages(), 'seq', 'check', 'all');
+    const okSess = x => !!(x && Array.isArray(x.deck) && x.deck.length && !x.deck.some(p => !(p >= 1 && p <= n)));
+    let sess = null;
+    if (opts.hash) { try { sess = JSON.parse(sessionStorage.getItem(SS_CBT + course.id) || 'null'); } catch (e) { sess = null; } }
+    if (!okSess(sess)) sess = lsGet(LS_SESS + course.id, null);
+    if (!okSess(sess)) {
+      sess = newSession(allPages(), opts.hash ? opts.hash.order : 'seq', opts.hash ? opts.hash.mode : 'check', 'all');
+      if (opts.hash) sess.idx = opts.hash.idx; // mulai bersih di nomor dari hash
+    }
     sess.idx = Math.max(0, Math.min(sess.idx | 0, sess.deck.length - 1));
     sess.ans = sess.ans || {}; sess.doubt = sess.doubt || {};
     S.sess = sess; S.zoom = 1;
+    saveSess();
     try { if (typeof clearActiveSession === 'function') clearActiveSession(); } catch (e) {}
     try { localStorage.setItem(LS_ACTIVE, course.id); localStorage.setItem('latihansoal_cbt_title', course.title || ''); } catch (e) {}
     const v = $('cbtView');
     v.classList.remove('cbt-hidden'); v.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('cbt-open');
-    if (!S.open) { S.open = true; try { history.pushState({ cbtView: true }, ''); } catch (e) {} }
+    // Entri riwayat dasar tidak boleh membawa #cbt= (history.back() saat keluar akan kembali ke entri ini)
+    if (!S.open) { clearCbtUrlHash(); S.open = true; try { history.pushState({ cbtView: true }, ''); } catch (e) {} }
     $('cbtTitle').textContent = course.title || 'Pilihan Ganda';
     paint();
+    setCbtUrlHash({ docId: course.id, idx: sess.idx, mode: sess.mode, order: sess.order });
+    requestAnimationFrame(releaseBootingCbt);
     if (sess.done && !sess.review && sess.result) showResult();
     await loadDoc();
   }
@@ -12541,6 +12623,8 @@ function mobileStudyMenuHome() {
     lsDel(LS_ACTIVE);
     const wasOpen = S.open;
     S.open = false; S.tok++;
+    clearCbtSessionTemp(); // #cbt= & snapshot sementara dihapus sinkron (setelah S.open=false agar tak ditulis ulang)
+    releaseBootingCbt();
     if (wasOpen && !fromPop) { try { if (history.state && history.state.cbtView) history.back(); } catch (e) {} }
     if (!silent) { try { renderCourseGrid(); } catch (e) {} }
   }
@@ -12573,13 +12657,14 @@ function mobileStudyMenuHome() {
   window.cbtRecoveryInfo = () => (S.open && S.course ? { courseId: S.course.id, idx: S.sess ? S.sess.idx : 0, answered: S.sess && S.sess.ans ? Object.keys(S.sess.ans).length : 0 } : null);
 
   // ==================== RENDER PDF ====================
-  async function renderPage(resetScroll) {
+  async function renderPage(resetScroll, soft) {
     const page = curPage();
-    if (!S.open || !S.doc || !page) return;
+    if (!S.open || !S.doc || !page) return false;
     const tok = ++S.tok;
     try {
       const pg = await S.doc.getPage(Math.min(page, S.doc.numPages));
-      if (tok !== S.tok) return;
+      if (tok !== S.tok) return false;
+      if (soft) { try { pg.cleanup(); } catch (e) {} } // buang cache bitmap halaman aktif saja
       const stage = $('cbtStage');
       const base = pg.getViewport({ scale: 1 });
       const sw = Math.max(120, stage.clientWidth - (window.innerWidth <= 640 ? 12 : 20));
@@ -12591,14 +12676,90 @@ function mobileStudyMenuHome() {
       cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
       cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
       await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
-      if (tok !== S.tok) return;
+      if (tok !== S.tok) return false;
       const paper = $('cbtPaper');
+      if (soft) {
+        // Double-buffer: canvas baru sudah 100% jadi di luar layar; ditukar dalam 1 frame, opacity 0.92 -> 1 (150 ms)
+        await new Promise(r => requestAnimationFrame(r));
+        if (tok !== S.tok) return false;
+        cv.classList.add('cbt-swap');
+        paper.style.width = Math.floor(vp.width) + 'px';
+        paper.replaceChildren(cv);
+        requestAnimationFrame(() => { cv.style.opacity = '1'; setTimeout(() => { cv.classList.remove('cbt-swap'); cv.style.opacity = ''; }, 200); });
+        S.lastPage = page;
+        return true;
+      }
       paper.style.width = Math.floor(vp.width) + 'px';
       paper.replaceChildren(cv);
       if (resetScroll || S.lastPage !== page) { stage.scrollTop = 0; stage.scrollLeft = 0; }
       S.lastPage = page;
-    } catch (e) { if (tok === S.tok) console.warn('Render CBT gagal:', e); }
+      return true;
+    } catch (e) { if (tok === S.tok) console.warn('Render CBT gagal:', e); return false; }
   }
+
+  // ===== Segarkan kartu soal aktif saja (status ujian, zoom, header & dock tidak disentuh) =====
+  let isRefreshingCbtCard = false;
+  async function refreshActiveCbtCard() {
+    if (isRefreshingCbtCard || !S.open) return false;
+    isRefreshingCbtCard = true;
+    try {
+      if (!S.doc) { await loadDoc(); return !!S.doc; } // PDF belum termuat: muat ulang dokumennya
+      return await renderPage(false, true);
+    } catch (e) { return false; }
+    finally { isRefreshingCbtCard = false; }
+  }
+  window.refreshActiveCbtCard = refreshActiveCbtCard;
+
+  // ===== Gesture tarik-ke-bawah (dipasang sekali; 1 jari, di puncak scroll, tarikan lurus ke bawah) =====
+  (function () {
+    const stage = $('cbtStage'), ptr = $('cbtPtr'), txt = $('cbtPtrTxt');
+    if (!stage || !ptr) return;
+    const pill = ptr.firstElementChild, MAX = 72, TRIG = 64;
+    let sx = 0, sy = 0, armed = false, active = false, dist = 0;
+    const show = (y, op) => { pill.style.transform = `translateY(${y}px)`; pill.style.opacity = String(op); };
+    const reset = () => {
+      ptr.classList.add('settle'); ptr.classList.remove('ready', 'busy'); show(0, 0);
+      setTimeout(() => { ptr.classList.remove('settle'); txt.textContent = 'Tarik untuk segarkan kartu'; }, 220);
+    };
+    stage.addEventListener('touchstart', e => {
+      armed = active = false; dist = 0;
+      if (!S.open || isRefreshingCbtCard || overlays.length || e.touches.length !== 1) return;
+      if (stage.scrollTop > 1) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, select, .cbt-ov')) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; armed = true;
+    }, { passive: true });
+    stage.addEventListener('touchmove', e => {
+      if (!armed) return;
+      if (e.touches.length !== 1) { armed = false; if (active) { active = false; reset(); } return; } // pinch-zoom: lepas
+      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (!active) {
+        if (dy < 0 || stage.scrollTop > 1) { armed = false; return; }
+        if (!(dy > 12 && dy > Math.abs(dx) * 1.4)) return;
+        active = true; ptr.classList.remove('settle');
+      }
+      if (e.cancelable) e.preventDefault(); // tarikan ditangani di sini: tidak ada reload/bounce halaman penuh
+      dist = Math.min(MAX, (dy - 12) * 0.55); // hambatan elastis
+      show(dist + 44, Math.min(1, dist / 30));
+      const ready = dist >= TRIG;
+      ptr.classList.toggle('ready', ready);
+      txt.textContent = ready ? 'Lepas untuk segarkan' : 'Tarik untuk segarkan kartu';
+    }, { passive: false });
+    const end = async () => {
+      if (!armed) return;
+      armed = false;
+      if (!active) return;
+      active = false;
+      if (dist < TRIG) { reset(); return; }
+      ptr.classList.remove('ready'); ptr.classList.add('busy', 'settle');
+      txt.textContent = 'Menyegarkan...'; show(52, 1);
+      let ok = false;
+      try { ok = await refreshActiveCbtCard(); } catch (e) { ok = false; }
+      if (!ok) { ptr.classList.remove('busy'); txt.textContent = 'Gagal menyegarkan — kartu lama tetap ditampilkan'; await new Promise(r => setTimeout(r, 1400)); }
+      reset();
+    };
+    stage.addEventListener('touchend', end, { passive: true });
+    stage.addEventListener('touchcancel', end, { passive: true });
+  })();
   let roTimer = null;
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!S.open) return; clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120); }).observe($('cbtStage'));
 
@@ -12657,6 +12818,7 @@ function mobileStudyMenuHome() {
     dbt.classList.toggle('cbt-hidden', s.review || s.mode !== 'sim');
     dbt.classList.toggle('on', !!s.doubt[p]);
     $('cbtFinish').textContent = s.review ? 'Lihat Hasil' : 'Selesai & Nilai';
+    if (S.open && S.course) scheduleCbtHash();
   }
   function go(idx) {
     const s = S.sess; if (!s) return;
@@ -12982,8 +13144,22 @@ function mobileStudyMenuHome() {
       try { decorateShelf(); } catch (e) { console.warn('Dekorasi rak CBT gagal:', e); }
       if (!restoreTried) {
         restoreTried = true;
-        const id = (function () { try { return localStorage.getItem(LS_ACTIVE); } catch (e) { return null; } })();
-        if (id) { const c = coursesList.find(x => x.id === id); if (c && isCbt(c)) openCbt(id, { restore: true }); else closeCbt(true, true); }
+        // One-shot #cbt= (di bawah prioritas Opsi B & #edit= milik Editor PDF)
+        const hp = hasAppliedInitialCbtHash ? null : parseCbtHash();
+        hasAppliedInitialCbtHash = true;
+        let editorFirst = false;
+        try { editorFirst = (location.hash || '').indexOf('#edit=') === 0 || !!sessionStorage.getItem('activePdfEditorState'); } catch (e) {}
+        let handled = false;
+        if (hp && !editorFirst) {
+          const c = coursesList.find(x => String(x.id) === String(hp.docId));
+          if (c && isCbt(c)) { openCbt(c.id, { restore: true, hash: hp }); handled = true; }
+          else { clearCbtUrlHash(); releaseBootingCbt(); }
+        } else if (hp) { clearCbtUrlHash(); releaseBootingCbt(); }
+        if (!handled) {
+          const id = (function () { try { return localStorage.getItem(LS_ACTIVE); } catch (e) { return null; } })();
+          if (id) { const c = coursesList.find(x => x.id === id); if (c && isCbt(c)) openCbt(id, { restore: true }); else closeCbt(true, true); }
+          else releaseBootingCbt();
+        }
       } else if (S.open && S.course) {
         const c = coursesList.find(x => x.id === S.course.id);
         if (c) { S.course = c; S.meta = cbtMeta(c) || S.meta; paint(); }
@@ -12994,7 +13170,7 @@ function mobileStudyMenuHome() {
   // Refresh saat ruang Pilihan Ganda terbuka: tampilkan wadahnya lebih dulu (tanpa kedip ke rak)
   (function () {
     let id = null; try { id = localStorage.getItem(LS_ACTIVE); } catch (e) {}
-    if (!id) return;
+    if (!id && !(parseCbtHash() && document.documentElement.classList.contains('ls-auth-cached'))) return;
     document.documentElement.classList.add('cbt-open');
     $('cbtView').classList.remove('cbt-hidden');
     try { $('cbtTitle').textContent = localStorage.getItem('latihansoal_cbt_title') || 'Pilihan Ganda'; } catch (e) {}
