@@ -12675,6 +12675,8 @@ function mobileStudyMenuHome() {
   // ==================== SUARA (Web Audio API, terpisah dari fungsi suara aplikasi) ====================
   // Hanya dipanggil dari tombol jawaban A–E (klik / keyboard). 1 AudioContext bersama aplikasi (lazy-init).
   const cbtAudio = (function () {
+    const CORRECT_PEAK_GAIN = 0.17;  // puncak gain tiap nada sine playCorrectSound (tidak diubah)
+    const WRONG_GAIN = 0.13;         // targetWrongGain buzzer salah (~0.76 x CORRECT_PEAK_GAIN; kekerasan terdengar setara)
     function ctx() {
       try {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -12732,7 +12734,7 @@ function mobileStudyMenuHome() {
       note(c, out, t, { f0: 160, f1: 75, type: 'sine', vol: 0.1, att: 0.003, dur: 0.04 });
     }
     return {
-      unlock,
+      unlock, ctx, CORRECT_PEAK_GAIN, WRONG_GAIN,
       // Hasil ujian Tier 1 (isPeak) / Tier 2: pop + arpeggio naik
       celebrate: isPeak => play((c, out, t) => {
         popBurst(c, out, t);
@@ -12766,11 +12768,29 @@ function mobileStudyMenuHome() {
           note(c, out, t + at, { f0: f * 2, type: 'triangle', vol: 0.025, att: 0.008, dur: 0.08 });
         });
       }),
-      // Cek Langsung salah: 2 nada turun rendah ber-low-pass (~260ms)
+      // Cek Langsung salah: buzzer "TET–TOT" — 2 sawtooth disonan per ketuk -> highpass 180Hz -> lowpass 2kHz (mid-range jelas di speaker HP/PC)
       wrong: () => play((c, out, t) => {
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.7; lp.connect(out);
-        note(c, lp, t, { f0: 293.66, type: 'triangle', vol: 0.18, att: 0.006, dur: 0.12 });
-        note(c, lp, t + 0.11, { f0: 220, f1: 207.65, type: 'triangle', vol: 0.18, att: 0.006, dur: 0.15 });
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180; hp.Q.value = 0.7;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = 0.7;
+        hp.connect(lp); lp.connect(out);
+        const tick = (start, dur, freqs, drop) => {
+          const m = c.createGain(); // wrongMasterGain: envelope datar, tanpa ramp eksponensial ke 0
+          m.gain.setValueAtTime(0.0001, start);
+          m.gain.linearRampToValueAtTime(WRONG_GAIN, start + 0.006);
+          m.gain.setValueAtTime(WRONG_GAIN, start + dur - 0.035);
+          m.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          m.connect(hp);
+          freqs.forEach(f => {
+            const o = c.createOscillator(), g = c.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(f, start);
+            if (drop) { o.frequency.setValueAtTime(f, start + dur * 0.45); o.frequency.linearRampToValueAtTime(f - drop, start + dur); }
+            g.gain.value = 0.5; // 2 osilator x 0.5 = 1.0
+            o.connect(g); g.connect(m);
+            o.start(start); o.stop(start + dur + 0.02);
+          });
+        };
+        tick(t, 0.11, [329.63, 349.23], 0);          // "TET"  E4 + F4, 110ms
+        tick(t + 0.14, 0.22, [261.63, 277.18], 15);   // "TOT"  C4 + C#4, 220ms (+ jeda 30ms), pitch turun 15Hz di ekor
       })
     };
   })();
@@ -13108,8 +13128,12 @@ function mobileStudyMenuHome() {
       if (s.ans[p]) return;
       s.ans[p] = l;
       const k = keyOf(p);
-      if (k) (l === k ? playCorrectSound : playWrongSound)();
-      else playSelectSound(); // kunci belum diisi: klik netral saja
+      if (k) {
+        const ok = l === k;
+        (ok ? playCorrectSound : playWrongSound)();
+        const ac = window._lsAudioCtx;
+        console.log('[CBT-AUDIO]', ok ? 'correct' : 'wrong', { chosen: l, correctKey: k, ctxState: ac ? ac.state : 'none', gain: ok ? cbtAudio.CORRECT_PEAK_GAIN : cbtAudio.WRONG_GAIN });
+      } else playSelectSound(); // kunci belum diisi: klik netral saja
     } else {
       s.ans[p] = s.ans[p] === l ? '' : l;
       if (!s.ans[p]) delete s.ans[p];
