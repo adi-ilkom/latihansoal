@@ -2074,6 +2074,9 @@
           <button type="button" onclick="edResetZoom()" class="px-2 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-300 text-[11px] font-semibold" title="Pas lebar halaman">Pas</button>
         </div>
         </div>
+        <button type="button" id="edBtnMore" aria-label="Menu lainnya" title="Menu lainnya" aria-haspopup="menu" aria-expanded="false" aria-controls="editorMoreMenu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="pointer-events:none;display:block"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+        </button>
       </div>
     </div>
 
@@ -14971,6 +14974,87 @@ function mobileStudyMenuHome() {
       refreshPageBtns();
     }
   }
+  // ---------- Hapus banyak halaman sekaligus (menu ⋮ > Hapus Halaman) — 1 kali pdf-lib + 1 kali buka ulang, 1 langkah Undo ----------
+  function shiftExtraPages(sp, fn) {
+    // Peta per-halaman lain: status Hafal/Netral/Ragu & catatan Flashcard, serta kunci numerik tingkat atas (Trigger per halaman)
+    for (const key of [COURSE_MASTERY_KEY, COURSE_QNOTES_KEY]) {
+      const m = sp[key];
+      if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
+      const out = {};
+      for (const k of Object.keys(m)) { const n = Number(k); if (!Number.isFinite(n) || !/^\d+$/.test(k)) { out[k] = m[k]; continue; } const t = fn(n); if (t !== null) out[String(t)] = m[k]; }
+      sp[key] = out;
+    }
+    const numKeys = Object.keys(sp).filter(k => /^\d+$/.test(k));
+    if (numKeys.length) {
+      const moved = {};
+      numKeys.forEach(k => { const t = fn(Number(k)); if (t !== null) moved[String(t)] = sp[k]; delete sp[k]; });
+      Object.assign(sp, moved);
+    }
+    // Metadata Pilihan Ganda: keys[i] = kunci soal halaman i+1 -> kunci halaman terhapus dibuang, sisanya ikut bergeser
+    const cbt = sp['__cbt__'];
+    if (cbt && typeof cbt === 'object' && Array.isArray(cbt.keys)) {
+      cbt.keys = cbt.keys.filter((_, i) => fn(i + 1) !== null);
+      cbt.updated_at = new Date().toISOString();
+    }
+    return sp;
+  }
+  function cbtKeysOnPages(pages) {
+    try {
+      const sp = (typeof activeCourse !== 'undefined' && activeCourse && activeCourse.saved_pages) || {};
+      const m = sp['__cbt__'];
+      if (!m || typeof m !== 'object' || !Array.isArray(m.keys)) return { has: false, n: 0 };
+      return { has: true, n: pages.filter(p => p >= 1 && p <= m.keys.length).length };
+    } catch (e) { return { has: false, n: 0 }; }
+  }
+  async function pageDelBatch(list) {
+    if (Q.busy || !ed.on || !isStandaloneLocalPdf || !edLocalPdf || edLocalBusy) return false;
+    const total = ed.total || 1;
+    const del = Array.from(new Set((list || []).map(Number))).filter(n => Number.isInteger(n) && n >= 1 && n <= total).sort((a, b) => a - b);
+    if (!del.length || del.length >= total) return false;
+    const delSet = new Set(del);
+    const oldToNew = new Map(); // 1-based: halaman lama -> halaman baru (terhapus = tidak ada di map)
+    let np = 0;
+    for (let p = 1; p <= total; p++) if (!delSet.has(p)) oldToNew.set(p, ++np);
+    const newTotal = np;
+    const fn = n => (oldToNew.has(n) ? oldToNew.get(n) : null);
+    const viewCur = Math.min(Math.max(1, ed.curPage || 1), total);
+    let target = oldToNew.get(viewCur);
+    if (!target) { let k = 0; for (const p of oldToNew.keys()) if (p < viewCur) k++; target = Math.min(Math.max(1, k + 1), newTotal); }
+    Q.busy = true;
+    refreshPageBtns();
+    try {
+      try { annBlurEditor(); } catch (e) {}
+      const doc = await PDFLib.PDFDocument.load(edLocalPdf.bytes.slice(0), { ignoreEncryption: true });
+      for (let i = del.length - 1; i >= 0; i--) doc.removePage(del[i] - 1); // dari belakang agar indeks 0-based tidak bergeser
+      const bytes = await doc.save();
+      const backup = { fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: mergedState(), totalPages: total, lastPage: viewCur };
+      const sp = shiftExtraPages(shiftPages(mergedState(), fn), fn);
+      {
+        let bl = Array.isArray(sp[COURSE_BLANK_PAGES_KEY]) ? sp[COURSE_BLANK_PAGES_KEY].map(Number).map(fn).filter(n => n !== null) : [];
+        bl = Array.from(new Set(bl)).sort((a, b) => a - b);
+        if (bl.length) sp[COURSE_BLANK_PAGES_KEY] = bl; else delete sp[COURSE_BLANK_PAGES_KEY];
+      }
+      const rec = { fileName: edLocalPdf.name, pdfBytes: bytes, savedPages: sp, totalPages: doc.getPageCount(), lastPage: target };
+      exitStudyMode(true);
+      await edLocalOpenRecord(rec, { quiet: true });
+      if (!ed.on) { await edLocalOpenRecord(backup, { quiet: true }); if (ed.on) { pageHistOwner = edLocalPdf; edLocalPendingSave = true; updateHighlightDraftControls(); } return false; }
+      pageHist.push(backup); // 1 langkah Undo ↶ mengembalikan semua halaman, anotasi & __cbt__ sekaligus
+      pageRedo = [];
+      pageHistOwner = edLocalPdf;
+      edLocalPendingSave = true; // belum disimpan: Simpan / Buang & Keluar / Buang Draf
+      updateHighlightDraftControls();
+      if (ed.curPage !== target) { try { edGoToPage(target); } catch (e) {} }
+      toast(`${del.length} halaman dihapus. Tekan Simpan untuk menyimpan permanen.`, 'success');
+      return true;
+    } catch (err) {
+      console.error('Hapus banyak halaman:', err);
+      toast('Gagal menghapus halaman: ' + (err && err.message || err), 'error');
+      return false;
+    } finally {
+      Q.busy = false;
+      refreshPageBtns();
+    }
+  }
   function refreshPageBtns() {
     const add = document.getElementById('qpdfAddPage'), del = document.getElementById('qpdfDelPage');
     const on = !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf);
@@ -15015,7 +15099,301 @@ function mobileStudyMenuHome() {
   if (typeof origLayout === 'function') {
     window.edApplyLayout = function () { const r = origLayout.apply(this, arguments); try { refreshPageBtns(); } catch (e) {} return r; };
   }
-  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), addPageEnd: () => pageOp('add', true), deletePage: () => pageOp('del') };
+  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), addPageEnd: () => pageOp('add', true), deletePage: () => pageOp('del'),
+    deletePages: pageDelBatch, cbtKeysOnPages,
+    canEditPages: () => !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf && edLocalPdf && !Q.busy && !edLocalBusy),
+    docName: () => (edLocalPdf && edLocalPdf.name) || '' };
+})();
+</script>
+<!-- ==================== EDITOR PDF: MENU ⋮ (fitur lanjutan, modular) + MODAL HAPUS HALAMAN ==================== -->
+<style id="edMoreStyle">
+  /* Tombol ⋮: satu elemen. <=1023px: baris 1 tepat setelah Simpan; >=1024px: ujung paling kanan header */
+  #editHeader #edBtnMore { flex: 0 0 auto; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.14); color: #ffffff; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #editHeader #edBtnMore:hover { background: rgba(255, 255, 255, 0.24); }
+  #editHeader #edBtnMore[aria-expanded="true"] { background: rgba(255, 255, 255, 0.30); border-color: rgba(255, 255, 255, 0.45); }
+  #editHeader #edBtnMore:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+  @media (max-width: 1023px) {
+    #editHeader #edGrpL { order: 0; } #editHeader #edDraftBar { order: 0; }
+    #editHeader #edBtnMore { order: 1; }
+    #editHeader #edGrpR { order: 2; }
+  }
+  @media (max-width: 640px) {
+    #editHeader #edBtnMore { width: 30px; }
+    #editHeader #edDraftBar, #editHeader #edBtnUndo, #editHeader #edBtnRedo, #editHeader #edBtnSave { flex-shrink: 0; }
+    #editHeader #edGrpL > button { flex-shrink: 0; }
+    #editHeader #edTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  @media (max-width: 380px) {
+    #editHeader .ed-row { column-gap: 4px; }
+    #editHeader #edGrpL { gap: 6px; }
+    #editHeader #edBtnSave { padding: 0 6px; }
+  }
+
+  /* Menu ⋮: dropdown (PC) / bottom sheet (HP) */
+  #editorMoreBackdrop { position: fixed; inset: 0; z-index: 2147481999; background: transparent; }
+  #editorMoreBackdrop[hidden], #editorMoreMenu[hidden], #edDelPagesModal[hidden] { display: none !important; }
+  #editorMoreMenu { position: fixed; z-index: 2147482000; min-width: 250px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 6px; border-radius: 12px; background: linear-gradient(180deg, #111c2d 0%, #0f172a 100%); border: 1px solid rgba(148, 163, 184, 0.22); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.65); color: #e2e8f0; font-family: inherit; animation: edmIn .12s ease-out; }
+  @keyframes edmIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .editor-more-head { display: none; }
+  .editor-more-item { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 8px 10px; box-sizing: border-box; border: 0; border-radius: 9px; background: transparent; color: #e2e8f0; text-align: left; cursor: pointer; font: inherit; }
+  .editor-more-item:hover:not(:disabled), .editor-more-item:focus-visible { background: rgba(148, 163, 184, 0.12); outline: none; }
+  .editor-more-item:disabled { cursor: not-allowed; opacity: 0.55; }
+  .editor-more-ico { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
+  .editor-more-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .editor-more-lbl { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+  .editor-more-sub { font-size: 11.5px; font-weight: 500; line-height: 1.3; color: #94a3b8; }
+  .editor-more-item.danger .editor-more-lbl { color: #fca5a5; }
+  .editor-more-item.danger .editor-more-ico { background: rgba(239, 68, 68, 0.14); color: #f87171; }
+  @media (max-width: 640px) {
+    #editorMoreBackdrop { background: rgba(2, 6, 23, 0.55); }
+    #editorMoreMenu { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: 100%; max-width: none; min-width: 0; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); animation: edmUp .16s ease-out; }
+    @keyframes edmUp { from { transform: translateY(100%); } to { transform: none; } }
+    .editor-more-head { display: block; width: 38px; height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.4); margin: 2px auto 8px; }
+    .editor-more-item { min-height: 52px; }
+  }
+
+  /* Modal Hapus Halaman (selaras #appConfirmModal) */
+  #edDelPagesModal { position: fixed; inset: 0; z-index: 2147482500; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(2, 6, 23, 0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-family: inherit; }
+  #edDelPagesModal .edp-card { width: min(92vw, 460px); }
+  #edDelPagesModal .edp-ico { background: rgba(239, 68, 68, 0.14); border-color: rgba(248, 113, 113, 0.35); color: #f87171; }
+  #edDelPagesModal .edp-doc { background: rgba(148, 163, 184, 0.10); border-color: rgba(148, 163, 184, 0.25); color: #cbd5e1; white-space: normal; word-break: break-word; }
+  .edp-quick { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(248, 113, 113, 0.35); background: rgba(239, 68, 68, 0.08); color: #fecaca; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .edp-quick:hover { background: rgba(239, 68, 68, 0.16); }
+  .edp-lbl { display: block; margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: #cbd5e1; }
+  .edp-input { width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: #0b1220; color: #f8fafc; font-size: 15px; font-family: inherit; outline: none; }
+  .edp-input:focus { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18); }
+  .edp-input.bad { border-color: #ef4444; }
+  .edp-help { margin-top: 10px; padding: 8px 11px; border-radius: 10px; background: rgba(148, 163, 184, 0.07); border: 1px solid rgba(148, 163, 184, 0.16); color: #94a3b8; font-size: 11.5px; line-height: 1.55; }
+  .edp-help b { color: #e2e8f0; font-weight: 700; }
+  .edp-help code { color: #fde68a; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+  .edp-help ul { margin: 2px 0 0; padding-left: 16px; }
+  .edp-prev { margin-top: 10px; padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1.5; max-height: 118px; overflow-y: auto; overscroll-behavior: contain; word-break: break-word; }
+  .edp-prev:empty { display: none; }
+  .edp-prev.ok { background: rgba(245, 158, 11, 0.10); border: 1px solid rgba(251, 191, 36, 0.30); color: #fde68a; }
+  .edp-prev.err { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; }
+  .edp-prev .edp-cbt { display: block; margin-top: 4px; color: #fdba74; }
+  .edp-cancel { background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0; }
+  .edp-cancel:hover { background: #273449; }
+  .edp-go { background: #dc2626; border: 1px solid #dc2626; color: #ffffff; font-weight: 800; }
+  .edp-go:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
+  .edp-go:disabled { opacity: 0.5; cursor: not-allowed; }
+  @media (max-width: 640px) {
+    #edDelPagesModal .edp-actions { flex-direction: column-reverse; gap: 8px; }
+    #edDelPagesModal .edp-actions .appcfm-btn { width: 100%; flex: 0 0 auto; min-height: 44px; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+
+  // ==================== PARSER NOMOR HALAMAN ====================
+  // Format: "1, 10, 13" | "1,10,13" | "1 7 14 19 20" | "5-8" / "5 - 8" / "5–8" | gabungan "1, 5-8, 10 14"
+  function parseDeletePagesInput(rawText, totalPages) {
+    const total = Math.max(0, parseInt(totalPages, 10) || 0);
+    let s = String(rawText == null ? '' : rawText).trim();
+    if (!s) return { valid: false, pages: [], remaining: total, error: '' };
+    s = s.replace(/[‐-―−﹘﹣－]/g, '-'); // en-dash, em-dash, minus Unicode -> "-"
+    let prev;
+    do { prev = s; s = s.replace(/(\d)\s*-\s*(\d)/g, '$1-$2'); } while (s !== prev); // "5 - 8" -> "5-8"
+    const fail = msg => ({ valid: false, pages: [], remaining: total, error: msg });
+    const RANGE_ERR = 'Format rentang tidak valid. Gunakan contoh seperti 5-8.';
+    const tokens = s.split(/[\s,;]+/).filter(Boolean);
+    if (!tokens.length) return fail('Masukkan nomor halaman, misalnya 1, 5-8, 10.');
+    const set = new Set();
+    for (const tok of tokens) {
+      let a, b;
+      if (/^\d+$/.test(tok)) { a = b = parseInt(tok, 10); }
+      else {
+        const m = /^(\d+)-(\d+)$/.exec(tok);
+        if (m) { a = parseInt(m[1], 10); b = parseInt(m[2], 10); }
+        else if (tok.indexOf('-') >= 0) return fail(RANGE_ERR);
+        else return fail(`"${tok}" bukan nomor halaman yang valid. Gunakan angka, koma, spasi, atau strip (-).`);
+        if (a > b) return fail(`Rentang terbalik (${a}-${b}). Tulis dari kecil ke besar, misalnya ${b}-${a}.`);
+      }
+      if (a < 1 || a > total) return fail(`Halaman ${a} di luar batas dokumen (1–${total}).`);
+      if (b < 1 || b > total) return fail(`Halaman ${b} di luar batas dokumen (1–${total}).`);
+      for (let n = a; n <= b; n++) set.add(n);
+    }
+    const pages = Array.from(set).sort((x, y) => x - y);
+    if (pages.length >= total) return fail('Tidak bisa menghapus semua halaman. Minimal harus tersisa 1 halaman.');
+    return { valid: true, pages, remaining: total - pages.length, error: '' };
+  }
+  window.parseDeletePagesInput = parseDeletePagesInput;
+
+  const edOn = () => { try { return !!(ed && ed.on); } catch (e) { return false; } };
+  const curPage = () => { try { return Math.min(Math.max(1, ed.curPage || 1), ed.total || 1); } catch (e) { return 1; } };
+  const totPages = () => { try { return ed.total || 1; } catch (e) { return 1; } };
+  const canEdit = () => !!(window.QuickPdf && QuickPdf.canEditPages && QuickPdf.canEditPages());
+
+  // ==================== MENU ⋮ (modular: tambah fitur = tambah 1 objek di ITEMS) ====================
+  const ITEMS = [
+    {
+      id: 'delPages', label: 'Hapus Halaman', danger: true, icon: TRASH,
+      sub: () => canEdit() ? 'Hapus satu atau banyak halaman' : 'Khusus PDF Mandiri (Edit PDF dari perangkat)',
+      enabled: () => canEdit() && totPages() > 1,
+      run: () => openDelModal()
+    }
+  ];
+  let menu = null, backdrop = null, btn = null;
+  function buildMenu() {
+    if (menu) return;
+    backdrop = document.createElement('div');
+    backdrop.id = 'editorMoreBackdrop'; backdrop.hidden = true;
+    menu = document.createElement('div');
+    menu.id = 'editorMoreMenu'; menu.hidden = true;
+    menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Menu lainnya');
+    document.body.appendChild(backdrop); document.body.appendChild(menu);
+    backdrop.addEventListener('click', closeMenu);
+    menu.addEventListener('click', e => {
+      const it = e.target.closest && e.target.closest('.editor-more-item');
+      if (!it || it.disabled) return;
+      const def = ITEMS.find(x => x.id === it.dataset.item);
+      closeMenu();
+      if (def) def.run();
+    });
+  }
+  function renderItems() {
+    menu.innerHTML = '<div class="editor-more-head" aria-hidden="true"></div>' + ITEMS.map(it => {
+      const on = !!it.enabled();
+      return `<button type="button" role="menuitem" class="editor-more-item${it.danger ? ' danger' : ''}" data-item="${it.id}"${on ? '' : ' disabled'}>` +
+        `<span class="editor-more-ico">${it.icon}</span><span class="editor-more-txt"><span class="editor-more-lbl">${esc(it.label)}</span>` +
+        `<span class="editor-more-sub">${esc(typeof it.sub === 'function' ? it.sub() : it.sub || '')}</span></span></button>`;
+    }).join('');
+  }
+  function placeMenu() {
+    if (!menu || menu.hidden || window.innerWidth <= 640) { if (menu) { menu.style.left = menu.style.top = menu.style.right = ''; } return; }
+    const r = btn.getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom + 6) + 'px';
+    menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+    menu.style.left = 'auto';
+  }
+  function isMenuOpen() { return !!(menu && !menu.hidden); }
+  function openMenu() {
+    if (!edOn()) return;
+    buildMenu(); renderItems();
+    menu.hidden = false; backdrop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    placeMenu();
+    const first = menu.querySelector('.editor-more-item:not(:disabled)');
+    if (first && window.matchMedia('(hover: hover)').matches) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeMenu() {
+    if (!menu) return;
+    menu.hidden = true; backdrop.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  // ==================== MODAL HAPUS HALAMAN ====================
+  let modal = null, inp = null, prevBox = null, goBtn = null, quickBtn = null, docBadge = null, running = false, lastFocus = null;
+  function buildModal() {
+    if (modal) return;
+    modal = document.createElement('div');
+    modal.id = 'edDelPagesModal'; modal.hidden = true;
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'edpTitle');
+    modal.innerHTML =
+      '<div class="appcfm-card edp-card">' +
+        '<button type="button" class="appcfm-x" data-edp-close aria-label="Tutup">✕</button>' +
+        '<div class="appcfm-head"><div class="appcfm-ico edp-ico">' + TRASH + '</div>' +
+          '<div class="appcfm-hd"><h3 class="appcfm-title" id="edpTitle">Hapus Halaman</h3><span class="appcfm-badge edp-doc"></span></div></div>' +
+        '<button type="button" class="edp-quick"></button>' +
+        '<label class="edp-lbl" for="edpInput">Nomor halaman yang akan dihapus</label>' +
+        '<input id="edpInput" class="edp-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contoh: 1, 5-8, 10 atau 1 7 14 19 20">' +
+        '<div class="edp-help"><b>Format yang didukung:</b><ul>' +
+          '<li><b>Pakai koma:</b> <code>1, 10, 13</code> (dengan atau tanpa spasi)</li>' +
+          '<li><b>Pakai spasi saja:</b> <code>1 7 14 19 20</code></li>' +
+          '<li><b>Rentang pakai strip (-):</b> <code>5-8</code> (menghapus hal. 5, 6, 7, 8)</li>' +
+          '<li><b>Gabungan bebas:</b> <code>1, 5-8, 10 14</code></li></ul></div>' +
+        '<div class="edp-prev" aria-live="polite"></div>' +
+        '<div class="appcfm-actions edp-actions">' +
+          '<button type="button" class="appcfm-btn edp-cancel" data-edp-close>Batal</button>' +
+          '<button type="button" class="appcfm-btn edp-go" disabled>Hapus Halaman</button></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    inp = modal.querySelector('.edp-input'); prevBox = modal.querySelector('.edp-prev');
+    goBtn = modal.querySelector('.edp-go'); quickBtn = modal.querySelector('.edp-quick'); docBadge = modal.querySelector('.edp-doc');
+    modal.addEventListener('click', e => {
+      if (running) return;
+      if (e.target === modal || (e.target.closest && e.target.closest('[data-edp-close]'))) closeDelModal();
+    });
+    inp.addEventListener('input', update);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!goBtn.disabled) run(); } });
+    quickBtn.addEventListener('click', () => { inp.value = String(curPage()); update(); try { inp.focus(); } catch (e) {} });
+    goBtn.addEventListener('click', run);
+  }
+  function update() {
+    const total = totPages();
+    const r = parseDeletePagesInput(inp.value, total);
+    inp.classList.toggle('bad', !!r.error);
+    if (r.valid) {
+      const n = r.pages.length;
+      let html = `Akan menghapus ${n} halaman: ${r.pages.join(', ')} • Tersisa ${r.remaining} halaman`;
+      const cbt = QuickPdf.cbtKeysOnPages ? QuickPdf.cbtKeysOnPages(r.pages) : { has: false, n: 0 };
+      if (cbt.has && cbt.n > 0) html = esc(html) + `<span class="edp-cbt">• ${cbt.n} soal/kunci Pilihan Ganda pada halaman tersebut ikut dihapus dan nomor halaman soal lainnya disesuaikan otomatis.</span>`;
+      else html = esc(html);
+      prevBox.className = 'edp-prev ok'; prevBox.innerHTML = html;
+      goBtn.disabled = running || !canEdit();
+      goBtn.textContent = `Hapus ${n} Halaman`;
+    } else {
+      prevBox.className = 'edp-prev' + (r.error ? ' err' : '');
+      prevBox.textContent = r.error || '';
+      goBtn.disabled = true;
+      goBtn.textContent = 'Hapus Halaman';
+    }
+    return r;
+  }
+  function openDelModal() {
+    if (!edOn() || !canEdit()) { toast('Hapus Halaman hanya tersedia untuk PDF Mandiri (Edit PDF dari perangkat).', 'warning'); return; }
+    buildModal();
+    lastFocus = document.activeElement;
+    const total = totPages(), cur = curPage();
+    const name = (QuickPdf.docName && QuickPdf.docName()) || ($('edTitle') && $('edTitle').textContent) || 'Dokumen';
+    docBadge.textContent = `${name} • Total ${total} halaman`;
+    quickBtn.textContent = `Hapus halaman ini saja (Hal. ${cur})`;
+    inp.value = ''; running = false; update();
+    modal.hidden = false;
+    setTimeout(() => { try { inp.focus(); } catch (e) {} }, 30);
+  }
+  function closeDelModal() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+  async function run() {
+    if (running) return;
+    const r = update();
+    if (!r.valid || !canEdit()) return;
+    running = true;
+    goBtn.disabled = true; goBtn.textContent = 'Menghapus...';
+    try {
+      closeDelModal();
+      toast(`Menghapus ${r.pages.length} halaman...`, 'info');
+      await QuickPdf.deletePages(r.pages);
+    } finally { running = false; }
+  }
+
+  // ==================== BINDING (sekali saja) ====================
+  function init() {
+    btn = $('edBtnMore');
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); isMenuOpen() ? closeMenu() : openMenu(); });
+    const home = $('edBtnHome');
+    if (home) home.addEventListener('pointerdown', () => { closeMenu(); closeDelModal(); }, true);
+    window.addEventListener('resize', () => { if (isMenuOpen()) closeMenu(); });
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (modal && !modal.hidden) { e.preventDefault(); e.stopImmediatePropagation(); if (!running) closeDelModal(); return; }
+      if (isMenuOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); try { btn.focus(); } catch (x) {} }
+    }, true);
+    window.addEventListener('popstate', () => { closeMenu(); closeDelModal(); }, true);
+  }
+  // Keluar dari Editor: tombol Menu (pointerdown) & tombol Back HP (popstate) menutup menu & modal; layar konfirmasi keluar muncul setelahnya
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  window.EditorMoreMenu = { open: openMenu, close: closeMenu, items: ITEMS, openDeletePages: openDelModal };
 })();
 </script>
 <!-- ==================== AUTO-RECOVER SESI 2 LAPIS (penahan keluar + pemulihan setelah refresh) — modul terisolasi ==================== -->
