@@ -1250,16 +1250,36 @@
       });
     })();
   </script>
+  <style id="booting-cbt-css">
+    /* Reload di ruang Pilihan Ganda (#cbt=): Rak/Login/Flashcard dikunci tersembunyi (menang atas style inline JS) + penutup polos berlatar sama dengan #cbtView */
+    html.booting-cbt, html.booting-cbt body { background: #e2e8f0 !important; }
+    html.booting-cbt.dark-mode, html.booting-cbt.dark-mode body { background: #0f172a !important; }
+    html.booting-cbt #dashboardView, html.booting-cbt #dashboardHeader, html.booting-cbt #cbtShelfTabs, html.booting-cbt #courseGrid,
+    html.booting-cbt #studyView, html.booting-cbt #authGate { display: none !important; visibility: hidden !important; }
+    html.booting-cbt::before { content: ''; position: fixed; inset: 0; z-index: 99999; background: #e2e8f0; pointer-events: none; }
+    html.booting-cbt.dark-mode::before { background: #0f172a; }
+    html.booting-cbt::after { content: ''; position: fixed; z-index: 100000; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 9999px; border: 3px solid #cbd5e1; border-top-color: #6366f1; animation: cbtBootSpin .8s linear infinite; pointer-events: none; }
+    html.booting-cbt.dark-mode::after { border-color: #334155; border-top-color: #818cf8; }
+    @keyframes cbtBootSpin { to { transform: rotate(360deg); } }
+  </style>
   <script>
     // Mode Gelap: pasang class sejak milidetik pertama agar tidak berkedip putih saat refresh
     try { if (localStorage.getItem('alat_latihan_dark_mode') === '1') document.documentElement.classList.add('dark-mode'); } catch (e) {}
-    // Reload saat di ruang Pilihan Ganda (#cbt=): tahan Rak agar tidak berkedip; pasti dilepas (timeout pengaman 8 dtk)
-    try {
-      if (/^#cbt=[^&]+/.test(location.hash || '') && document.documentElement.classList.contains('ls-auth-cached')) {
-        document.documentElement.classList.add('booting-cbt');
-        setTimeout(function () { document.documentElement.classList.remove('booting-cbt'); }, 8000);
-      }
-    } catch (e) {}
+    // #cbt= : pasang booting-cbt pada <html> sinkron sebelum <body> digambar. Satu-satunya pelepas: finishCbtBoot() (fallback 10 dtk).
+    (function () {
+      var root = document.documentElement;
+      window.finishCbtBoot = function () {
+        if (!root.classList.contains('booting-cbt')) return;
+        var go = function () { root.classList.remove('booting-cbt'); };
+        if (window.requestAnimationFrame) requestAnimationFrame(go); else go();
+      };
+      try {
+        if ((location.hash || '').indexOf('#cbt=') === 0) {
+          root.classList.add('booting-cbt');
+          setTimeout(function () { try { window.finishCbtBoot(); } catch (e) { root.classList.remove('booting-cbt'); } }, 10000);
+        }
+      } catch (e) {}
+    })();
   </script>
   <script>
     // Sinkron sebelum body digambar: deteksi sesi Editor PDF (kunci sama dgn SS_EDITOR_KEY)
@@ -3770,7 +3790,7 @@
     function authShow(panel, msg) {
       const gate = document.getElementById('authGate');
       // Loading: biarkan tampilan cache apa adanya (tanpa kedip). Form/Retry: sesi tidak valid -> tampilkan login
-      if (panel !== 'loading') document.documentElement.classList.remove('ls-auth-cached');
+      if (panel !== 'loading') { document.documentElement.classList.remove('ls-auth-cached'); try { if (window.finishCbtBoot) window.finishCbtBoot(); } catch (e) {} } // belum login: form Login siap, lepas penutup #cbt=
       gate.classList.remove('auth-hidden');
       document.documentElement.classList.toggle('auth-locked', !document.documentElement.classList.contains('ls-auth-cached'));
       document.getElementById('authLoading').style.display = panel === 'loading' ? '' : 'none';
@@ -12213,9 +12233,6 @@ function mobileStudyMenuHome() {
     .cbt-zoom span { min-width: 34px; }
     .cbt-zoom button { min-width: 22px; padding: 0 4px; }
   }
-  /* Reload dengan #cbt=: Rak tidak sempat tampil terang sebelum ruang Pilihan Ganda siap */
-  html.booting-cbt, html.booting-cbt body { background: #0f172a !important; }
-  html.booting-cbt #dashboardView { visibility: hidden !important; }
 
   /* ===== Mode Gelap #cbtView — palet disalin dari #studyView (Flashcard) ===== */
   html.dark-mode #cbtView { background: #0f172a; color: #f1f5f9; }                        /* = html.dark-mode #studyView */
@@ -12573,7 +12590,7 @@ function mobileStudyMenuHome() {
     clearCbtUrlHash();
     try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.indexOf(SS_CBT) === 0) sessionStorage.removeItem(k); } } catch (e) {}
   }
-  function releaseBootingCbt() { document.documentElement.classList.remove('booting-cbt'); }
+  function releaseBootingCbt() { try { if (window.finishCbtBoot) window.finishCbtBoot(); } catch (e) { document.documentElement.classList.remove('booting-cbt'); } }
   window.clearCbtUrlHash = clearCbtUrlHash;
   window.clearCbtSessionTemp = clearCbtSessionTemp;
   let hasAppliedInitialCbtHash = false;
@@ -12618,20 +12635,20 @@ function mobileStudyMenuHome() {
     $('cbtTitle').textContent = course.title || 'Pilihan Ganda';
     paint();
     setCbtUrlHash({ docId: course.id, idx: sess.idx, mode: sess.mode, order: sess.order });
-    requestAnimationFrame(releaseBootingCbt);
     if (sess.done && !sess.review && sess.result) showResult();
-    await loadDoc();
+    // Penutup dilepas hanya setelah #cbtView tampil DAN kartu soal aktif selesai dirender (atau gagal dimuat)
+    try { await loadDoc(); } finally { releaseBootingCbt(); }
   }
   async function loadDoc() {
     const url = S.course && S.course.soal_url;
     if (!url) { showMsg('URL PDF soal tidak ditemukan.', false); return; }
-    if (S.doc && S.docUrl === url) { hideMsg(); renderPage(true); return; }
+    if (S.doc && S.docUrl === url) { hideMsg(); await renderPage(true); return; }
     showMsg('Memuat PDF soal...', true);
     S.doc = null; S.docUrl = url; $('cbtPaper').replaceChildren();
     try {
       const doc = await pdfjsLib.getDocument(url).promise;
       if (S.docUrl !== url) return;
-      S.doc = doc; hideMsg(); renderPage(true);
+      S.doc = doc; hideMsg(); await renderPage(true);
     } catch (e) {
       console.error(e);
       showMsg('Gagal memuat PDF: ' + (e && e.message ? e.message : e), false);
