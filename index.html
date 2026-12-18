@@ -2863,12 +2863,14 @@
     }
 
     function saveDraftHighlightsLocally() {
-      if (!activeCourse || activeCourse.isLocal) return;
+      if (!activeCourse || activeCourse.isLocal || isDiscardingEditor) return;
       try {
         if (draftHighlights.length > 0) {
           localStorage.setItem(getDraftStorageKey(activeCourse.id), JSON.stringify(draftHighlights));
+          localStorage.setItem(edDraftTsKey(activeCourse.id), String(Date.now()));
         } else {
           localStorage.removeItem(getDraftStorageKey(activeCourse.id));
+          if (!annIsDirty()) localStorage.removeItem(edDraftTsKey(activeCourse.id));
         }
       } catch (e) {}
     }
@@ -3193,8 +3195,78 @@
     function edClearPersistedState() {
       try { sessionStorage.removeItem(SS_EDITOR_KEY); } catch (e) {}
     }
+    // ----- Penjaga Buang & Keluar / Opsi B (draf belum disimpan) -----
+    let draftSessionEpoch = 0;        // naik setiap draf dibuang: penulisan draf yang terlambat dibatalkan
+    let isDiscardingEditor = false;   // true selama Buang & Keluar berjalan: tidak ada penulisan draf apa pun
+    let edDraftDecision = null;       // 'restore' bila pengguna sudah menyetujui pemulihan draf (dialog sudah tampil)
+    let edDraftPrompting = false;
+    function edDirtyNow() {
+      try { return !!(ed.on && activeCourse && (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft())); } catch (e) { return false; }
+    }
+    function edDraftTsKey(id) { return `latihansoal_draft_ts_${id}`; }
+    function edClearLocalDrafts(id) {
+      if (!id) return;
+      try {
+        localStorage.removeItem(getDraftStorageKey(id));
+        localStorage.removeItem(annDraftKey(id));
+        localStorage.removeItem(edDraftTsKey(id));
+      } catch (e) {}
+    }
+    function edLocalDraftInfo(id) {
+      let has = false, ts = 0;
+      try {
+        const h = JSON.parse(localStorage.getItem(getDraftStorageKey(id)) || '[]');
+        if (Array.isArray(h) && h.length) has = true;
+        if (localStorage.getItem(annDraftKey(id))) has = true;
+        ts = Number(localStorage.getItem(edDraftTsKey(id))) || 0;
+      } catch (e) {}
+      return { has, ts };
+    }
+    // Dialog Opsi B: 'restore' | 'discard'. Tombol merah = Buang Draf; ✕/Esc/Back = Pulihkan Draf (tidak pernah menghapus tanpa persetujuan).
+    async function edAskDraftChoice(o) {
+      while (window.isAppConfirmOpen && window.isAppConfirmOpen()) await new Promise(r => setTimeout(r, 200));
+      let when = '';
+      try { if (o && o.ts) when = new Date(o.ts).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) {}
+      const buang = await showAppConfirm({
+        title: 'Draf Belum Disimpan Ditemukan',
+        badge: '⚠ Draf Belum Disimpan',
+        message: 'Ditemukan editan yang belum disimpan dari sesi sebelumnya (halaman di-refresh atau tab tertutup). Pulihkan untuk melanjutkan mengedit, atau buang untuk kembali ke versi tersimpan terakhir.',
+        metaText: `File: ${(o && o.name) || 'Dokumen'}${when ? ' • Draf tercatat ' + when : ''}`,
+        confirmLabel: 'Buang Draf',
+        cancelLabel: 'Pulihkan Draf'
+      });
+      return buang ? 'discard' : 'restore';
+    }
+    window.edAskDraftChoice = edAskDraftChoice;
+    // Buang draf tersimpan (localStorage + IndexedDB Auto-Recover) tanpa menyentuh versi tersimpan di Rak/Supabase/draf manual
+    async function edDiscardStoredDraft(courseId) {
+      draftSessionEpoch++;
+      edClearLocalDrafts(courseId);
+      edClearPersistedState();
+      try { if (window.LsRecovery && window.LsRecovery.discardStored) await window.LsRecovery.discardStored(); } catch (e) {}
+    }
+    // Buang & Keluar: batalkan timer, hapus draf (await), kembalikan state memori ke versi tersimpan
+    async function edDiscardEditorChanges() {
+      draftSessionEpoch++;
+      isDiscardingEditor = true;
+      if (annPersistTimer) { clearTimeout(annPersistTimer); annPersistTimer = null; }
+      const id = activeCourse && activeCourse.id;
+      edClearLocalDrafts(id);
+      edClearLocalDrafts(EDL_ID);
+      try { if (window.LsRecovery && window.LsRecovery.discard) await window.LsRecovery.discard(); } catch (e) { console.warn('Buang draf:', e); }
+      draftHighlights = [];
+      redoHighlightStack = [];
+      annUndo = []; annRedo = []; annRedoKinds = [];
+      annSel = null; annTextSnapTaken = false; annCreateMark = null;
+      try { if (activeCourse) annWork = annClone(getSavedAnnotations(activeCourse)); } catch (e) {}
+      try { cachedTextSelection = null; if (typeof pendingTypingStyle !== 'undefined') pendingTypingStyle = null; } catch (e) {}
+      try { if (typeof savedSelectionRange !== 'undefined') savedSelectionRange = null; } catch (e) {}
+      edLocalPendingSave = false;
+      isEditorDirty = false;
+      edClearLocalDrafts(id);
+    }
     window.addEventListener('beforeunload', (e) => {
-      if (ed.on && isEditorDirty) {
+      if (!isDiscardingEditor && edDirtyNow()) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -3207,12 +3279,16 @@
       // Auto-Recover: bila tab ini punya potret sesi, coretan/teks/foto yang belum disimpan ikut dipulihkan
       let rec = null;
       try { rec = window.LsRecovery ? await window.LsRecovery.rackMeta(st.courseId) : null; } catch (e) { rec = null; }
-      if (!rec) {
-        // Tanpa potret sesi = buang draf yang belum disimpan manual: kembali ke versi simpanan terakhir
-        try {
-          localStorage.removeItem(getDraftStorageKey(st.courseId));
-          localStorage.removeItem(annDraftKey(st.courseId));
-        } catch (e) {}
+      // Opsi B: draf belum disimpan tidak pernah dipulihkan diam-diam; tanyakan Pulihkan / Buang
+      const recHasDraft = !!(rec && window.LsRecovery.metaHasDraft && window.LsRecovery.metaHasDraft(rec));
+      const lsInfo = edLocalDraftInfo(st.courseId);
+      if (recHasDraft || lsInfo.has) {
+        const crs = coursesList.find(c => c.id === st.courseId);
+        edDraftPrompting = true;
+        let ch = 'restore';
+        try { ch = await edAskDraftChoice({ name: (crs && crs.title) || st.courseTitle, ts: recHasDraft ? rec.updatedAt : lsInfo.ts }); } finally { edDraftPrompting = false; }
+        if (ch === 'discard') { await edDiscardStoredDraft(st.courseId); return true; }
+        edDraftDecision = 'restore';
       }
       const opening = openCourseEdit(st.courseId);
       if (rec) window.LsRecovery.applyEditorAnn(rec); // dipasang sebelum halaman dibangun
@@ -4719,7 +4795,10 @@
         isEditorDirty = false;
         edSaving = false;
         if (activeCourse.isLocal) edLocalPendingSave = false;
+        edClearLocalDrafts(activeCourse.id);
         updateHighlightDraftControls();
+        // Draf sementara (timer + IndexedDB Auto-Recover) dibersihkan setelah Simpan benar-benar berhasil
+        try { if (window.LsRecovery && window.LsRecovery.afterSaved) await window.LsRecovery.afterSaved(); } catch (e) { console.warn('Bersihkan draf setelah Simpan:', e); }
         if (ed.on) edRedrawAll(); else renderCurrentPage();
         if (activeCourse.isLocal) showToast(savedCount > 0 ? `✓ ${savedCount} perubahan disimpan sebagai draf di perangkat ini` : '✓ Draf disimpan di perangkat ini', 'success');
         else showToast(savedAnnCount > 0
@@ -8314,10 +8393,15 @@
 
     function annDraftKey(courseId) { return `${LS_DRAFT_ANN_PREFIX}${courseId}`; }
     function annPersistLocal() {
-      if (!activeCourse || activeCourse.isLocal) return;
+      if (!activeCourse || activeCourse.isLocal || isDiscardingEditor) return;
       try {
-        if (annIsDirty()) localStorage.setItem(annDraftKey(activeCourse.id), annSerialize(annWork));
-        else localStorage.removeItem(annDraftKey(activeCourse.id));
+        if (annIsDirty()) {
+          localStorage.setItem(annDraftKey(activeCourse.id), annSerialize(annWork));
+          localStorage.setItem(edDraftTsKey(activeCourse.id), String(Date.now()));
+        } else {
+          localStorage.removeItem(annDraftKey(activeCourse.id));
+          if (!draftHighlights.length) localStorage.removeItem(edDraftTsKey(activeCourse.id));
+        }
       } catch (e) {}
     }
     function annLoadLocal(course) {
@@ -10666,7 +10750,19 @@
 
     async function openCourseEdit(courseId, localCourse) {
       const course = localCourse || coursesList.find(c => c.id === courseId);
-      if (!course || ed.on || activeCourse) return;
+      if (!course || ed.on || activeCourse || edDraftPrompting) return;
+      // Opsi B: draf belum disimpan tidak pernah dimuat diam-diam; pengguna memilih Pulihkan / Buang dulu
+      const decided = edDraftDecision; edDraftDecision = null;
+      if (!course.isLocal && decided !== 'restore') {
+        const di = edLocalDraftInfo(course.id);
+        if (di.has) {
+          edDraftPrompting = true;
+          let ch = 'restore';
+          try { ch = await edAskDraftChoice({ name: course.title, ts: di.ts }); } finally { edDraftPrompting = false; }
+          if (ch === 'discard') await edDiscardStoredDraft(course.id);
+          if (ed.on || activeCourse) return;
+        }
+      }
       closeFilesModal(true);
       isStandaloneLocalPdf = !!course.isLocal; // Mode PDF Lokal / Mandiri: tanpa cloud, tanpa entri rak
 
@@ -11313,9 +11409,20 @@
           cancelLabel: 'Batal, Lanjutkan Edit'
         });
         if (!ok) return false;
+        await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf IndexedDB/storage terhapus (await), memori bersih
       }
-      // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
-      exitStudyMode(!!fromPopstate && !historyTrapActive);
+      const discId = activeCourse && activeCourse.id;
+      try {
+        // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
+        exitStudyMode(!!fromPopstate && !historyTrapActive);
+      } finally {
+        if (isDiscardingEditor) {
+          edClearLocalDrafts(discId);
+          isEditorDirty = false;
+          isDiscardingEditor = false; // siap untuk sesi pembukaan dokumen berikutnya
+          try { if (window.LsRecovery && window.LsRecovery.endDiscard) window.LsRecovery.endDiscard(); } catch (e) {}
+        }
+      }
       return true;
     }
 
@@ -14426,7 +14533,8 @@ function mobileStudyMenuHome() {
   }
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
   const idbGet = k => withTimeout(idb('readonly', st => st.get(k)).catch(() => null), 8000);
-  const idbPut = (k, v) => idb('readwrite', st => st.put(v, k));
+  // guard() dicek tepat saat transaksi dibuat: bila draf sudah dibuang (epoch berubah), put dilewati
+  const idbPut = (k, v, guard) => idb('readwrite', st => (guard && !guard()) ? null : st.put(v, k));
   const idbDel = k => idb('readwrite', st => st.delete(k)).catch(() => {});
   // Bersihkan rekaman tab lama (> 3 hari) agar penyimpanan tidak menumpuk
   function sweepOld() {
@@ -14522,7 +14630,12 @@ function mobileStudyMenuHome() {
 
   // ---------- Checkpoint (debounce 350 ms; biner PDF hanya ditulis saat berganti) ----------
   let timer = 0, booting = false, lastBlobRef = null, lastView = null, chain = Promise.resolve();
-  function touch() { if (booting) return; clearTimeout(timer); timer = setTimeout(flush, 350); }
+  let epoch = 0, discarding = false; // epoch naik setiap draf dibuang; discarding = true selama Buang & Keluar
+  function metaHasDraft(m) {
+    const E = m && m.editor;
+    return !!(E && ((E.draftHighlights && E.draftHighlights.length) || E.annDirty || E.pendingSave));
+  }
+  function touch() { if (booting || discarding) return; clearTimeout(timer); timer = setTimeout(flush, 350); }
   function clearAll() {
     try { sessionStorage.removeItem(SS_META); } catch (e) {}
     lastBlobRef = null;
@@ -14530,21 +14643,25 @@ function mobileStudyMenuHome() {
   }
   function flush() {
     clearTimeout(timer); timer = 0;
-    if (booting) return;
+    if (booting || discarding) return;
+    const ep = epoch, live = () => ep === epoch && !discarding;
     let meta;
     try { meta = buildMeta(); } catch (e) { console.warn('Auto-Recover: potret gagal', e); return; }
     const prevView = lastView;
     lastView = meta.activeView;
     if (meta.activeView === 'home') { if (prevView !== 'home') clearAll(); return; }
     const light = { activeView: meta.activeView, updatedAt: meta.updatedAt, courseId: meta.courseId || null, parentMode: meta.parentMode || null, currentPage: meta.currentPage || meta.idx || 0, fileName: meta.fileName || '' };
+    if (!live()) return;
     try { sessionStorage.setItem(SS_META, JSON.stringify(light)); } catch (e) {}
     let bytesRef = null, nm = '';
     try {
       if (meta.parentMode === 'standalone' && edLocalPdf && edLocalPdf.bytes && edLocalPdf.bytes !== lastBlobRef) { bytesRef = edLocalPdf.bytes; nm = edLocalPdf.name; lastBlobRef = bytesRef; }
     } catch (e) {}
     chain = chain.then(async () => {
-      if (bytesRef) await idbPut(K_BLOB, { name: nm, bytes: bytesRef, savedAt: Date.now() });
-      await idbPut(K_META, meta);
+      if (!live()) { if (bytesRef && lastBlobRef === bytesRef) lastBlobRef = null; return; }
+      if (bytesRef) await idbPut(K_BLOB, { name: nm, bytes: bytesRef, savedAt: Date.now() }, live);
+      if (!live()) return;
+      await idbPut(K_META, meta, live);
     }).catch(err => {
       if (bytesRef && lastBlobRef === bytesRef) lastBlobRef = null; // coba tulis ulang pada checkpoint berikutnya
       console.warn('Auto-Recover: gagal menyimpan sesi', err);
@@ -14569,9 +14686,37 @@ function mobileStudyMenuHome() {
 
   // Lapis 1: peringatan resmi browser saat refresh / tutup tab
   window.addEventListener('beforeunload', e => {
+    if (discarding) return;
     if (!booting) flush();
     if (hasActiveUnsavedWork()) { e.preventDefault(); e.returnValue = ''; }
   });
+
+  // ---------- Buang draf / Simpan berhasil ----------
+  // Buang & Keluar: epoch++ + batalkan timer, lalu hapus draf IndexedDB (await sampai transaksi selesai)
+  async function discard() {
+    epoch++; discarding = true;
+    clearTimeout(timer); timer = 0;
+    lastBlobRef = null;
+    try { sessionStorage.removeItem(SS_META); } catch (e) {}
+    chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
+    await chain;
+  }
+  function endDiscard() { discarding = false; lastView = null; }
+  // Buang Draf (setelah refresh): hapus draf lalu langsung lepaskan penjaga
+  async function discardStored() {
+    await discard();
+    pending = null; booting = false;
+    endDiscard();
+  }
+  // Setelah Simpan sukses: batalkan timer tertunda, hapus draf lama (await), tulis potret bersih tanpa draf
+  async function afterSaved() {
+    epoch++;
+    clearTimeout(timer); timer = 0;
+    lastBlobRef = null;
+    chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
+    await chain;
+    flush();
+  }
 
   // ---------- Pemulihan ----------
   function applyEditorAnn(E) {
@@ -14658,7 +14803,14 @@ function mobileStudyMenuHome() {
         if (!m || !m.editor || m.parentMode !== 'standalone') throw new Error('Data sesi kosong/korup');
         const blob = await idbGet(K_BLOB);
         if (!blob || !blob.bytes) throw new Error('PDF sesi tidak ditemukan');
+        // Opsi B: draf belum disimpan tidak dipulihkan diam-diam
+        const hasDraft = metaHasDraft(m);
+        if (hasDraft) {
+          const ch = await window.edAskDraftChoice({ name: m.editor.fileName || blob.name, ts: m.updatedAt });
+          if (ch === 'discard') { await discardStored(); finish(false); return; }
+        }
         await restoreStandalone(m, blob);
+        if (hasDraft) { edLocalSig = null; try { updateHighlightDraftControls(); } catch (e) {} } // Simpan tetap menyala (isDirty = true)
         if (pending.activeView === 'split_soal') await restoreSplit(m);
         finish(computeView() === pending.activeView);
       } else {
@@ -14678,6 +14830,7 @@ function mobileStudyMenuHome() {
 
   window.LsRecovery = {
     touch, flush, computeView, hasActiveUnsavedWork,
+    discard, endDiscard, discardStored, afterSaved, metaHasDraft,
     // Dipakai tryRestoreEditorFromSession (Mode Rak) setelah rak termuat
     async rackMeta(courseId) {
       if (!isRackView(pending)) return null;
