@@ -12362,6 +12362,34 @@ function mobileStudyMenuHome() {
     #cbtView.cbt-fs .cbt-opt { height: 38px; }
     #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
   }
+  /* PC Layar Penuh — dock 1 baris: [‹ Sebelumnya] · [A B C D] · [Ragu-ragu  Selesai & Nilai  Berikutnya ›]
+     .cbt-nav & .cbt-mid jadi display:contents (DOM tidak diubah; HP & mode normal tetap). --cbt-fs-safe-b = cadangan tinggi taskbar
+     saat browser menutup seluruh layar (fullscreen) tetapi taskbar Windows tetap tampil di atasnya. */
+  @media (min-width: 641px) {
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool { padding: 4px 0 2px; margin: 0; min-height: 0; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-stage { align-items: flex-start; padding: 2px 12px 4px; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; row-gap: 5px; width: 100%; max-width: none; margin: 0; padding: 6px 16px calc(8px + var(--cbt-fs-safe-b, 0px)); position: relative; z-index: 5; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mid { display: contents; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb { order: 0; flex: 0 0 100%; min-height: 15px; padding: 1px 0; margin: 0; line-height: 1.2; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtPrev { order: 1; margin-right: auto; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { order: 2; display: flex; gap: 8px; flex: 0 0 auto; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtDoubt { order: 3; margin-left: auto; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtDoubt.cbt-hidden + #cbtFinish { margin-left: auto; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtFinish { order: 4; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtNext { order: 5; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { flex: 0 0 auto; width: 76px; min-width: 0; height: 40px; font-size: 19px; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { flex: 0 0 auto; width: auto; height: 40px; padding: 0 14px; white-space: nowrap; }
+  }
+  @media (min-width: 641px) and (max-width: 1180px) {
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { width: 58px; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { padding: 0 10px; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { column-gap: 6px; padding-left: 10px; padding-right: 10px; }
+  }
+  @media (min-width: 641px) and (max-width: 900px) {
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { width: 44px; font-size: 17px; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { gap: 5px; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn .cbt-nlbl { display: none; } /* tablet sempit: panah saja, aria-label tetap */
+  }
   /* Kapsul melayang khusus HP (disembunyikan di PC) */
   #cbtFsExitPill { display: none; }
   @media (max-width: 640px) {
@@ -13372,6 +13400,19 @@ function mobileStudyMenuHome() {
     if (cbtFsPillTimer) clearTimeout(cbtFsPillTimer);
     cbtFsPillTimer = setTimeout(hideFsPill, 3000);
   }
+  // Taskbar Windows bisa tetap tampil di atas layar fullscreen (Brave/Chrome di Windows 10): cadangkan tingginya di dasar dock.
+  function fsSafeBottom() {
+    const v = $('cbtView'); if (!v) return;
+    let px = 0;
+    try {
+      const full = !!(document.fullscreenElement || document.webkitFullscreenElement) || window.innerHeight >= screen.height - 1;
+      const bar = (screen.height || 0) - (screen.availHeight || 0); // taskbar di bawah (bila disembunyikan otomatis = 0)
+      if (S.fsOn && window.innerWidth > 640 && full && bar > 0 && bar <= 96) px = bar;
+    } catch (e) {}
+    v.style.setProperty('--cbt-fs-safe-b', px + 'px');
+  }
+  window.addEventListener('resize', () => { if (S.open && S.fsOn) fsSafeBottom(); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (S.open && S.fsOn) { fsSafeBottom(); fsRefit(); } }));
   function fsRefit() { requestAnimationFrame(() => requestAnimationFrame(() => { if (S.open) renderPage(false); })); }
   // HP Layar Penuh: ketuk kartu PDF -> kapsul ✕ muncul (auto-hide 3 dtk) / ketuk lagi -> sembunyi. Pointer Events saja = 1 sumber, tanpa dobel touchend+click
   (function bindFsTap() {
@@ -13403,6 +13444,8 @@ function mobileStudyMenuHome() {
     S.zoomBeforeFs = S.zoom; S.zoom = 1; // muat utuh lebar & tinggi di ruang Layar Penuh
     try { window.scrollTo(0, 0); } catch (e) {}
     hideFsPill(); fsPill();
+    if (window.innerWidth > 640) { $('cbtView').setAttribute('data-cbt-fs-layout', 'pc-single-row'); console.log('[CBT-FS] pc-single-row active'); }
+    fsSafeBottom();
     if (window.innerWidth > 640) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); S.fsReal = !!r; if (r && r.catch) r.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; } }
     paint(); fsRefit();
   }
@@ -13411,6 +13454,7 @@ function mobileStudyMenuHome() {
     S.fsOn = false; $('cbtView').classList.remove('cbt-fs');
     document.documentElement.classList.remove('cbt-fullscreen-active'); document.body.classList.remove('cbt-fullscreen-active');
     hideFsPill();
+    $('cbtView').removeAttribute('data-cbt-fs-layout'); $('cbtView').style.removeProperty('--cbt-fs-safe-b');
     if (typeof S.zoomBeforeFs === 'number') { S.zoom = S.zoomBeforeFs; S.zoomBeforeFs = null; }
     try { window.scrollTo(0, 0); } catch (e) {}
     if (S.fsReal) { S.fsReal = false; try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {} }
