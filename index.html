@@ -12352,23 +12352,22 @@ function mobileStudyMenuHome() {
   html.cbt-open.dark-mode #cbtView.cbt-fs .cbt-bottom { background: #1e293b; box-shadow: 0 0 0 100vmax #1e293b; clip-path: inset(0 -100vmax); }
   #cbtView.cbt-fs .cbt-opt { height: 46px; }
   #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
-  /* ===== PC Layar Penuh — 2 baris terpusat: [A B C D] / [‹ Sebelumnya · Ragu-ragu · Selesai & Nilai · Berikutnya ›]
-     Susunan: slot ✕ (27px) · area kartu flex 1 (padding 4px 12px, kartu diskalakan penuh oleh renderPage) · dock rapat ke dasar
-     (garis atas 1px, padding 8px 16px 6px). Tanpa cadangan ruang taskbar. ===== */
+  /* ===== PC Layar Penuh — 2 baris ringkas terpusat: [A B C D] / [‹ Sebelumnya · Ragu-ragu · Selesai & Nilai · Berikutnya ›]
+     Susunan rapat dari atas: slot ✕ (26px) · 8px · kartu · 8px · dock. Sisa tinggi (termasuk area taskbar --cbt-fs-safe-b) ada di paling bawah.
+     Tinggi kartu dihitung JS (renderPage) dari tinggi #cbtView dikurangi slot, dock, 2×gap & cadangan taskbar. ===== */
   @media (min-width: 641px) {
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs { position: fixed; inset: 0; width: 100%; height: 100%; max-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; margin: 0; padding: 0; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool { flex: 0 0 auto; padding: 3px 0 2px; margin: 0; min-height: 0; line-height: 1; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs { --cbt-pc-fs-gap: 8px; justify-content: flex-start; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool { padding: 4px 0 0; margin: 0; min-height: 0; line-height: 1; }
     html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { height: 22px; padding: 0 10px; font-size: 11px; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-stage { flex: 1 1 0%; min-height: 0; width: 100%; max-width: none; padding: 4px 12px; margin: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; box-sizing: border-box; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-paper { flex: none; margin: 0; max-width: 100%; max-height: 100%; overflow: hidden; box-sizing: border-box; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { flex: 0 0 auto; margin: auto 0 0; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; max-width: none; padding: 8px 16px 6px; min-height: 0; position: relative; z-index: 5; box-sizing: border-box; border-top: 1px solid #cbd5e1; }
-    html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { border-top-color: #334155; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-stage { flex: 0 1 auto; min-height: 0; overflow: hidden; margin: 0; padding: var(--cbt-pc-fs-gap) 12px; display: flex; align-items: flex-start; justify-content: center; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-paper { margin: 0; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; max-width: none; margin: 0; padding: 0 16px 6px; position: relative; z-index: 5; }
     html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom::before { display: none; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb { margin: 0 0 -1px; padding: 0; min-height: 0; font-size: 12px; line-height: 1.15; text-align: center; } /* jarak ke A–D = gap 5 - 1 = 4px */
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb { margin: 0; padding: 1px 0 2px; min-height: 0; font-size: 12px; line-height: 1.15; text-align: center; }
     body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb:empty, body.cbt-fullscreen-active #cbtView.cbt-fs[data-cbt-mode="sim"] .cbt-fb { display: none !important; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { width: 100%; max-width: 560px; gap: 8px; margin: 0; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { width: 100%; max-width: 560px; gap: 8px; }
     body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { height: 33px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav { display: flex; width: 100%; max-width: 560px; gap: 6px; margin: 0; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav { display: flex; width: 100%; max-width: 560px; gap: 6px; }
     body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mid { display: contents; }
     body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { flex: 1 1 0; min-width: 0; width: auto; height: 31px; padding: 0 10px; font-size: 12px; line-height: 1; border-radius: 8px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
     body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-arw { width: 13px; height: 13px; }
@@ -12971,10 +12970,12 @@ function mobileStudyMenuHome() {
         sw = Math.max(120, stage.clientWidth - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0));
         mh = Math.max(120, stage.clientHeight - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0));
         if (S.fsOn && !mob) {
-          // PC Layar Penuh: area kartu flex 1 -> ukur kotaknya langsung (dikurangi padding 24px/8px), bulat ke bawah agar tak meluap 1px
-          const rb = stage.getBoundingClientRect();
-          sw = Math.max(120, Math.floor(rb.width - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0)));
-          mh = Math.max(120, Math.floor(rb.height - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0)));
+          // PC Layar Penuh: stage mengikuti tinggi kartu -> hitung dari kotak #cbtView (slot ✕ + 2×gap + dock + cadangan taskbar)
+          const view = $('cbtView'), topEl2 = $('cbtTop'), dock = view.querySelector('.cbt-bottom'), fb = $('cbtFb');
+          const safeB = parseFloat(getComputedStyle(view).getPropertyValue('--cbt-fs-safe-b')) || 0;
+          const fbHidden = !fb || getComputedStyle(fb).display === 'none';
+          const fbReserve = (S.sess && S.sess.mode === 'check' && !S.sess.review && fbHidden) ? 22 : 0; // pita feedback Cek Langsung (17px + gap 5px) muncul tanpa mengubah kartu
+          mh = Math.max(120, view.clientHeight - (topEl2 ? topEl2.offsetHeight : 0) - (dock ? dock.offsetHeight : 0) - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0) - safeB - fbReserve);
         }
       }
       // Scroll dokumen: tinggi kartu "Pas" = layar dikurangi bilah atas (sticky) & dock bawah (sticky), bukan tinggi stage
@@ -13006,7 +13007,7 @@ function mobileStudyMenuHome() {
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
     if (!S.open) return;
     const stg = $('cbtStage'), w = stg.clientWidth, mobile = window.innerWidth <= 640, locked = mobile || S.fsOn;
-    const vh = locked ? stg.clientHeight : window.innerHeight; // HP & Layar Penuh: area kartu flex 1 (tinggi tidak bergantung isi; ikut berubah saat pita feedback muncul) // HP & Layar Penuh: stage terkunci (tinggi tidak bergantung isi); PC normal: stage memanjang mengikuti kartu
+    const vh = (S.fsOn && !mobile) ? $('cbtView').clientHeight : (locked ? stg.clientHeight : window.innerHeight); // HP & Layar Penuh: stage terkunci (tinggi tidak bergantung isi); PC normal: stage memanjang mengikuti kartu
     if (w === roW && Math.abs(vh - roH) < (locked ? 3 : 120)) return;
     roW = w; roH = vh;
     clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120);
@@ -13390,7 +13391,24 @@ function mobileStudyMenuHome() {
     if (cbtFsPillTimer) clearTimeout(cbtFsPillTimer);
     cbtFsPillTimer = setTimeout(hideFsPill, 3000);
   }
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (S.open && S.fsOn) fsRefit(); }));
+  // Taskbar Windows bisa tetap tampil di atas layar fullscreen (Brave/Chrome di Windows 10): cadangkan tingginya di dasar dock.
+  function fsSafeBottom() {
+    const v = $('cbtView'); if (!v) return;
+    let px = 0;
+    try {
+      const full = !!(document.fullscreenElement || document.webkitFullscreenElement) || window.innerHeight >= screen.height - 1;
+      const bar = (screen.height || 0) - (screen.availHeight || 0); // taskbar di bawah (bila disembunyikan otomatis = 0)
+      if (S.fsOn && window.innerWidth > 640 && full && bar > 0 && bar <= 96) px = bar;
+    } catch (e) {}
+    v.style.setProperty('--cbt-fs-safe-b', px + 'px');
+  }
+  let fsResizeT = 0;
+  window.addEventListener('resize', () => {
+    if (!(S.open && S.fsOn)) return;
+    fsSafeBottom();
+    if (window.innerWidth > 640) { clearTimeout(fsResizeT); fsResizeT = setTimeout(() => { if (S.open && S.fsOn) renderPage(false); }, 120); }
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (S.open && S.fsOn) { fsSafeBottom(); fsRefit(); } }));
   function fsRefit() { requestAnimationFrame(() => requestAnimationFrame(() => { if (S.open) renderPage(false); })); }
   // HP Layar Penuh: ketuk kartu PDF -> kapsul ✕ muncul (auto-hide 3 dtk) / ketuk lagi -> sembunyi. Pointer Events saja = 1 sumber, tanpa dobel touchend+click
   (function bindFsTap() {
@@ -13422,7 +13440,8 @@ function mobileStudyMenuHome() {
     S.zoomBeforeFs = S.zoom; S.zoom = 1; // muat utuh lebar & tinggi di ruang Layar Penuh
     try { window.scrollTo(0, 0); } catch (e) {}
     hideFsPill(); fsPill();
-    if (window.innerWidth > 640) { $('cbtView').setAttribute('data-cbt-fs-layout', 'pc-two-row-max'); console.log('[CBT-FS] pc-two-row-max active'); }
+    if (window.innerWidth > 640) { $('cbtView').setAttribute('data-cbt-fs-layout', 'pc-two-row-compact'); console.log('[CBT-FS] pc-two-row-compact active'); }
+    fsSafeBottom();
     if (window.innerWidth > 640) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); S.fsReal = !!r; if (r && r.catch) r.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; } }
     paint(); fsRefit();
   }
