@@ -1997,9 +1997,10 @@
     <div id="editHeader" class="shrink-0 bg-slate-900 text-white shadow-md">
       <div class="ed-row px-2.5">
         <div id="edGrpL" class="ed-grp">
-        <button type="button" onclick="edBack()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 transition inline-flex items-center gap-1" title="Kembali ke daftar mata kuliah">
-          <span>‹</span><span>Kembali</span>
+        <button type="button" id="edBtnHome" onclick="edBack()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 transition inline-flex items-center gap-1" title="Kembali ke Menu" aria-label="Kembali ke Menu" style="white-space:nowrap;flex-shrink:0;touch-action:manipulation;cursor:pointer;min-height:32px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;flex-shrink:0"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="ed-home-txt" style="pointer-events:none"></span>
         </button>
+        <style>#edBtnHome .ed-home-txt::before{content:"Kembali ke Menu"}@media (max-width:768px){#edBtnHome .ed-home-txt::before{content:"Menu"}}</style>
         <h2 id="edTitle" class="font-bold text-sm truncate"></h2>
         </div>
         <div id="edDraftBar">
@@ -3243,7 +3244,7 @@
       draftSessionEpoch++;
       edClearLocalDrafts(courseId);
       edClearPersistedState();
-      try { if (window.LsRecovery && window.LsRecovery.discardStored) await window.LsRecovery.discardStored(); } catch (e) {}
+      try { if (window.LsRecovery && window.LsRecovery.discardStored) await Promise.race([window.LsRecovery.discardStored(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     }
     // Buang & Keluar: batalkan timer, hapus draf (await), kembalikan state memori ke versi tersimpan
     async function edDiscardEditorChanges() {
@@ -3253,7 +3254,7 @@
       const id = activeCourse && activeCourse.id;
       edClearLocalDrafts(id);
       edClearLocalDrafts(EDL_ID);
-      try { if (window.LsRecovery && window.LsRecovery.discard) await window.LsRecovery.discard(); } catch (e) { console.warn('Buang draf:', e); }
+      try { if (window.LsRecovery && window.LsRecovery.discard) await Promise.race([window.LsRecovery.discard(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { console.warn('Buang draf:', e); }
       draftHighlights = [];
       redoHighlightStack = [];
       annUndo = []; annRedo = []; annRedoKinds = [];
@@ -11409,25 +11410,43 @@
     }
 
     // ----- Keluar, sinkron cloud, teardown -----
+    let edClosing = false; // penjaga double-tap; selalu dilepas lewat finally
     async function edBack(fromPopstate = false) {
-      if (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft()) {
-        const fileName = (isStandaloneLocalPdf ? (edLocalPdf && edLocalPdf.name) : (activeCourse && activeCourse.title)) || 'Dokumen';
-        const tot = ed.total || 1, cur = Math.min(Math.max(1, ed.curPage || 1), tot);
-        const ok = await showAppConfirm({
-          title: 'Keluar Tanpa Menyimpan?',
-          badge: '⚠ Perubahan Belum Disimpan',
-          message: 'Perubahan pada dokumen ini belum disimpan. Jika kembali ke beranda sekarang, editan terakhir Anda akan ditinggalkan.',
-          metaText: `File: ${fileName} • Hal ${cur} / ${tot}`,
-          confirmLabel: 'Buang & Keluar',
-          cancelLabel: 'Batal, Lanjutkan Edit'
-        });
-        if (!ok) return false;
-        await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf IndexedDB/storage terhapus (await), memori bersih
-      }
-      const discId = activeCourse && activeCourse.id;
+      if (edClosing) return false;
+      edClosing = true;
+      let discId = null;
       try {
-        // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
-        exitStudyMode(!!fromPopstate && !historyTrapActive);
+        if (!ed.on || !activeCourse) return false;
+        discId = activeCourse.id;
+        if (edDirtyNow()) {
+          const fileName = (isStandaloneLocalPdf ? (edLocalPdf && edLocalPdf.name) : (activeCourse && activeCourse.title)) || 'Dokumen';
+          const tot = ed.total || 1, cur = Math.min(Math.max(1, ed.curPage || 1), tot);
+          const ok = await showAppConfirm({
+            title: 'Keluar Tanpa Menyimpan?',
+            badge: '⚠ Perubahan Belum Disimpan',
+            message: 'Perubahan pada dokumen ini belum disimpan. Jika kembali ke beranda sekarang, editan terakhir Anda akan ditinggalkan.',
+            metaText: `File: ${fileName} • Hal ${cur} / ${tot}`,
+            confirmLabel: 'Buang & Keluar',
+            cancelLabel: 'Batal, Lanjutkan Edit'
+          });
+          if (!ok) return false;
+          await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf IndexedDB/storage terhapus (dengan batas waktu), memori bersih
+        }
+        // Perpindahan layar instan: Rak tampil di tick ini; pembersihan berat (kanvas, render task, blob) menyusul setelah paint
+        try {
+          document.getElementById('editView').classList.add('hidden');
+          document.getElementById('dashboardView').classList.remove('hidden');
+          window.scrollTo(0, 0);
+        } catch (e) {}
+        await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; try { requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) {} setTimeout(go, 60); });
+        try {
+          // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
+          exitStudyMode(!!fromPopstate && !historyTrapActive);
+        } catch (err) {
+          console.error('Keluar editor:', err);
+          try { ed.on = false; activeCourse = null; isEditorDirty = false; document.getElementById('editView').classList.add('hidden'); document.getElementById('dashboardView').classList.remove('hidden'); } catch (e) {}
+        }
+        return true;
       } finally {
         if (isDiscardingEditor) {
           edClearLocalDrafts(discId);
@@ -11435,8 +11454,8 @@
           isDiscardingEditor = false; // siap untuk sesi pembukaan dokumen berikutnya
           try { if (window.LsRecovery && window.LsRecovery.endDiscard) window.LsRecovery.endDiscard(); } catch (e) {}
         }
+        edClosing = false;
       }
-      return true;
     }
 
     function edTeardown() {
@@ -14548,7 +14567,7 @@ function mobileStudyMenuHome() {
   const idbGet = k => withTimeout(idb('readonly', st => st.get(k)).catch(() => null), 8000);
   // guard() dicek tepat saat transaksi dibuat: bila draf sudah dibuang (epoch berubah), put dilewati
   const idbPut = (k, v, guard) => idb('readwrite', st => (guard && !guard()) ? null : st.put(v, k));
-  const idbDel = k => idb('readwrite', st => st.delete(k)).catch(() => {});
+  const idbDel = k => withTimeout(idb('readwrite', st => st.delete(k)).catch(() => {}), 1500); // anti-hang: tidak pernah menggantung
   // Bersihkan rekaman tab lama (> 3 hari) agar penyimpanan tidak menumpuk
   function sweepOld() {
     const limit = Date.now() - 3 * 864e5;
@@ -14714,7 +14733,7 @@ function mobileStudyMenuHome() {
     lastBlobRef = null;
     try { sessionStorage.removeItem(SS_META); } catch (e) {}
     chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
-    await chain;
+    await withTimeout(chain, 1500);
   }
   function endDiscard() { discarding = false; lastView = null; }
   // Buang Draf (setelah refresh): hapus draf lalu langsung lepaskan penjaga
@@ -14729,7 +14748,7 @@ function mobileStudyMenuHome() {
     clearTimeout(timer); timer = 0;
     lastBlobRef = null;
     chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
-    await chain;
+    await withTimeout(chain, 1500);
     flush();
   }
 
