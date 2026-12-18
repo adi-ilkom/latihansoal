@@ -12668,7 +12668,11 @@ function mobileStudyMenuHome() {
         `<div class="cbt-card-b"><div class="cbt-confirm-msg">${msg}</div></div>` +
         `<div class="cbt-card-f"><button type="button" class="cbt-btn" data-cbt-close>Batal</button><button type="button" class="cbt-btn ${tone || 'pri'}" data-ok>${esc(okLabel || 'Ya')}</button></div></div>`,
         () => { if (!done) { done = true; res(false); } });
-      ov.querySelector('[data-ok]').addEventListener('click', () => { done = true; closeOverlay(ov, true); res(true); });
+      ov.querySelector('[data-ok]').addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (done) return; done = true; // hanya 1 aksi per dialog (Ya / Batal / ✕ / backdrop)
+        closeOverlay(ov, true); res(true);
+      });
     });
   }
 
@@ -12934,7 +12938,7 @@ function mobileStudyMenuHome() {
   function showMsg(t, spin) { $('cbtMsg').classList.remove('cbt-hidden'); $('cbtMsg').querySelector('.cbt-spin').classList.toggle('cbt-hidden', !spin); $('cbtMsgText').textContent = t; }
   function hideMsg() { $('cbtMsg').classList.add('cbt-hidden'); }
   function closeCbt(fromPop, silent) {
-    cancelCbtGrading();
+    cancelCbtGrading('exit');
     stopCbtResultEffects();
     while (overlays.length) closeOverlay(overlays[overlays.length - 1], true);
     exitFs();
@@ -12956,7 +12960,7 @@ function mobileStudyMenuHome() {
   window.addEventListener('popstate', () => {
     if (!S.open) return;
     if (history.state && history.state.cbtView) return;
-    if (isGradingCbt) cancelCbtGrading();
+    if (isGradingCbt) cancelCbtGrading('back');
     if (overlays.length) { closeTopOverlay(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     if (S.fsOn) { exitFs(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     // Ujian sedang berjalan: tahan dulu, minta konfirmasi (jawaban tetap tersimpan di perangkat)
@@ -13165,15 +13169,30 @@ function mobileStudyMenuHome() {
     const scored = ok + bad + emp;
     return { score: scored ? Math.round((ok / scored) * 100) : 0, correct: ok, wrong: bad, empty: emp, nokey, total: s.deck.length, scope: s.scope, at: new Date().toISOString() };
   }
-  let isGradingCbt = false, cbtGradingTimer = 0, cbtGradingEl = null;
-  function cancelCbtGrading() {
-    if (cbtGradingTimer) { clearTimeout(cbtGradingTimer); cbtGradingTimer = 0; }
+  // Siklus jeda penilaian 1000ms dikawal cbtGradingToken (terpisah dari resultAnimToken milik animasi modal Hasil Ujian)
+  let isGradingCbt = false, cbtGradingTimer = 0, cbtGradingEl = null, cbtGradingToken = 0;
+  function hideCbtGradingOverlay() {
     if (cbtGradingEl) { try { cbtGradingEl.remove(); } catch (e) {} cbtGradingEl = null; }
-    isGradingCbt = false;
+  }
+  function restoreCbtFinishButton() {
     const b = $('cbtFinish'); if (b) { b.disabled = false; b.classList.remove('cbt-grading'); }
+    try { updateCbtFinishButtonState(); } catch (e) {}
+  }
+  function cancelCbtGrading(reason) {
+    const wasActive = isGradingCbt || !!cbtGradingTimer;
+    if (cbtGradingTimer) { clearTimeout(cbtGradingTimer); cbtGradingTimer = 0; }
+    cbtGradingToken++;
+    isGradingCbt = false;
+    hideCbtGradingOverlay();
+    restoreCbtFinishButton();
+    if (wasActive) console.log('[CBT-GRADING] cancelled', { reason: reason || 'exit' });
   }
   async function finish() {
-    const s = S.sess; if (!s || isGradingCbt) return;
+    const s = S.sess; if (!s) return;
+    if (isGradingCbt) {
+      if (cbtGradingTimer && cbtGradingEl && cbtGradingEl.isConnected) return; // jeda 1000ms sedang tampil: abaikan klik ganda
+      cancelCbtGrading('desync'); // flag tertinggal tanpa overlay: reset bersih, jangan kunci tombol
+    }
     try { cbtAudio.unlock(); } catch (e) {} // di dalam gestur klik: audio siap setelah jeda 1000ms + 450ms
     if (s.review) { showResult(); return; }
     const unans = s.deck.filter(p => !s.ans[p]).length;
@@ -13182,32 +13201,46 @@ function mobileStudyMenuHome() {
     if (unans) msg = `Masih ada <b>${unans}</b> soal yang belum dijawab. ` + msg;
     if (doubts) msg += `<br><span style="color:#a16207">${doubts} soal masih ditandai ragu-ragu.</span>`;
     if (!(await cbtConfirm('Selesai & Nilai', msg, 'Ya, Nilai Sekarang', 'pri'))) return;
-    if (isGradingCbt || !S.open || S.sess !== s || s.done) return;
+    console.log('[CBT-GRADING] confirmed');
+    // s.done TIDAK lagi menghalangi: sesi yang sudah dinilai boleh dinilai ulang (ke-2, ke-3, dst.)
+    if (!S.open || S.sess !== s) return;
+    if (isGradingCbt && cbtGradingTimer && cbtGradingEl && cbtGradingEl.isConnected) return;
+    try { cbtAudio.unlock(); } catch (e) {}
+    stopCbtResultEffects(); // sisa efek hasil lama (bila ada) — tidak menyentuh siklus penilaian
+    const myToken = ++cbtGradingToken;
     isGradingCbt = true;
-    hideFsPill();
-    const btn = $('cbtFinish'); btn.disabled = true; btn.classList.add('cbt-grading');
+    try { hideFsPill(); } catch (e) {}
+    const btn = $('cbtFinish'); if (btn) { btn.disabled = true; btn.classList.add('cbt-grading'); }
     const answered = s.deck.filter(p => s.ans[p]).length;
+    hideCbtGradingOverlay();
     const el = document.createElement('div');
     el.className = 'cbt-grade-ov';
     el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = `<div class="cbt-grade-card"><div class="cbt-grade-spin" aria-hidden="true"></div><b>Menghitung hasil ujian...</b><small>Memeriksa ${answered} jawaban Anda</small><div class="cbt-grade-bar" aria-hidden="true"><i></i></div></div>`;
     document.body.appendChild(el);
     cbtGradingEl = el;
+    console.log('[CBT-GRADING] start', { token: myToken, mode: s.mode, idx: s.idx });
     cbtGradingTimer = setTimeout(() => {
-      cbtGradingTimer = 0;
+      if (myToken !== cbtGradingToken) return; // dibatalkan (Menu / logout / sesi baru)
+      if (!S.open || S.sess !== s) { cancelCbtGrading('view-closed'); return; }
       try {
-        if (!S.open || S.sess !== s || s.done) return; // keluar / sesi berganti di tengah jeda
         const r = computeResult();
         // Baca Skor terbaik SEBELUM saveScore() menimpanya
         const mPrev = cbtMeta(coursesList.find(c => c.id === S.course.id) || S.course) || S.meta;
         const prevBest = (mPrev && mPrev.best && typeof mPrev.best.score === 'number') ? mPrev.best.score : null;
         const isNewBest = r.scope === 'all' && prevBest !== null && r.score > prevBest && r.score >= 60;
         s.done = true; s.review = false; s.result = r; saveSess();
-        saveScore(r);
-        paint(); showResult({ fresh: true, prevBest, isNewBest });
-      } catch (e) {
-        console.error('Penilaian:', e);
-      } finally { cancelCbtGrading(); }
+        try { saveScore(r); } catch (e) { console.error('[CBT-GRADING] saveScore:', e); }
+        // Tombol & overlay dibereskan dulu, baru modal hasil dibuka
+        cbtGradingTimer = 0; isGradingCbt = false; hideCbtGradingOverlay(); restoreCbtFinishButton();
+        paint();
+        showResult({ fresh: true, prevBest, isNewBest });
+        console.log('[CBT-GRADING] complete', { token: myToken, finalScore: r.score, tier: resultTier(r.score, isNewBest) });
+      } catch (err) {
+        console.error('[CBT-GRADING] error:', err);
+      } finally {
+        if (myToken === cbtGradingToken) { cbtGradingTimer = 0; isGradingCbt = false; hideCbtGradingOverlay(); restoreCbtFinishButton(); }
+      }
     }, 1000);
   }
   async function saveScore(r) {
@@ -13313,11 +13346,13 @@ function mobileStudyMenuHome() {
   function resultPeak(numEl, tier, tok, motion) {
     if (tok !== resultAnimToken) return;
     numEl.textContent = String(resultFinal);
-    playTierSound(tier);
+    try { playTierSound(tier); } catch (e) { console.warn('[CBT-RESULT-AUDIO] gagal:', e); }
     if (!motion) return;
-    numEl.classList.remove('cbt-num-pulse'); void numEl.offsetWidth; numEl.classList.add('cbt-num-pulse');
-    if (tier === 'peak' || tier === 'high') burstFx(numEl, tier === 'peak', tok);
-    else if (tier === 'mid' && numEl.parentNode) numEl.parentNode.classList.add('cbt-score-glow-mid');
+    try {
+      numEl.classList.remove('cbt-num-pulse'); void numEl.offsetWidth; numEl.classList.add('cbt-num-pulse');
+      if (tier === 'peak' || tier === 'high') burstFx(numEl, tier === 'peak', tok);
+      else if (tier === 'mid' && numEl.parentNode) numEl.parentNode.classList.add('cbt-score-glow-mid');
+    } catch (e) { console.warn('[CBT-RESULT-FX] gagal:', e); }
   }
   function startResultAnim(numEl, score, tier) {
     stopCbtResultEffects();
@@ -13357,7 +13392,7 @@ function mobileStudyMenuHome() {
       `<button type="button" class="cbt-btn grn" data-a="all">⟲ Ulangi Semua</button>` +
       `<button type="button" class="cbt-btn" data-a="home">🏠 Kembali ke Rak</button></div></div></div>`, stopCbtResultEffects);
     ov.classList.add('cbt-res-in');
-    if (fresh) startResultAnim(ov.querySelector('.cbt-score .num'), r.score, tier);
+    if (fresh) { try { startResultAnim(ov.querySelector('.cbt-score .num'), r.score, tier); } catch (e) { console.warn('[CBT-RESULT-FX] gagal:', e); const n = ov.querySelector('.cbt-score .num'); if (n) n.textContent = String(r.score); } }
     ov.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', stopCbtResultEffects, true));
     ov.querySelector('[data-a="review"]').addEventListener('click', () => { closeOverlay(ov, true); s.review = true; s.idx = 0; saveSess(); paint(); renderPage(true); });
     ov.querySelector('[data-a="retry"]').addEventListener('click', () => {
