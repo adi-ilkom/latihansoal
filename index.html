@@ -12352,43 +12352,26 @@ function mobileStudyMenuHome() {
   html.cbt-open.dark-mode #cbtView.cbt-fs .cbt-bottom { background: #1e293b; box-shadow: 0 0 0 100vmax #1e293b; clip-path: inset(0 -100vmax); }
   #cbtView.cbt-fs .cbt-opt { height: 46px; }
   #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
-  /* PC/Laptop Layar Penuh: ruang atas dipangkas (slot ✕ 27px + 4px), kartu menempel ke atas, dock ringkas 2 baris (A–D | Sebelumnya·Ragu-ragu·Selesai·Berikutnya) */
+  /* ===== PC Layar Penuh — 2 baris terpusat: [A B C D] / [‹ Sebelumnya · Ragu-ragu · Selesai & Nilai · Berikutnya ›]
+     Susunan: slot ✕ (27px) · area kartu flex 1 (padding 4px 12px, kartu diskalakan penuh oleh renderPage) · dock rapat ke dasar
+     (garis atas 1px, padding 8px 16px 6px). Tanpa cadangan ruang taskbar. ===== */
   @media (min-width: 641px) {
-    #cbtView.cbt-fs .cbt-tool { padding: 3px 0 2px; margin: 0; min-height: 0; line-height: 1; }
-    #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { height: 22px; padding: 0 10px; font-size: 11px; }
-    #cbtView.cbt-fs .cbt-stage { align-items: flex-start; justify-content: center; padding: 4px 12px 4px; }
-    html.cbt-open #cbtView.cbt-fs .cbt-bottom { padding: 5px 16px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 5px; }
-    #cbtView.cbt-fs .cbt-fb { min-height: 15px; padding: 1px 0; margin: 0; line-height: 1.2; box-sizing: content-box; }
-    #cbtView.cbt-fs .cbt-opt { height: 38px; }
-    #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
-  }
-  /* PC Layar Penuh — dock 1 baris: [‹ Sebelumnya] · [A B C D] · [Ragu-ragu  Selesai & Nilai  Berikutnya ›]
-     .cbt-nav & .cbt-mid jadi display:contents (DOM tidak diubah; HP & mode normal tetap). --cbt-fs-safe-b = cadangan tinggi taskbar
-     saat browser menutup seluruh layar (fullscreen) tetapi taskbar Windows tetap tampil di atasnya. */
-  @media (min-width: 641px) {
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool { padding: 4px 0 2px; margin: 0; min-height: 0; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-stage { align-items: flex-start; padding: 2px 12px 4px; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; row-gap: 5px; width: 100%; max-width: none; margin: 0; padding: 6px 16px calc(8px + var(--cbt-fs-safe-b, 0px)); position: relative; z-index: 5; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mid { display: contents; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb { order: 0; flex: 0 0 100%; min-height: 15px; padding: 1px 0; margin: 0; line-height: 1.2; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtPrev { order: 1; margin-right: auto; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { order: 2; display: flex; gap: 8px; flex: 0 0 auto; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtDoubt { order: 3; margin-left: auto; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtDoubt.cbt-hidden + #cbtFinish { margin-left: auto; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtFinish { order: 4; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs #cbtNext { order: 5; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { flex: 0 0 auto; width: 76px; min-width: 0; height: 40px; font-size: 19px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { flex: 0 0 auto; width: auto; height: 40px; padding: 0 14px; white-space: nowrap; }
-  }
-  @media (min-width: 641px) and (max-width: 1180px) {
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { width: 58px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { padding: 0 10px; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { column-gap: 6px; padding-left: 10px; padding-right: 10px; }
-  }
-  @media (min-width: 641px) and (max-width: 900px) {
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { width: 44px; font-size: 17px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { gap: 5px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn .cbt-nlbl { display: none; } /* tablet sempit: panah saja, aria-label tetap */
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs { position: fixed; inset: 0; width: 100%; height: 100%; max-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; margin: 0; padding: 0; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool { flex: 0 0 auto; padding: 3px 0 2px; margin: 0; min-height: 0; line-height: 1; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { height: 22px; padding: 0 10px; font-size: 11px; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-stage { flex: 1 1 0%; min-height: 0; width: 100%; max-width: none; padding: 4px 12px; margin: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; box-sizing: border-box; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-paper { flex: none; margin: 0; max-width: 100%; max-height: 100%; overflow: hidden; box-sizing: border-box; }
+    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { flex: 0 0 auto; margin: auto 0 0; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; max-width: none; padding: 8px 16px 6px; min-height: 0; position: relative; z-index: 5; box-sizing: border-box; border-top: 1px solid #cbd5e1; }
+    html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { border-top-color: #334155; }
+    html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom::before { display: none; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb { margin: 0 0 -1px; padding: 0; min-height: 0; font-size: 12px; line-height: 1.15; text-align: center; } /* jarak ke A–D = gap 5 - 1 = 4px */
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb:empty, body.cbt-fullscreen-active #cbtView.cbt-fs[data-cbt-mode="sim"] .cbt-fb { display: none !important; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { width: 100%; max-width: 560px; gap: 8px; margin: 0; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { height: 33px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav { display: flex; width: 100%; max-width: 560px; gap: 6px; margin: 0; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mid { display: contents; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { flex: 1 1 0; min-width: 0; width: auto; height: 31px; padding: 0 10px; font-size: 12px; line-height: 1; border-radius: 8px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-arw { width: 13px; height: 13px; }
   }
   /* Kapsul melayang khusus HP (disembunyikan di PC) */
   #cbtFsExitPill { display: none; }
@@ -12987,6 +12970,12 @@ function mobileStudyMenuHome() {
         const scs = getComputedStyle(stage);
         sw = Math.max(120, stage.clientWidth - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0));
         mh = Math.max(120, stage.clientHeight - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0));
+        if (S.fsOn && !mob) {
+          // PC Layar Penuh: area kartu flex 1 -> ukur kotaknya langsung (dikurangi padding 24px/8px), bulat ke bawah agar tak meluap 1px
+          const rb = stage.getBoundingClientRect();
+          sw = Math.max(120, Math.floor(rb.width - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0)));
+          mh = Math.max(120, Math.floor(rb.height - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0)));
+        }
       }
       // Scroll dokumen: tinggi kartu "Pas" = layar dikurangi bilah atas (sticky) & dock bawah (sticky), bukan tinggi stage
       const topEl = $('cbtTop'), botEl = document.querySelector('#cbtView .cbt-bottom');
@@ -13017,7 +13006,7 @@ function mobileStudyMenuHome() {
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
     if (!S.open) return;
     const stg = $('cbtStage'), w = stg.clientWidth, mobile = window.innerWidth <= 640, locked = mobile || S.fsOn;
-    const vh = locked ? stg.clientHeight : window.innerHeight; // HP & Layar Penuh: stage terkunci (tinggi tidak bergantung isi); PC normal: stage memanjang mengikuti kartu
+    const vh = locked ? stg.clientHeight : window.innerHeight; // HP & Layar Penuh: area kartu flex 1 (tinggi tidak bergantung isi; ikut berubah saat pita feedback muncul) // HP & Layar Penuh: stage terkunci (tinggi tidak bergantung isi); PC normal: stage memanjang mengikuti kartu
     if (w === roW && Math.abs(vh - roH) < (locked ? 3 : 120)) return;
     roW = w; roH = vh;
     clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120);
@@ -13079,6 +13068,7 @@ function mobileStudyMenuHome() {
     dbt.classList.toggle('on', !!s.doubt[p]);
     $('cbtFinish').textContent = s.review ? 'Lihat Hasil' : 'Selesai & Nilai';
     updateCbtFinishButtonState();
+    $('cbtView').setAttribute('data-cbt-mode', s.review ? 'review' : s.mode);
     if (S.open && S.course) scheduleCbtHash();
     setCbtAvail();
   }
@@ -13400,19 +13390,7 @@ function mobileStudyMenuHome() {
     if (cbtFsPillTimer) clearTimeout(cbtFsPillTimer);
     cbtFsPillTimer = setTimeout(hideFsPill, 3000);
   }
-  // Taskbar Windows bisa tetap tampil di atas layar fullscreen (Brave/Chrome di Windows 10): cadangkan tingginya di dasar dock.
-  function fsSafeBottom() {
-    const v = $('cbtView'); if (!v) return;
-    let px = 0;
-    try {
-      const full = !!(document.fullscreenElement || document.webkitFullscreenElement) || window.innerHeight >= screen.height - 1;
-      const bar = (screen.height || 0) - (screen.availHeight || 0); // taskbar di bawah (bila disembunyikan otomatis = 0)
-      if (S.fsOn && window.innerWidth > 640 && full && bar > 0 && bar <= 96) px = bar;
-    } catch (e) {}
-    v.style.setProperty('--cbt-fs-safe-b', px + 'px');
-  }
-  window.addEventListener('resize', () => { if (S.open && S.fsOn) fsSafeBottom(); });
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (S.open && S.fsOn) { fsSafeBottom(); fsRefit(); } }));
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (S.open && S.fsOn) fsRefit(); }));
   function fsRefit() { requestAnimationFrame(() => requestAnimationFrame(() => { if (S.open) renderPage(false); })); }
   // HP Layar Penuh: ketuk kartu PDF -> kapsul ✕ muncul (auto-hide 3 dtk) / ketuk lagi -> sembunyi. Pointer Events saja = 1 sumber, tanpa dobel touchend+click
   (function bindFsTap() {
@@ -13444,8 +13422,7 @@ function mobileStudyMenuHome() {
     S.zoomBeforeFs = S.zoom; S.zoom = 1; // muat utuh lebar & tinggi di ruang Layar Penuh
     try { window.scrollTo(0, 0); } catch (e) {}
     hideFsPill(); fsPill();
-    if (window.innerWidth > 640) { $('cbtView').setAttribute('data-cbt-fs-layout', 'pc-single-row'); console.log('[CBT-FS] pc-single-row active'); }
-    fsSafeBottom();
+    if (window.innerWidth > 640) { $('cbtView').setAttribute('data-cbt-fs-layout', 'pc-two-row-max'); console.log('[CBT-FS] pc-two-row-max active'); }
     if (window.innerWidth > 640) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); S.fsReal = !!r; if (r && r.catch) r.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; } }
     paint(); fsRefit();
   }
