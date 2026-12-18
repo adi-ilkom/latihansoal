@@ -941,6 +941,22 @@
       .appcfm-card { padding: 18px 16px 16px; }
       .appcfm-btn { font-size: 12.5px; padding: 9px 8px; }
     }
+    /* Mode 3 tombol opsional (Keluar Tanpa Menyimpan?): Buang | Batal (netral) | Simpan & Keluar (hijau solid) */
+    .appcfm-save[hidden], .appcfm-err[hidden] { display: none !important; }
+    .appcfm-card.appcfm-3 .appcfm-safe { background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0; font-weight: 700; box-shadow: none; }
+    .appcfm-card.appcfm-3 .appcfm-safe:hover { background: #273449; border-color: rgba(148, 163, 184, 0.55); color: #f8fafc; }
+    .appcfm-save { background: #10b981; border: 1px solid #10b981; color: #ffffff; font-weight: 800; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28); }
+    .appcfm-save:hover { background: #059669; border-color: #059669; }
+    .appcfm-card.appcfm-3 .appcfm-btn:disabled, .appcfm-card.appcfm-3 .appcfm-x:disabled { opacity: 0.55; cursor: not-allowed; }
+    .appcfm-err { margin-top: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; font-size: 12px; font-weight: 600; line-height: 1.45; word-break: break-word; }
+    @media (min-width: 641px) {
+      .appcfm-card.appcfm-3 { width: min(92vw, 540px); }
+      .appcfm-card.appcfm-3 .appcfm-btn { white-space: nowrap; flex: 1 1 auto; padding: 9px 14px; }
+    }
+    @media (max-width: 640px) {
+      .appcfm-card.appcfm-3 .appcfm-actions { flex-direction: column-reverse; gap: 8px; }
+      .appcfm-card.appcfm-3 .appcfm-btn { width: 100%; flex: 0 0 auto; min-height: 44px; }
+    }
     /* ===== Desktop/laptop saja: tombol aksi + akun sejajar di pojok kanan atas (HP tidak terpengaruh) ===== */
     @media (min-width: 768px) {
       #dashboardHeader > div > div { gap: 10px; flex-wrap: nowrap; }
@@ -3517,13 +3533,40 @@
           + '<div class="appcfm-hd"><h3 class="appcfm-title" id="appcfmTitle" data-acf="title"></h3><span class="appcfm-badge" data-acf="badge"></span></div></div>'
           + '<p class="appcfm-msg" data-acf="msg"></p>'
           + '<div class="appcfm-meta" data-acf="meta"></div>'
-          + '<div class="appcfm-actions"><button type="button" class="appcfm-btn appcfm-danger" data-acf="ok"></button><button type="button" class="appcfm-btn appcfm-safe" data-acf="cancel"></button></div>'
+          + '<div class="appcfm-err" data-acf="err" role="alert" hidden></div>'
+          + '<div class="appcfm-actions"><button type="button" class="appcfm-btn appcfm-danger" data-acf="ok"></button><button type="button" class="appcfm-btn appcfm-safe" data-acf="cancel"></button><button type="button" class="appcfm-btn appcfm-save" data-acf="save" hidden></button></div>'
           + '</div>';
         document.body.appendChild(el);
-        el.addEventListener('click', e => { if (e.target === el) finish(false); });
-        q('x').addEventListener('click', () => finish(false));
-        q('cancel').addEventListener('click', () => finish(false));
-        q('ok').addEventListener('click', () => finish(true));
+        // Listener dipasang sekali saat elemen dibangun (tidak menumpuk); selama menyimpan semua jalan keluar dikunci
+        el.addEventListener('click', e => { if (e.target === el && !(st && st.busy)) finish(false); });
+        q('x').addEventListener('click', () => { if (!(st && st.busy)) finish(false); });
+        q('cancel').addEventListener('click', () => { if (!(st && st.busy)) finish(false); });
+        q('ok').addEventListener('click', () => { if (!(st && st.busy)) finish(true); });
+        q('save').addEventListener('click', runSave);
+      }
+      function setBusy(on, label) {
+        ['x', 'ok', 'cancel', 'save'].forEach(k => { q(k).disabled = on; });
+        q('save').textContent = label;
+        el.setAttribute('aria-busy', on ? 'true' : 'false');
+      }
+      // Tombol ke-3 opsional: onSave() harus resolve true bila tersimpan; gagal/batal = modal tetap terbuka
+      async function runSave() {
+        const s = st;
+        if (!s || s.busy || s.closing || typeof s.onSave !== 'function') return;
+        s.busy = true;
+        q('err').hidden = true;
+        setBusy(true, 'Menyimpan...');
+        let ok = false, msg = '';
+        try { ok = (await s.onSave()) === true; }
+        catch (err) { ok = false; msg = (err && err.message) || String(err || ''); }
+        finally {
+          if (st === s) { s.busy = false; setBusy(false, s.saveLabel); }
+        }
+        if (st !== s) return;
+        if (ok) { finish('save'); return; }
+        q('err').textContent = 'Gagal menyimpan' + (msg ? ': ' + msg : '') + '. Perubahan Anda masih utuh — coba lagi atau pilih Batal, Lanjutkan Edit.';
+        q('err').hidden = false;
+        try { q('save').focus({ preventScroll: true }); } catch (e) {}
       }
       function show(opts) {
         // Penjaga panggilan ganda: selama dialog tampil, permintaan lain langsung dianggap Batal
@@ -3532,7 +3575,12 @@
         build();
         let resolve;
         const promise = new Promise(r => { resolve = r; });
-        const s = st = { resolve, pushed: false, timer: 0, closing: false, waitPop: null, focusBack: document.activeElement };
+        const s = st = { resolve, pushed: false, timer: 0, closing: false, waitPop: null, focusBack: document.activeElement, busy: false, onSave: o.onSave, saveLabel: o.saveLabel || '' };
+        const three = !!(o.saveLabel && typeof o.onSave === 'function');
+        el.querySelector('.appcfm-card').classList.toggle('appcfm-3', three);
+        q('save').hidden = !three;
+        q('err').hidden = true; q('err').textContent = '';
+        setBusy(false, o.saveLabel || '');
         q('title').textContent = o.title;
         q('badge').textContent = o.badge || ''; q('badge').hidden = !o.badge;
         q('msg').textContent = o.message || '';
@@ -3587,10 +3635,10 @@
       }, true);
       window.addEventListener('keydown', e => {
         if (!st || st.closing) return;
-        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(false); return; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!st.busy) finish(false); return; }
         const inside = el.contains(document.activeElement);
         if (e.key === 'Tab') {
-          const f = [q('x'), q('ok'), q('cancel')];
+          const f = [q('x'), q('ok'), q('cancel')].concat(q('save').hidden ? [] : [q('save')]);
           let i = f.indexOf(document.activeElement);
           i = i < 0 ? 2 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
           e.preventDefault();
@@ -4770,7 +4818,8 @@
     async function saveDraftHighlights() {
       const hasHlDraft = draftHighlights.length > 0;
       const hasAnnDraft = annIsDirty();
-      if (!activeCourse || (!hasHlDraft && !hasAnnDraft && !(activeCourse.isLocal && edLocalPendingSave))) return;
+      if (!activeCourse || (!hasHlDraft && !hasAnnDraft && !(activeCourse.isLocal && edLocalPendingSave))) return !!activeCourse;
+      if (edSaving) return false;
 
       const btnSave = document.getElementById('btnSaveDraftHighlights');
       btnSave.disabled = true;
@@ -4833,16 +4882,18 @@
         updateHighlightDraftControls();
         // Draf sementara (timer + IndexedDB Auto-Recover) dibersihkan setelah Simpan benar-benar berhasil
         try { await clearEditorSessionArtifacts(activeCourse.id, { inEditor: true }); } catch (e) { console.warn('Bersihkan draf setelah Simpan:', e); }
-        if (ed.on) edRedrawAll(); else renderCurrentPage();
+        try { if (ed.on) edRedrawAll(); else renderCurrentPage(); } catch (e) { console.warn('Gambar ulang setelah Simpan:', e); }
         if (activeCourse.isLocal) showToast(savedCount > 0 ? `✓ ${savedCount} perubahan disimpan sebagai draf di perangkat ini` : '✓ Draf disimpan di perangkat ini', 'success');
         else showToast(savedAnnCount > 0
           ? `✓ ${savedCount} perubahan (highlight/teks/foto) disimpan & dikunci ke cloud`
           : `✓ ${savedCount} highlight disimpan & dikunci ke cloud`, 'success');
+        return true;
       } catch (err) {
         showToast((activeCourse && activeCourse.isLocal ? 'Gagal menyimpan draf: ' : 'Gagal menyimpan highlight: ') + (err && err.message || err), 'error');
         btnSave.disabled = false;
         edSaving = false;
         updateHighlightDraftControls();
+        return false;
       }
     }
 
@@ -11450,16 +11501,35 @@
         if (edDirtyNow()) {
           const fileName = (isStandaloneLocalPdf ? (edLocalPdf && edLocalPdf.name) : (activeCourse && activeCourse.title)) || 'Dokumen';
           const tot = ed.total || 1, cur = Math.min(Math.max(1, ed.curPage || 1), tot);
-          const ok = await showAppConfirm({
+          let isSavingAndExiting = false; // guard Simpan & Keluar (klik beruntun tidak menyimpan ganda)
+          const choice = await showAppConfirm({
             title: 'Keluar Tanpa Menyimpan?',
             badge: '⚠ Perubahan Belum Disimpan',
-            message: 'Perubahan pada dokumen ini belum disimpan. Jika kembali ke beranda sekarang, editan terakhir Anda akan ditinggalkan.',
+            message: 'Perubahan pada dokumen ini belum disimpan. Simpan sebelum kembali ke menu, lanjutkan mengedit, atau buang perubahan terakhir.',
             metaText: `File: ${fileName} • Hal ${cur} / ${tot}`,
             confirmLabel: 'Buang & Keluar',
-            cancelLabel: 'Batal, Lanjutkan Edit'
+            cancelLabel: 'Batal, Lanjutkan Edit',
+            saveLabel: 'Simpan & Keluar',
+            onSave: async () => {
+              if (isSavingAndExiting) return false;
+              isSavingAndExiting = true;
+              try {
+                // Fungsi Simpan utama (versi terbungkus modul lain bila ada); sukses = true & tidak ada lagi perubahan tertunda
+                const fn = (typeof window.saveDraftHighlights === 'function') ? window.saveDraftHighlights : saveDraftHighlights;
+                const r = await fn();
+                if (r === false) throw new Error('periksa koneksi lalu coba lagi');
+                if (edDirtyNow()) throw new Error('masih ada perubahan yang belum tersimpan');
+                return true;
+              } finally { isSavingAndExiting = false; }
+            }
           });
-          if (!ok) return false;
-          await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf terhapus (dengan timeout), memori bersih
+          if (choice === false) return false; // Batal, Lanjutkan Edit / × / Escape: editan utuh
+          if (choice === true) {
+            await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf terhapus (dengan timeout), memori bersih
+          } else if (edDirtyNow()) {
+            return false; // pengaman: Simpan & Keluar tidak pernah keluar bila masih ada perubahan
+          }
+          // Simpan & Keluar sukses: Simpan sudah membersihkan draf & artefak sesi (timeout 1000 ms) -> lanjut navigasi instan
           if (!ed.on || !activeCourse) return false;
         }
         // 1) Hentikan pencatat sesi, timer, dan render PDF.js yang sedang berjalan
