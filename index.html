@@ -12150,6 +12150,101 @@ function mobileStudyMenuHome() {
   .cbt-cardbtns .go { background: #f97316; border: 1.5px solid #ea580c; color: #fff; }
   .cbt-cardbtns .go:hover { background: #ea580c; }
   .cbt-run { font-size: 11.5px; font-weight: 600; color: #4338ca; margin: -4px 0 10px; }
+
+  /* ===== Tombol navigasi: panah SVG seragam (PC tetap 1 baris seperti semula) ===== */
+  .cbt-nbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .cbt-arw { flex-shrink: 0; pointer-events: none; display: block; }
+  .cbt-nlbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+
+  /* ===== HP: navigasi 2 baris utuh — [Sebelumnya | Berikutnya] lalu [Ragu-ragu | Selesai & Nilai] ===== */
+  @media (max-width: 640px) {
+    .cbt-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; box-sizing: border-box; }
+    .cbt-mid { display: contents; }
+    #cbtPrev { order: 1; } #cbtNext { order: 2; } #cbtDoubt { order: 3; } #cbtFinish { order: 4; }
+    #cbtDoubt.cbt-hidden + #cbtFinish { grid-column: 1 / -1; } /* Cek Langsung / Tinjau: tombol tunggal penuh, tanpa lubang */
+    .cbt-nbtn, .cbt-mbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; width: 100%; height: auto; min-height: 44px; padding: 8px 10px; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+    .cbt-nbtn { font-size: 13px; }
+    .cbt-mbtn { font-size: 12.5px; }
+    /* Baris toggle header: Berurutan | Acak  &  Cek Langsung | Mode Ujian tetap 1 baris */
+    .cbt-ctrls { gap: 6px; }
+    .cbt-seg { flex-shrink: 0; }
+    .cbt-seg button { flex-shrink: 0; white-space: nowrap; }
+  }
+  @media (max-width: 380px) {
+    .cbt-ctrls { gap: 4px; }
+    .cbt-seg button { padding: 6px 6px; font-size: 10.5px; }
+  }
+
+  /* ===== Mode Gelap #cbtView — palet disalin dari #studyView (Flashcard) ===== */
+  html.dark-mode #cbtView { background: #0f172a; color: #f1f5f9; }                        /* = html.dark-mode #studyView */
+  html.dark-mode #cbtView .cbt-paper { background: #ffffff; filter: none; box-shadow: 0 10px 25px -5px rgba(0,0,0,.45); } /* kertas PDF tetap putih tanpa filter (= #pdfFrame / #pdfPageStage) */
+  html.dark-mode #cbtView .cbt-msg { color: #94a3b8; }
+  html.dark-mode #cbtView .cbt-spin { border-color: #334155; border-top-color: #818cf8; }
+  /* Sub-bilah: zoom = #zoomPill Mode Gelap */
+  html.dark-mode #cbtView .cbt-zoom { background: #172136; border: 1px solid rgba(148,163,184,.24); box-shadow: inset 0 1px 3px rgba(0,0,0,.45); }
+  html.dark-mode #cbtView .cbt-zoom button { background: rgba(255,255,255,.08); color: #e2e8f0; }
+  html.dark-mode #cbtView .cbt-zoom button:hover, html.dark-mode #cbtView .cbt-zoom button:active { background: rgba(56,189,248,.22); color: #e0f2fe; }
+  html.dark-mode #cbtView .cbt-zoom button[data-cbt-zoom="0"] { background: rgba(56,189,248,.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,.32); }
+  html.dark-mode #cbtView .cbt-zoom button[data-cbt-zoom="0"]:hover { background: rgba(56,189,248,.30); }
+  html.dark-mode #cbtView .cbt-zoom span { color: #f1f5f9; }
+  html.dark-mode #cbtView .cbt-fsbtn { background: #172136; border-color: rgba(148,163,184,.24); color: #e2e8f0; }
+  html.dark-mode #cbtView .cbt-fsbtn:hover { background: rgba(56,189,248,.22); color: #e0f2fe; }
+  html.dark-mode #cbtView .cbt-modebadge { background: rgba(99,102,241,.18); color: #c7d2fe; border-color: rgba(129,140,248,.42); }
+  html.dark-mode #cbtView .cbt-modebadge.sim { background: rgba(245,158,11,.16); color: #fcd34d; border-color: rgba(251,191,36,.45); }
+  html.dark-mode #cbtView .cbt-modebadge.rev { background: rgba(34,197,94,.15); color: #86efac; border-color: rgba(74,222,128,.4); }
+  /* Dock bawah: = bilah bawah #studyView (bg-white/95 -> rgba(30,41,59,.96), border-slate-200 -> #334155), selebar layar */
+  html.dark-mode #cbtView .cbt-bottom { position: relative; background: rgba(30,41,59,.96); box-shadow: 0 0 0 100vmax rgba(30,41,59,.96); clip-path: inset(0 -100vmax); }
+  html.dark-mode #cbtView .cbt-bottom::before { content: ''; position: absolute; top: 0; left: -100vmax; right: -100vmax; border-top: 1px solid #334155; pointer-events: none; }
+  html.dark-mode #cbtView .cbt-fb { color: #94a3b8; }
+  html.dark-mode #cbtView .cbt-fb.ok { color: #4ade80; } html.dark-mode #cbtView .cbt-fb.bad { color: #f87171; } html.dark-mode #cbtView .cbt-fb.warn { color: #fbbf24; }
+  html.dark-mode #cbtView .cbt-opt { background: #1e293b; border-color: #475569; color: #f1f5f9; box-shadow: none; }
+  html.dark-mode #cbtView .cbt-opt:hover:not(:disabled) { border-color: #818cf8; }
+  html.dark-mode #cbtView .cbt-opt.sel { background: #4f46e5; border-color: #818cf8; color: #fff; }
+  html.dark-mode #cbtView .cbt-opt.ok { background: #16a34a; border-color: #4ade80; color: #fff; }
+  html.dark-mode #cbtView .cbt-opt.bad { background: #dc2626; border-color: #f87171; color: #fff; }
+  html.dark-mode #cbtView .cbt-opt.dim { opacity: .45; }
+  /* Sebelumnya/Berikutnya & Ragu-ragu tetap hijau/amber muda seperti tombol navigasi & Trigger #studyView di Mode Gelap; Selesai & Nilai ungu */
+  html.dark-mode #cbtView .cbt-nbtn { background: #d1fae5; border-color: #10b981; color: #022c22; }
+  html.dark-mode #cbtView .cbt-nbtn:hover:not(:disabled) { background: #a7f3d0; }
+  html.dark-mode #cbtView .cbt-mbtn { background: #fef3c7; border-color: #f59e0b; color: #451a03; }
+  html.dark-mode #cbtView .cbt-mbtn.on { background: #facc15; border-color: #ca8a04; color: #0f172a; }
+  html.dark-mode #cbtView .cbt-mbtn.fin { background: #4f46e5; border-color: #6366f1; color: #fff; }
+  html.dark-mode #cbtView .cbt-mbtn.fin:hover { background: #4338ca; }
+  /* Panel Nomor, Hasil, Konfirmasi, Edit Kunci (overlay .cbt-ov) */
+  html.dark-mode .cbt-ov .cbt-card { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+  html.dark-mode .cbt-ov .cbt-card-f { border-top-color: #334155; }
+  html.dark-mode .cbt-ov .cbt-btn { background: #0f172a; border-color: #475569; color: #f1f5f9; }
+  html.dark-mode .cbt-ov .cbt-btn:hover { background: #334155; }
+  html.dark-mode .cbt-ov .cbt-btn.pri { background: #4f46e5; border-color: #6366f1; color: #fff; } html.dark-mode .cbt-ov .cbt-btn.pri:hover { background: #4338ca; }
+  html.dark-mode .cbt-ov .cbt-btn.grn { background: #16a34a; border-color: #22c55e; color: #fff; } html.dark-mode .cbt-ov .cbt-btn.grn:hover { background: #15803d; }
+  html.dark-mode .cbt-ov .cbt-btn.red { background: #dc2626; border-color: #ef4444; color: #fff; } html.dark-mode .cbt-ov .cbt-btn.red:hover { background: #b91c1c; }
+  html.dark-mode .cbt-ov .cbt-cell { background: #0f172a; border-color: #475569; color: #f1f5f9; }
+  html.dark-mode .cbt-ov .cbt-cell.ans { background: #4f46e5; border-color: #818cf8; color: #fff; }
+  html.dark-mode .cbt-ov .cbt-cell.doubt { background: #facc15; border-color: #ca8a04; color: #0f172a; }
+  html.dark-mode .cbt-ov .cbt-cell.ok { background: #16a34a; border-color: #4ade80; color: #fff; }
+  html.dark-mode .cbt-ov .cbt-cell.bad { background: #dc2626; border-color: #f87171; color: #fff; }
+  html.dark-mode .cbt-ov .cbt-cell.cur { outline-color: #e2e8f0; }
+  html.dark-mode .cbt-ov .cbt-legend { color: #94a3b8; }
+  html.dark-mode .cbt-ov .cbt-legend i { background: #0f172a; border-color: #475569; }
+  html.dark-mode .cbt-ov .cbt-legend i.ans { background: #4f46e5; border-color: #818cf8; } html.dark-mode .cbt-ov .cbt-legend i.doubt { background: #facc15; border-color: #ca8a04; }
+  html.dark-mode .cbt-ov .cbt-legend i.ok { background: #16a34a; border-color: #4ade80; } html.dark-mode .cbt-ov .cbt-legend i.bad { background: #dc2626; border-color: #f87171; }
+  html.dark-mode .cbt-ov .cbt-score .num { color: #a5b4fc; }
+  html.dark-mode .cbt-ov .cbt-score .lbl, html.dark-mode .cbt-ov .cbt-note { color: #94a3b8; }
+  html.dark-mode .cbt-ov .cbt-stat.ok { background: rgba(22,163,74,.14); border-color: rgba(74,222,128,.4); color: #86efac; }
+  html.dark-mode .cbt-ov .cbt-stat.bad { background: rgba(220,38,38,.14); border-color: rgba(248,113,113,.4); color: #fca5a5; }
+  html.dark-mode .cbt-ov .cbt-stat.emp { background: #0f172a; border-color: #475569; color: #cbd5e1; }
+  html.dark-mode .cbt-ov .cbt-confirm-msg { color: #cbd5e1; }
+  html.dark-mode .cbt-ov .cbt-ke-lbl { color: #cbd5e1; }
+  html.dark-mode .cbt-ov .cbt-ke-seg { background: #0f172a; border-color: #475569; }
+  html.dark-mode .cbt-ov .cbt-ke-seg button { color: #cbd5e1; } html.dark-mode .cbt-ov .cbt-ke-seg button.on { background: #4f46e5; color: #fff; }
+  html.dark-mode .cbt-ov .cbt-ke-prev { background: #0f172a; color: #cbd5e1; }
+  html.dark-mode .cbt-ov .cbt-ke-prev.ok { background: rgba(22,163,74,.14); color: #86efac; } html.dark-mode .cbt-ov .cbt-ke-prev.warn { background: rgba(245,158,11,.14); color: #fcd34d; }
+  html.dark-mode .cbt-ov .cbt-ke-grid { background: #0f172a; border-color: #334155; }
+  html.dark-mode .cbt-ov .cbt-ke-no { color: #94a3b8; }
+  html.dark-mode .cbt-ov .cbt-ke-r button { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+  html.dark-mode .cbt-ov .cbt-ke-r button.on { background: #16a34a; border-color: #4ade80; color: #fff; }
+  html.dark-mode .cbt-ov .cbt-ke-r.miss .cbt-ke-no, html.dark-mode .cbt-ov .cbt-ke-clear { color: #f87171; }
+  html.dark-mode .cbt-ov .cbt-ke-empty { color: #94a3b8; }
 </style>
 
 <div id="cbtView" class="cbt-hidden" aria-hidden="true">
@@ -12166,7 +12261,7 @@ function mobileStudyMenuHome() {
       </div>
       <div class="cbt-seg" role="group" aria-label="Mode ujian">
         <button type="button" data-cbt-mode="check"><span class="cbt-ic">✓ </span>Cek Langsung</button>
-        <button type="button" data-cbt-mode="sim"><span class="cbt-ic">⏱ </span>Simulasi<span class="cbt-ic"> Ujian</span></button>
+        <button type="button" data-cbt-mode="sim" title="Mode Ujian"><span class="cbt-ic">⏱ </span>Mode Ujian</button>
       </div>
     </div>
     <div class="cbt-hact">
@@ -12193,12 +12288,12 @@ function mobileStudyMenuHome() {
     <div class="cbt-fb" id="cbtFb"></div>
     <div class="cbt-opts" id="cbtOpts"></div>
     <div class="cbt-nav">
-      <button type="button" class="cbt-nbtn" id="cbtPrev">← Sebelumnya</button>
+      <button type="button" class="cbt-nbtn" id="cbtPrev" aria-label="Sebelumnya"><svg class="cbt-arw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span class="cbt-nlbl">Sebelumnya</span></button>
       <div class="cbt-mid">
         <button type="button" class="cbt-mbtn" id="cbtDoubt">Ragu-ragu</button>
         <button type="button" class="cbt-mbtn fin" id="cbtFinish">Selesai &amp; Nilai</button>
       </div>
-      <button type="button" class="cbt-nbtn" id="cbtNext">Berikutnya →</button>
+      <button type="button" class="cbt-nbtn" id="cbtNext" aria-label="Berikutnya"><span class="cbt-nlbl">Berikutnya</span><svg class="cbt-arw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
     </div>
   </div>
 </div>
@@ -12517,7 +12612,7 @@ function mobileStudyMenuHome() {
     document.querySelectorAll('[data-cbt-mode]').forEach(b => b.classList.toggle('on', b.dataset.cbtMode === s.mode));
     const badge = $('cbtModeBadge');
     badge.className = 'cbt-modebadge' + (s.review ? ' rev' : (s.mode === 'sim' ? ' sim' : ''));
-    badge.textContent = s.review ? '🔍 TINJAU JAWABAN' : (s.mode === 'sim' ? '⏱ SIMULASI UJIAN' : '✓ CEK LANGSUNG');
+    badge.textContent = s.review ? '🔍 TINJAU JAWABAN' : (s.mode === 'sim' ? '⏱ MODE UJIAN' : '✓ CEK LANGSUNG');
     $('cbtZoomLbl').textContent = Math.round(S.zoom * 100) + '%';
     $('cbtBtnFs').textContent = S.fsOn ? '✕ Keluar Layar Penuh' : '⛶ Layar Penuh';
 
@@ -12690,7 +12785,7 @@ function mobileStudyMenuHome() {
   async function setMode(m) {
     const s = S.sess; if (!s || s.mode === m) return;
     const busy = Object.keys(s.ans).length > 0 || s.done;
-    if (busy && !(await cbtConfirm('Ganti Mode', `Beralih ke <b>${m === 'sim' ? 'Simulasi Ujian' : 'Cek Langsung'}</b> akan memulai sesi baru dari soal pertama. Jawaban sesi ini dihapus.`, 'Ya, Mulai Baru', 'pri'))) return;
+    if (busy && !(await cbtConfirm('Ganti Mode', `Beralih ke <b>${m === 'sim' ? 'Mode Ujian' : 'Cek Langsung'}</b> akan memulai sesi baru dari soal pertama. Jawaban sesi ini dihapus.`, 'Ya, Mulai Baru', 'pri'))) return;
     S.sess = busy ? newSession(s.scope === 'retry' ? s.deck : allPages(), s.order, m, s.scope) : Object.assign(s, { mode: m });
     saveSess(); paint(); renderPage(true);
   }
@@ -12804,7 +12899,7 @@ function mobileStudyMenuHome() {
     const sc = scoreOf(course);
     const sess = lsGet(LS_SESS + course.id, null);
     const run = sess && !sess.done && Array.isArray(sess.deck) && Object.keys(sess.ans || {}).length
-      ? `<div class="cbt-run">▶ Sesi berjalan: ${Object.keys(sess.ans).length}/${sess.deck.length} dijawab (${sess.mode === 'sim' ? 'Simulasi' : 'Cek Langsung'})</div>` : '';
+      ? `<div class="cbt-run">▶ Sesi berjalan: ${Object.keys(sess.ans).length}/${sess.deck.length} dijawab (${sess.mode === 'sim' ? 'Mode Ujian' : 'Cek Langsung'})</div>` : '';
     return `
       <div>
         <div class="flex items-start justify-between gap-2 mb-3">
