@@ -3245,7 +3245,19 @@
       edClearLocalDrafts(courseId);
       edClearPersistedState();
       try { if (window.LsRecovery && window.LsRecovery.discardStored) await Promise.race([window.LsRecovery.discardStored(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+      await clearEditorSessionArtifacts(courseId);
     }
+    // Satu pembersih artefak sesi editor: penanda "editor sedang dibuka" (sessionStorage), timer Auto-Recover,
+    // potret IndexedDB. Tidak menyentuh data Rak/Supabase/Login. Tidak pernah menggantung (timeout 1000 ms).
+    function clearEditorSessionArtifacts(docKey, opts) {
+      const inEditor = !!(opts && opts.inEditor);
+      try { if (!inEditor && annPersistTimer) { clearTimeout(annPersistTimer); annPersistTimer = null; } } catch (e) {}
+      try { edClearPersistedState(); } catch (e) {}
+      let p = Promise.resolve();
+      try { if (window.LsRecovery && window.LsRecovery.clearSession) p = window.LsRecovery.clearSession(); } catch (e) {}
+      return Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
+    }
+    window.clearEditorSessionArtifacts = clearEditorSessionArtifacts;
     // Buang & Keluar: batalkan timer, hapus draf (await), kembalikan state memori ke versi tersimpan
     async function edDiscardEditorChanges() {
       draftSessionEpoch++;
@@ -3265,6 +3277,7 @@
       edLocalPendingSave = false;
       isEditorDirty = false;
       edClearLocalDrafts(id);
+      await clearEditorSessionArtifacts(id);
     }
     window.addEventListener('beforeunload', (e) => {
       if (!isDiscardingEditor && edDirtyNow()) {
@@ -3303,6 +3316,10 @@
           return true;
         }
         edDraftDecision = 'restore';
+      } else {
+        // Tanpa draf: Editor PDF tidak dibuka ulang sepihak; bersihkan penanda sesi lama dan tetap di Menu Utama
+        await clearEditorSessionArtifacts(st.courseId);
+        return false;
       }
       const opening = openCourseEdit(st.courseId);
       if (rec) window.LsRecovery.applyEditorAnn(rec); // dipasang sebelum halaman dibangun
@@ -4580,6 +4597,9 @@
     function updateHighlightDraftControls() {
       const hasDraft = hasAnyDraft();
       isEditorDirty = !!ed.on && !!activeCourse && hasDraft;
+      if (isEditorDirty && !isDiscardingEditor && !activeCourse.isLocal) {
+        try { if (!sessionStorage.getItem(SS_EDITOR_KEY)) edPersistState(ed.curPage || 1); } catch (e) {}
+      }
       const hasRedo = hasAnyRedo();
       const show = !!activeCourse && (hasDraft || hasRedo);
       const draftTotal = draftHighlights.length + annChangeCount();
@@ -4812,7 +4832,7 @@
         edClearLocalDrafts(activeCourse.id);
         updateHighlightDraftControls();
         // Draf sementara (timer + IndexedDB Auto-Recover) dibersihkan setelah Simpan benar-benar berhasil
-        try { if (window.LsRecovery && window.LsRecovery.afterSaved) await window.LsRecovery.afterSaved(); } catch (e) { console.warn('Bersihkan draf setelah Simpan:', e); }
+        try { await clearEditorSessionArtifacts(activeCourse.id, { inEditor: true }); } catch (e) { console.warn('Bersihkan draf setelah Simpan:', e); }
         if (ed.on) edRedrawAll(); else renderCurrentPage();
         if (activeCourse.isLocal) showToast(savedCount > 0 ? `✓ ${savedCount} perubahan disimpan sebagai draf di perangkat ini` : '✓ Draf disimpan di perangkat ini', 'success');
         else showToast(savedAnnCount > 0
@@ -11410,11 +11430,20 @@
     }
 
     // ----- Keluar, sinkron cloud, teardown -----
-    let edClosing = false; // penjaga double-tap; selalu dilepas lewat finally
+    let edClosing = false;          // penjaga double-tap selama modal / buang draf
+    let isNavigatingToMenu = false; // penjaga selama pembersihan berat tertunda berjalan
+    function edResetDiscardFlags(discId) {
+      if (!isDiscardingEditor) return;
+      edClearLocalDrafts(discId);
+      isEditorDirty = false;
+      isDiscardingEditor = false; // siap untuk sesi pembukaan dokumen berikutnya
+      try { if (window.LsRecovery && window.LsRecovery.endDiscard) window.LsRecovery.endDiscard(); } catch (e) {}
+    }
+    // Tombol Menu / Kembali ke Menu. Tidak pernah memanggil reload, init, restore sesi, atau history.back() sendiri.
     async function edBack(fromPopstate = false) {
-      if (edClosing) return false;
+      if (edClosing || isNavigatingToMenu) return false;
       edClosing = true;
-      let discId = null;
+      let discId = null, handedOff = false;
       try {
         if (!ed.on || !activeCourse) return false;
         discId = activeCourse.id;
@@ -11430,30 +11459,41 @@
             cancelLabel: 'Batal, Lanjutkan Edit'
           });
           if (!ok) return false;
-          await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf IndexedDB/storage terhapus (dengan batas waktu), memori bersih
+          await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf terhapus (dengan timeout), memori bersih
+          if (!ed.on || !activeCourse) return false;
         }
-        // Perpindahan layar instan: Rak tampil di tick ini; pembersihan berat (kanvas, render task, blob) menyusul setelah paint
+        // 1) Hentikan pencatat sesi, timer, dan render PDF.js yang sedang berjalan
+        draftSessionEpoch++;
+        const tok = ed.token;
+        const popArg = !!fromPopstate && !historyTrapActive;
+        clearEditorSessionArtifacts(discId); // non-blocking (timeout 1000 ms di dalamnya)
+        try { for (const k of Object.keys(ed.pages)) { const t = ed.pages[k] && ed.pages[k].task; if (t) { try { t.cancel(); } catch (x) {} } } } catch (e) {}
+        // 2) Perpindahan layar sinkron di tick yang sama
         try {
-          document.getElementById('editView').classList.add('hidden');
+          const v = document.getElementById('editView');
+          if (v.classList.contains('pdf-mobile-typing')) v.classList.remove('pdf-mobile-typing');
+          v.style.top = ''; v.style.height = '100dvh';
+          v.classList.add('hidden');
           document.getElementById('dashboardView').classList.remove('hidden');
           window.scrollTo(0, 0);
         } catch (e) {}
-        await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; try { requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) {} setTimeout(go, 60); });
-        try {
-          // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
-          exitStudyMode(!!fromPopstate && !historyTrapActive);
-        } catch (err) {
-          console.error('Keluar editor:', err);
-          try { ed.on = false; activeCourse = null; isEditorDirty = false; document.getElementById('editView').classList.add('hidden'); document.getElementById('dashboardView').classList.remove('hidden'); } catch (e) {}
-        }
+        // 3) Pembersihan berat (kanvas, blob, undo, cloud refresh) di luar jalur klik
+        isNavigatingToMenu = true;
+        handedOff = true;
+        setTimeout(() => {
+          try {
+            if (ed.token === tok && activeCourse) exitStudyMode(popArg); // dokumen lain sudah dibuka? jangan sentuh
+          } catch (err) {
+            console.error('Keluar editor:', err);
+            try { ed.on = false; activeCourse = null; isEditorDirty = false; } catch (e) {}
+          } finally {
+            isNavigatingToMenu = false;
+            edResetDiscardFlags(discId);
+          }
+        }, 0);
         return true;
       } finally {
-        if (isDiscardingEditor) {
-          edClearLocalDrafts(discId);
-          isEditorDirty = false;
-          isDiscardingEditor = false; // siap untuk sesi pembukaan dokumen berikutnya
-          try { if (window.LsRecovery && window.LsRecovery.endDiscard) window.LsRecovery.endDiscard(); } catch (e) {}
-        }
+        if (!handedOff) edResetDiscardFlags(discId);
         edClosing = false;
       }
     }
@@ -14742,15 +14782,18 @@ function mobileStudyMenuHome() {
     pending = null; booting = false;
     endDiscard();
   }
-  // Setelah Simpan sukses: batalkan timer tertunda, hapus draf lama (await), tulis potret bersih tanpa draf
-  async function afterSaved() {
+  // Bersihkan artefak sesi (Menu bersih / Simpan sukses / Buang Draf): batalkan timer, hapus penanda & potret IndexedDB.
+  // Tidak menulis ulang potret; perubahan berikutnya akan dicatat lagi lewat touch().
+  async function clearSession() {
     epoch++;
     clearTimeout(timer); timer = 0;
     lastBlobRef = null;
+    pending = null; booting = false;
+    try { sessionStorage.removeItem(SS_META); } catch (e) {}
     chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
-    await withTimeout(chain, 1500);
-    flush();
+    await withTimeout(chain, 1000);
   }
+  const afterSaved = clearSession;
 
   // ---------- Pemulihan ----------
   function applyEditorAnn(E) {
@@ -14812,7 +14855,6 @@ function mobileStudyMenuHome() {
   function finish(ok) {
     booting = false;
     try { sessionStorage.removeItem(SS_TRY); } catch (e) {}
-    if (ok) { try { showToast('Sesi terakhir otomatis dipulihkan', 'success'); } catch (e) {} }
     lastView = null;
     flush(); // tulis ulang potret sesuai keadaan sekarang (atau bersihkan bila di Beranda)
   }
@@ -14820,7 +14862,8 @@ function mobileStudyMenuHome() {
     return new Promise(res => {
       const t0 = Date.now();
       const iv = setInterval(() => {
-        if (computeView() === want) { clearInterval(iv); res(true); }
+        if (!pending) { clearInterval(iv); res(false); } // sesi dibersihkan (Buang Draf / tanpa draf): berhenti menunggu
+        else if (computeView() === want) { clearInterval(iv); res(true); }
         else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
       }, 300);
     });
@@ -14839,9 +14882,11 @@ function mobileStudyMenuHome() {
         if (!blob || !blob.bytes) throw new Error('PDF sesi tidak ditemukan');
         // Opsi B: draf belum disimpan tidak dipulihkan diam-diam
         const hasDraft = metaHasDraft(m);
-        if (hasDraft) {
+        // Tanpa draf belum disimpan: Editor PDF tidak dibuka ulang sepihak (satu-satunya jalur pemulihan = Opsi B)
+        if (!hasDraft) { await withTimeout(discardStored(), 1500); finish(false); return; }
+        {
           const ch = await window.edAskDraftChoice({ name: m.editor.fileName || blob.name, ts: m.updatedAt });
-          if (ch === 'discard') { await discardStored(); finish(false); return; }
+          if (ch === 'discard') { await withTimeout(discardStored(), 1500); finish(false); return; }
         }
         await restoreStandalone(m, blob);
         if (hasDraft) { edLocalSig = null; try { updateHighlightDraftControls(); } catch (e) {} } // Simpan tetap menyala (isDirty = true)
@@ -14864,7 +14909,7 @@ function mobileStudyMenuHome() {
 
   window.LsRecovery = {
     touch, flush, computeView, hasActiveUnsavedWork,
-    discard, endDiscard, discardStored, afterSaved, metaHasDraft,
+    discard, endDiscard, discardStored, afterSaved, clearSession, metaHasDraft,
     // Dipakai tryRestoreEditorFromSession (Mode Rak) setelah rak termuat
     async rackMeta(courseId) {
       if (!isRackView(pending)) return null;
@@ -15155,7 +15200,13 @@ function mobileStudyMenuHome() {
   if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (!isMobile()) setTyping(false); syncViewport(); });
   try {
     new MutationObserver(() => {
-      if (!edOpen()) { view.classList.remove('pdf-mobile-typing'); view.style.top = ''; view.style.height = '100dvh'; }
+      // classList.remove() selalu menulis ulang atribut class (walau token tidak ada) -> memicu observer ini lagi.
+      // Tanpa pengecekan, menutup Editor PDF = loop microtask tak berujung (Page Unresponsive). Ubah hanya bila perlu.
+      if (!edOpen()) {
+        if (view.classList.contains('pdf-mobile-typing')) view.classList.remove('pdf-mobile-typing');
+        if (view.style.top) view.style.top = '';
+        if (view.style.height !== '100dvh') view.style.height = '100dvh';
+      }
       else syncViewport();
     }).observe(view, { attributes: true, attributeFilter: ['class'] });
   } catch (e) {}
