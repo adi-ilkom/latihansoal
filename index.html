@@ -392,6 +392,9 @@
     .ann-edit { outline: none; white-space: pre; padding: 0.1em 0.2em; line-height: 1.35; min-width: 1.2em; min-height: 1.35em; user-select: none; -webkit-user-select: none; }
     .ann-edit .rt-p { margin: 0; padding: 0; min-height: 0; }
     .ann-edit .rt-run, .ann-edit .rt-p { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .ann-edit .rt-run { line-height: inherit; vertical-align: baseline; }
+    /* Stabilo inline per potongan teks: menempel pada run itu sendiri sehingga selalu ikut ukuran huruf, perataan & wrap (padding vertikal em = 0.1em; tanpa padding horizontal agar lebar teks sama dengan ekspor pdf-lib) */
+    .ann-edit .rt-run[data-hl="1"] { background-color: #ffff00; display: inline; padding: 0.1em 0; border-radius: 0.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .ann-al { width: 28px; height: 28px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
     .ann-edit[contenteditable="true"] { user-select: text; -webkit-user-select: text; cursor: text; }
     .ann-move { position: absolute; left: -4px; top: -28px; height: 22px; padding: 0 8px; border-radius: 11px; background: #059669; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; line-height: 1; display: none; align-items: center; justify-content: center; touch-action: none; cursor: move; user-select: none; }
@@ -941,22 +944,6 @@
       .appcfm-card { padding: 18px 16px 16px; }
       .appcfm-btn { font-size: 12.5px; padding: 9px 8px; }
     }
-    /* Mode 3 tombol opsional (Keluar Tanpa Menyimpan?): Buang | Batal (netral) | Simpan & Keluar (hijau solid) */
-    .appcfm-save[hidden], .appcfm-err[hidden] { display: none !important; }
-    .appcfm-card.appcfm-3 .appcfm-safe { background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0; font-weight: 700; box-shadow: none; }
-    .appcfm-card.appcfm-3 .appcfm-safe:hover { background: #273449; border-color: rgba(148, 163, 184, 0.55); color: #f8fafc; }
-    .appcfm-save { background: #10b981; border: 1px solid #10b981; color: #ffffff; font-weight: 800; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28); }
-    .appcfm-save:hover { background: #059669; border-color: #059669; }
-    .appcfm-card.appcfm-3 .appcfm-btn:disabled, .appcfm-card.appcfm-3 .appcfm-x:disabled { opacity: 0.55; cursor: not-allowed; }
-    .appcfm-err { margin-top: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; font-size: 12px; font-weight: 600; line-height: 1.45; word-break: break-word; }
-    @media (min-width: 641px) {
-      .appcfm-card.appcfm-3 { width: min(92vw, 540px); }
-      .appcfm-card.appcfm-3 .appcfm-btn { white-space: nowrap; flex: 1 1 auto; padding: 9px 14px; }
-    }
-    @media (max-width: 640px) {
-      .appcfm-card.appcfm-3 .appcfm-actions { flex-direction: column-reverse; gap: 8px; }
-      .appcfm-card.appcfm-3 .appcfm-btn { width: 100%; flex: 0 0 auto; min-height: 44px; }
-    }
     /* ===== Desktop/laptop saja: tombol aksi + akun sejajar di pojok kanan atas (HP tidak terpengaruh) ===== */
     @media (min-width: 768px) {
       #dashboardHeader > div > div { gap: 10px; flex-wrap: nowrap; }
@@ -1250,43 +1237,16 @@
       });
     })();
   </script>
-  <style id="booting-cbt-css">
-    /* Reload di ruang Pilihan Ganda (#cbt=): Rak/Login/Flashcard dikunci tersembunyi (menang atas style inline JS) + penutup polos berlatar sama dengan #cbtView */
-    html.booting-cbt, html.booting-cbt body { background: #e2e8f0 !important; }
-    html.booting-cbt.dark-mode, html.booting-cbt.dark-mode body { background: #0f172a !important; }
-    html.booting-cbt #dashboardView, html.booting-cbt #dashboardHeader, html.booting-cbt #cbtShelfTabs, html.booting-cbt #courseGrid,
-    html.booting-cbt #studyView, html.booting-cbt #authGate { display: none !important; visibility: hidden !important; }
-    html.booting-cbt::before { content: ''; position: fixed; inset: 0; z-index: 99999; background: #e2e8f0; pointer-events: none; }
-    html.booting-cbt.dark-mode::before { background: #0f172a; }
-    html.booting-cbt::after { content: ''; position: fixed; z-index: 100000; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 9999px; border: 3px solid #cbd5e1; border-top-color: #6366f1; animation: cbtBootSpin .8s linear infinite; pointer-events: none; }
-    html.booting-cbt.dark-mode::after { border-color: #334155; border-top-color: #818cf8; }
-    @keyframes cbtBootSpin { to { transform: rotate(360deg); } }
-  </style>
   <script>
     // Mode Gelap: pasang class sejak milidetik pertama agar tidak berkedip putih saat refresh
     try { if (localStorage.getItem('alat_latihan_dark_mode') === '1') document.documentElement.classList.add('dark-mode'); } catch (e) {}
-    // #cbt= : pasang booting-cbt pada <html> sinkron sebelum <body> digambar. Satu-satunya pelepas: finishCbtBoot() (fallback 10 dtk).
-    (function () {
-      var root = document.documentElement;
-      window.finishCbtBoot = function () {
-        if (!root.classList.contains('booting-cbt')) return;
-        var go = function () { root.classList.remove('booting-cbt'); };
-        if (window.requestAnimationFrame) requestAnimationFrame(go); else go();
-      };
-      try {
-        if ((location.hash || '').indexOf('#cbt=') === 0) {
-          root.classList.add('booting-cbt');
-          setTimeout(function () { try { window.finishCbtBoot(); } catch (e) { root.classList.remove('booting-cbt'); } }, 10000);
-        }
-      } catch (e) {}
-    })();
   </script>
   <script>
     // Sinkron sebelum body digambar: deteksi sesi Editor PDF (kunci sama dgn SS_EDITOR_KEY)
     (function () {
       try {
         var st = JSON.parse(sessionStorage.getItem('activePdfEditorState') || 'null');
-        if ((st && st.courseId) || /^#edit=[^&]+/.test(location.hash || '')) {
+        if (st && st.courseId) {
           document.documentElement.classList.add('is-restoring-pdf-editor');
           // Pengaman anti-macet: maksimal 6 detik
           setTimeout(function () { window.releasePdfEditorRestoreOverlay(); }, 6000);
@@ -2040,10 +2000,9 @@
     <div id="editHeader" class="shrink-0 bg-slate-900 text-white shadow-md">
       <div class="ed-row px-2.5">
         <div id="edGrpL" class="ed-grp">
-        <button type="button" id="edBtnHome" onclick="edBack()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 transition inline-flex items-center gap-1" title="Kembali ke Menu" aria-label="Kembali ke Menu" style="white-space:nowrap;flex-shrink:0;touch-action:manipulation;cursor:pointer;min-height:32px">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;flex-shrink:0"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="ed-home-txt" style="pointer-events:none"></span>
+        <button type="button" onclick="edBack()" class="ed-sec shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 transition inline-flex items-center gap-1" title="Kembali ke daftar mata kuliah">
+          <span>‹</span><span>Kembali</span>
         </button>
-        <style>#edBtnHome .ed-home-txt::before{content:"Kembali ke Menu"}@media (max-width:768px){#edBtnHome .ed-home-txt::before{content:"Menu"}}</style>
         <h2 id="edTitle" class="font-bold text-sm truncate"></h2>
         </div>
         <div id="edDraftBar">
@@ -2074,9 +2033,6 @@
           <button type="button" onclick="edResetZoom()" class="px-2 h-7 flex items-center justify-center rounded-md hover:bg-slate-700 text-slate-300 text-[11px] font-semibold" title="Pas lebar halaman">Pas</button>
         </div>
         </div>
-        <button type="button" id="edBtnMore" aria-label="Menu lainnya" title="Menu lainnya" aria-haspopup="menu" aria-expanded="false" aria-controls="editorMoreMenu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="pointer-events:none;display:block"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-        </button>
       </div>
     </div>
 
@@ -2910,14 +2866,12 @@
     }
 
     function saveDraftHighlightsLocally() {
-      if (!activeCourse || activeCourse.isLocal || isDiscardingEditor) return;
+      if (!activeCourse || activeCourse.isLocal) return;
       try {
         if (draftHighlights.length > 0) {
           localStorage.setItem(getDraftStorageKey(activeCourse.id), JSON.stringify(draftHighlights));
-          localStorage.setItem(edDraftTsKey(activeCourse.id), String(Date.now()));
         } else {
           localStorage.removeItem(getDraftStorageKey(activeCourse.id));
-          if (!annIsDirty()) localStorage.removeItem(edDraftTsKey(activeCourse.id));
         }
       } catch (e) {}
     }
@@ -3229,56 +3183,8 @@
     // ----- Pengaman refresh Editor PDF (sessionStorage + peringatan beforeunload) -----
     const SS_EDITOR_KEY = 'activePdfEditorState';
     let isEditorDirty = false;
-
-    // ----- Sinkronisasi URL hash #edit=<courseId>&hal=<n> (hanya history.replaceState; tanpa listener buka/tutup editor) -----
-    function edIsAuthHash(hs) { return /(^|[#&?])(access_token|refresh_token|error|error_description|code)=|type=recovery/.test(hs || ''); }
-    function parseEditorHash() {
-      try {
-        const hs = window.location.hash || '';
-        if (!hs || edIsAuthHash(hs) || hs.indexOf('#edit=') !== 0) return null;
-        const p = new URLSearchParams(hs.slice(1));
-        const docId = String(p.get('edit') || '').trim();
-        if (!docId) return null;
-        return { docId, hal: Math.max(1, parseInt(p.get('hal'), 10) || 1) };
-      } catch (e) { return null; }
-    }
-    // Hash ditulis ulang tanpa membuang state riwayat milik jebakan tombol Back HP / #appConfirmModal
-    function edReplaceUrl(url) { try { history.replaceState(history.state, '', url); } catch (e) {} }
-    let edUrlHashTimer = 0;
-    function setEditorUrlHash(docId, pageNum) {
-      if (docId === null || docId === undefined || String(docId).trim() === '') { clearEditorUrlHash(); return; }
-      if (edIsAuthHash(window.location.hash)) return; // jangan pernah menimpa hash Supabase Auth
-      const target = `#edit=${encodeURIComponent(String(docId))}&hal=${Math.max(1, parseInt(pageNum, 10) || 1)}`;
-      if (window.location.hash === target) return;
-      edReplaceUrl(window.location.pathname + window.location.search + target);
-    }
-    // Throttle 200 ms: gulir cepat dokumen 30+ halaman tidak membanjiri replaceState (Safari membatasi lajunya)
-    function scheduleEditorUrlHashSync(docId, pageNum) {
-      clearTimeout(edUrlHashTimer);
-      edUrlHashTimer = setTimeout(() => {
-        edUrlHashTimer = 0;
-        try {
-          const v = document.getElementById('editView');
-          if (!ed.on || !activeCourse || activeCourse.isLocal || isNavigatingToMenu || edClosing || !v || v.classList.contains('hidden')) return;
-          if (String(activeCourse.id) !== String(docId)) return;
-          setEditorUrlHash(docId, pageNum);
-        } catch (e) {}
-      }, 200);
-    }
-    function clearEditorUrlHash() {
-      clearTimeout(edUrlHashTimer); edUrlHashTimer = 0;
-      try { if ((window.location.hash || '').indexOf('#edit=') === 0) edReplaceUrl(window.location.pathname + window.location.search); } catch (e) {}
-    }
-    window.clearEditorUrlHash = clearEditorUrlHash;
-    // Langkah A: hash tujuan dibaca sekali saat halaman dimuat (sebelum Auth & Rak siap); dipakai one-shot di startup
-    const pendingInitialEditorHash = parseEditorHash();
-    let hasAppliedInitialEditorHash = false;
-    // Kembali lewat riwayat ke entri lama yang masih membawa #edit= saat editor sudah tertutup: hanya hapus hash (tidak membuka/menutup apa pun)
-    window.addEventListener('popstate', () => { try { if (!ed.on) clearEditorUrlHash(); } catch (e) {} });
-
     function edPersistState(pageNumber) {
       if (!activeCourse || !ed.on || activeCourse.isLocal) return;
-      scheduleEditorUrlHashSync(activeCourse.id, pageNumber || 1);
       try {
         sessionStorage.setItem(SS_EDITOR_KEY, JSON.stringify({
           courseId: activeCourse.id, pageNumber: pageNumber || 1,
@@ -3290,94 +3196,8 @@
     function edClearPersistedState() {
       try { sessionStorage.removeItem(SS_EDITOR_KEY); } catch (e) {}
     }
-    // ----- Penjaga Buang & Keluar / Opsi B (draf belum disimpan) -----
-    let draftSessionEpoch = 0;        // naik setiap draf dibuang: penulisan draf yang terlambat dibatalkan
-    let isDiscardingEditor = false;   // true selama Buang & Keluar berjalan: tidak ada penulisan draf apa pun
-    let edDraftDecision = null;       // 'restore' bila pengguna sudah menyetujui pemulihan draf (dialog sudah tampil)
-    let edDraftPrompting = false;
-    function edDirtyNow() {
-      try { return !!(ed.on && activeCourse && (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft())); } catch (e) { return false; }
-    }
-    function edDraftTsKey(id) { return `latihansoal_draft_ts_${id}`; }
-    function edClearLocalDrafts(id) {
-      if (!id) return;
-      try {
-        localStorage.removeItem(getDraftStorageKey(id));
-        localStorage.removeItem(annDraftKey(id));
-        localStorage.removeItem(edDraftTsKey(id));
-        localStorage.removeItem('latihansoal_draft_pages_' + id); // draf hapus halaman dokumen Rak
-      } catch (e) {}
-    }
-    function edLocalDraftInfo(id) {
-      let has = false, ts = 0;
-      try {
-        const h = JSON.parse(localStorage.getItem(getDraftStorageKey(id)) || '[]');
-        if (Array.isArray(h) && h.length) has = true;
-        if (localStorage.getItem(annDraftKey(id))) has = true;
-        ts = Number(localStorage.getItem(edDraftTsKey(id))) || 0;
-        const pg = JSON.parse(localStorage.getItem('latihansoal_draft_pages_' + id) || 'null');
-        if (pg && Array.isArray(pg.kept) && pg.kept.length) { has = true; ts = Math.max(ts, Number(pg.ts) || 0); }
-      } catch (e) {}
-      return { has, ts };
-    }
-    // Dialog Opsi B: 'restore' | 'discard'. Tombol merah = Buang Draf; ✕/Esc/Back = Pulihkan Draf (tidak pernah menghapus tanpa persetujuan).
-    async function edAskDraftChoice(o) {
-      while (window.isAppConfirmOpen && window.isAppConfirmOpen()) await new Promise(r => setTimeout(r, 200));
-      let when = '';
-      try { if (o && o.ts) when = new Date(o.ts).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) {}
-      const buang = await showAppConfirm({
-        title: 'Draf Belum Disimpan Ditemukan',
-        badge: '⚠ Draf Belum Disimpan',
-        message: 'Ditemukan editan yang belum disimpan dari sesi sebelumnya (halaman di-refresh atau tab tertutup). Pulihkan untuk melanjutkan mengedit, atau buang untuk kembali ke versi tersimpan terakhir.',
-        metaText: `File: ${(o && o.name) || 'Dokumen'}${when ? ' • Draf tercatat ' + when : ''}`,
-        confirmLabel: 'Buang Draf',
-        cancelLabel: 'Pulihkan Draf'
-      });
-      return buang ? 'discard' : 'restore';
-    }
-    window.edAskDraftChoice = edAskDraftChoice;
-    // Buang draf tersimpan (localStorage + IndexedDB Auto-Recover) tanpa menyentuh versi tersimpan di Rak/Supabase/draf manual
-    async function edDiscardStoredDraft(courseId) {
-      draftSessionEpoch++;
-      edClearLocalDrafts(courseId);
-      edClearPersistedState();
-      try { if (window.LsRecovery && window.LsRecovery.discardStored) await Promise.race([window.LsRecovery.discardStored(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
-      await clearEditorSessionArtifacts(courseId);
-    }
-    // Satu pembersih artefak sesi editor: penanda "editor sedang dibuka" (sessionStorage), timer Auto-Recover,
-    // potret IndexedDB. Tidak menyentuh data Rak/Supabase/Login. Tidak pernah menggantung (timeout 1000 ms).
-    function clearEditorSessionArtifacts(docKey, opts) {
-      const inEditor = !!(opts && opts.inEditor);
-      try { if (!inEditor && annPersistTimer) { clearTimeout(annPersistTimer); annPersistTimer = null; } } catch (e) {}
-      try { edClearPersistedState(); } catch (e) {}
-      let p = Promise.resolve();
-      try { if (window.LsRecovery && window.LsRecovery.clearSession) p = window.LsRecovery.clearSession(); } catch (e) {}
-      return Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
-    }
-    window.clearEditorSessionArtifacts = clearEditorSessionArtifacts;
-    // Buang & Keluar: batalkan timer, hapus draf (await), kembalikan state memori ke versi tersimpan
-    async function edDiscardEditorChanges() {
-      draftSessionEpoch++;
-      isDiscardingEditor = true;
-      if (annPersistTimer) { clearTimeout(annPersistTimer); annPersistTimer = null; }
-      const id = activeCourse && activeCourse.id;
-      edClearLocalDrafts(id);
-      edClearLocalDrafts(EDL_ID);
-      try { if (window.LsRecovery && window.LsRecovery.discard) await Promise.race([window.LsRecovery.discard(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { console.warn('Buang draf:', e); }
-      draftHighlights = [];
-      redoHighlightStack = [];
-      annUndo = []; annRedo = []; annRedoKinds = [];
-      annSel = null; annTextSnapTaken = false; annCreateMark = null;
-      try { if (activeCourse) annWork = annClone(getSavedAnnotations(activeCourse)); } catch (e) {}
-      try { cachedTextSelection = null; if (typeof pendingTypingStyle !== 'undefined') pendingTypingStyle = null; } catch (e) {}
-      try { if (typeof savedSelectionRange !== 'undefined') savedSelectionRange = null; } catch (e) {}
-      edLocalPendingSave = false;
-      isEditorDirty = false;
-      edClearLocalDrafts(id);
-      await clearEditorSessionArtifacts(id);
-    }
     window.addEventListener('beforeunload', (e) => {
-      if (!isDiscardingEditor && edDirtyNow()) {
+      if (ed.on && isEditorDirty) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -3390,70 +3210,23 @@
       // Auto-Recover: bila tab ini punya potret sesi, coretan/teks/foto yang belum disimpan ikut dipulihkan
       let rec = null;
       try { rec = window.LsRecovery ? await window.LsRecovery.rackMeta(st.courseId) : null; } catch (e) { rec = null; }
-      // Opsi B: draf belum disimpan tidak pernah dipulihkan diam-diam; tanyakan Pulihkan / Buang
-      const recHasDraft = !!(rec && window.LsRecovery.metaHasDraft && window.LsRecovery.metaHasDraft(rec));
-      const lsInfo = edLocalDraftInfo(st.courseId);
-      if (recHasDraft || lsInfo.has) {
-        const crs = coursesList.find(c => c.id === st.courseId);
-        edDraftPrompting = true;
-        let ch = 'restore';
-        try { ch = await edAskDraftChoice({ name: (crs && crs.title) || st.courseTitle, ts: recHasDraft ? rec.updatedAt : lsInfo.ts }); } finally { edDraftPrompting = false; }
-        if (ch === 'discard') {
-          // Ambil identitas & halaman terakhir SEBELUM draf dihapus, lalu buka versi tersimpan yang bersih
-          const hashPg = (pendingInitialEditorHash && String(pendingInitialEditorHash.docId) === String(st.courseId)) ? pendingInitialEditorHash.hal : 0;
-          const targetPage = Number((rec && rec.editor && (rec.editor.lastPage || rec.editor.currentPage)) || hashPg || st.pageNumber) || 1;
-          await edDiscardStoredDraft(st.courseId);
-          if (!coursesList.find(c => c.id === st.courseId)) return true; // tidak ada versi tersimpan: tetap di Menu Utama
-          edDraftDecision = 'restore'; // draf baru saja dihapus: jangan tanya lagi (skipDraftPrompt)
-          await openCourseEdit(st.courseId);
-          if (ed.on) {
-            if (ed.pages[1] && targetPage > 1) { edLockPageTracking(800); edGoToPage(Math.min(Math.max(1, targetPage), ed.total || 1)); }
-            setEditorUrlHash(st.courseId, ed.curPage || 1);
-            isEditorDirty = false;
-            try { updateHighlightDraftControls(); } catch (e) {}
-          }
-          return true;
-        }
-        edDraftDecision = 'restore';
-      } else {
-        // Tanpa draf: Editor PDF tidak dibuka ulang sepihak; bersihkan penanda sesi lama dan tetap di Menu Utama
-        await clearEditorSessionArtifacts(st.courseId);
-        return false;
+      if (!rec) {
+        // Tanpa potret sesi = buang draf yang belum disimpan manual: kembali ke versi simpanan terakhir
+        try {
+          localStorage.removeItem(getDraftStorageKey(st.courseId));
+          localStorage.removeItem(annDraftKey(st.courseId));
+        } catch (e) {}
       }
       const opening = openCourseEdit(st.courseId);
       if (rec) window.LsRecovery.applyEditorAnn(rec); // dipasang sebelum halaman dibangun
       await opening;
-      if (rec) { await window.LsRecovery.afterEditorOpen(rec); if (ed.on) setEditorUrlHash(st.courseId, ed.curPage || 1); return true; }
-      if (ed.on) setEditorUrlHash(st.courseId, ed.curPage || 1);
+      if (rec) { await window.LsRecovery.afterEditorOpen(rec); return true; }
       if (ed.on && ed.pages[1] && st.pageNumber > 1) edGoToPage(Number(st.pageNumber) || 1);
       return true;
     }
 
-    // Langkah D: buka bersih dari URL hash (one-shot). Draf lokal yang ada tetap memunculkan modal Opsi B lewat openCourseEdit.
-    async function tryOpenFromInitialEditorHash() {
-      if (hasAppliedInitialEditorHash) return false;
-      hasAppliedInitialEditorHash = true;
-      const hp = pendingInitialEditorHash;
-      if (!hp) return false;
-      if (parseEditorHash() === null) return false; // hash sudah berubah/dihapus sejak dimuat
-      try { if (window.LsRecovery && window.LsRecovery.standalonePending && window.LsRecovery.standalonePending()) { clearEditorUrlHash(); return false; } } catch (e) {}
-      if (ed.on || activeCourse || edDraftPrompting || (window.isAppConfirmOpen && window.isAppConfirmOpen())) return false;
-      const course = coursesList.find(c => String(c.id) === String(hp.docId));
-      if (!course) { clearEditorUrlHash(); return false; } // ID tidak valid / sudah dihapus / beda akun
-      await openCourseEdit(course.id);
-      if (!ed.on) { clearEditorUrlHash(); return false; }
-      if (ed.pages[1] && hp.hal > 1) { edLockPageTracking(800); edGoToPage(Math.min(Math.max(1, hp.hal), ed.total || 1)); }
-      setEditorUrlHash(course.id, ed.curPage || 1);
-      try { updateHighlightDraftControls(); } catch (e) {}
-      return true;
-    }
-
     async function tryRestoreActiveSession() {
-      // Prioritas 1: Opsi B (Draf Belum Disimpan Ditemukan). Bila tampil, hash tidak dibuka paralel.
-      if (await tryRestoreEditorFromSession()) { hasAppliedInitialEditorHash = true; return; }
-      // Prioritas 2: buka bersih dari #edit=<id>&hal=<n> (tanpa popup, tanpa toast)
-      if (await tryOpenFromInitialEditorHash()) return;
-      hasAppliedInitialEditorHash = true;
+      if (await tryRestoreEditorFromSession()) return;
       let session = null;
       try {
         session = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null');
@@ -3640,40 +3413,13 @@
           + '<div class="appcfm-hd"><h3 class="appcfm-title" id="appcfmTitle" data-acf="title"></h3><span class="appcfm-badge" data-acf="badge"></span></div></div>'
           + '<p class="appcfm-msg" data-acf="msg"></p>'
           + '<div class="appcfm-meta" data-acf="meta"></div>'
-          + '<div class="appcfm-err" data-acf="err" role="alert" hidden></div>'
-          + '<div class="appcfm-actions"><button type="button" class="appcfm-btn appcfm-danger" data-acf="ok"></button><button type="button" class="appcfm-btn appcfm-safe" data-acf="cancel"></button><button type="button" class="appcfm-btn appcfm-save" data-acf="save" hidden></button></div>'
+          + '<div class="appcfm-actions"><button type="button" class="appcfm-btn appcfm-danger" data-acf="ok"></button><button type="button" class="appcfm-btn appcfm-safe" data-acf="cancel"></button></div>'
           + '</div>';
         document.body.appendChild(el);
-        // Listener dipasang sekali saat elemen dibangun (tidak menumpuk); selama menyimpan semua jalan keluar dikunci
-        el.addEventListener('click', e => { if (e.target === el && !(st && st.busy)) finish(false); });
-        q('x').addEventListener('click', () => { if (!(st && st.busy)) finish(false); });
-        q('cancel').addEventListener('click', () => { if (!(st && st.busy)) finish(false); });
-        q('ok').addEventListener('click', () => { if (!(st && st.busy)) finish(true); });
-        q('save').addEventListener('click', runSave);
-      }
-      function setBusy(on, label) {
-        ['x', 'ok', 'cancel', 'save'].forEach(k => { q(k).disabled = on; });
-        q('save').textContent = label;
-        el.setAttribute('aria-busy', on ? 'true' : 'false');
-      }
-      // Tombol ke-3 opsional: onSave() harus resolve true bila tersimpan; gagal/batal = modal tetap terbuka
-      async function runSave() {
-        const s = st;
-        if (!s || s.busy || s.closing || typeof s.onSave !== 'function') return;
-        s.busy = true;
-        q('err').hidden = true;
-        setBusy(true, 'Menyimpan...');
-        let ok = false, msg = '';
-        try { ok = (await s.onSave()) === true; }
-        catch (err) { ok = false; msg = (err && err.message) || String(err || ''); }
-        finally {
-          if (st === s) { s.busy = false; setBusy(false, s.saveLabel); }
-        }
-        if (st !== s) return;
-        if (ok) { finish('save'); return; }
-        q('err').textContent = 'Gagal menyimpan' + (msg ? ': ' + msg : '') + '. Perubahan Anda masih utuh — coba lagi atau pilih Batal, Lanjutkan Edit.';
-        q('err').hidden = false;
-        try { q('save').focus({ preventScroll: true }); } catch (e) {}
+        el.addEventListener('click', e => { if (e.target === el) finish(false); });
+        q('x').addEventListener('click', () => finish(false));
+        q('cancel').addEventListener('click', () => finish(false));
+        q('ok').addEventListener('click', () => finish(true));
       }
       function show(opts) {
         // Penjaga panggilan ganda: selama dialog tampil, permintaan lain langsung dianggap Batal
@@ -3682,12 +3428,7 @@
         build();
         let resolve;
         const promise = new Promise(r => { resolve = r; });
-        const s = st = { resolve, pushed: false, timer: 0, closing: false, waitPop: null, focusBack: document.activeElement, busy: false, onSave: o.onSave, saveLabel: o.saveLabel || '' };
-        const three = !!(o.saveLabel && typeof o.onSave === 'function');
-        el.querySelector('.appcfm-card').classList.toggle('appcfm-3', three);
-        q('save').hidden = !three;
-        q('err').hidden = true; q('err').textContent = '';
-        setBusy(false, o.saveLabel || '');
+        const s = st = { resolve, pushed: false, timer: 0, closing: false, waitPop: null, focusBack: document.activeElement };
         q('title').textContent = o.title;
         q('badge').textContent = o.badge || ''; q('badge').hidden = !o.badge;
         q('msg').textContent = o.message || '';
@@ -3742,10 +3483,10 @@
       }, true);
       window.addEventListener('keydown', e => {
         if (!st || st.closing) return;
-        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!st.busy) finish(false); return; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(false); return; }
         const inside = el.contains(document.activeElement);
         if (e.key === 'Tab') {
-          const f = [q('x'), q('ok'), q('cancel')].concat(q('save').hidden ? [] : [q('save')]);
+          const f = [q('x'), q('ok'), q('cancel')];
           let i = f.indexOf(document.activeElement);
           i = i < 0 ? 2 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
           e.preventDefault();
@@ -3796,7 +3537,7 @@
     function authShow(panel, msg) {
       const gate = document.getElementById('authGate');
       // Loading: biarkan tampilan cache apa adanya (tanpa kedip). Form/Retry: sesi tidak valid -> tampilkan login
-      if (panel !== 'loading') { document.documentElement.classList.remove('ls-auth-cached'); try { if (window.finishCbtBoot) window.finishCbtBoot(); } catch (e) {} } // belum login: form Login siap, lepas penutup #cbt=
+      if (panel !== 'loading') document.documentElement.classList.remove('ls-auth-cached');
       gate.classList.remove('auth-hidden');
       document.documentElement.classList.toggle('auth-locked', !document.documentElement.classList.contains('ls-auth-cached'));
       document.getElementById('authLoading').style.display = panel === 'loading' ? '' : 'none';
@@ -4032,8 +3773,6 @@
           try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
           try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
           try { sessionStorage.clear(); } catch (e) {}
-          clearEditorUrlHash();
-          try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
           location.reload();
           await new Promise(() => {}); // tahan tombol "Keluar..." sampai halaman dimuat ulang
         }
@@ -4754,9 +4493,6 @@
     function updateHighlightDraftControls() {
       const hasDraft = hasAnyDraft();
       isEditorDirty = !!ed.on && !!activeCourse && hasDraft;
-      if (isEditorDirty && !isDiscardingEditor && !activeCourse.isLocal) {
-        try { if (!sessionStorage.getItem(SS_EDITOR_KEY)) edPersistState(ed.curPage || 1); } catch (e) {}
-      }
       const hasRedo = hasAnyRedo();
       const show = !!activeCourse && (hasDraft || hasRedo);
       const draftTotal = draftHighlights.length + annChangeCount();
@@ -4921,17 +4657,13 @@
     // Tulis saved_pages: PDF lokal -> IndexedDB perangkat; mata kuliah rak -> Supabase
     async function edWriteSavedPages(sp, nowIso) {
       if (activeCourse.isLocal) { await edLocalSaveDraft(sp, nowIso); return; }
-      // Struktur halaman berubah (Hapus Halaman): unggah PDF baru ke Supabase Storage + perbarui baris sekaligus
-      if (typeof window.edRakPending === 'function' && window.edRakPending()) { await window.edRakCommit(sp, nowIso); return; }
       const { error } = await coursesTbl().update({ saved_pages: sp, updated_at: nowIso }).eq('id', activeCourse.id);
       if (error) throw error;
     }
     async function saveDraftHighlights() {
       const hasHlDraft = draftHighlights.length > 0;
       const hasAnnDraft = annIsDirty();
-      const rakPagesPending = typeof window.edRakPending === 'function' && window.edRakPending();
-      if (!activeCourse || (!hasHlDraft && !hasAnnDraft && !(activeCourse.isLocal && edLocalPendingSave) && !rakPagesPending)) return !!activeCourse;
-      if (edSaving) return false;
+      if (!activeCourse || (!hasHlDraft && !hasAnnDraft && !(activeCourse.isLocal && edLocalPendingSave))) return;
 
       const btnSave = document.getElementById('btnSaveDraftHighlights');
       btnSave.disabled = true;
@@ -4956,7 +4688,7 @@
       const updatedSavedPages = { ...(activeCourse.saved_pages || {}) };
       { // Lindungi metadata CBT (kunci jawaban & skor): selalu pakai versi terbaru dari daftar mata kuliah
         const liveCbt = (coursesList.find(c => c.id === activeCourse.id) || {}).saved_pages;
-        if (liveCbt && liveCbt['__cbt__'] && !rakPagesPending) updatedSavedPages['__cbt__'] = liveCbt['__cbt__']; // saat hapus halaman: pakai __cbt__ yang sudah digeser
+        if (liveCbt && liveCbt['__cbt__']) updatedSavedPages['__cbt__'] = liveCbt['__cbt__'];
       }
       if (hasHlDraft) updatedSavedPages[COURSE_HIGHLIGHTS_KEY] = existingMap;
       if (hasAnnDraft) {
@@ -4990,22 +4722,17 @@
         isEditorDirty = false;
         edSaving = false;
         if (activeCourse.isLocal) edLocalPendingSave = false;
-        edClearLocalDrafts(activeCourse.id);
         updateHighlightDraftControls();
-        // Draf sementara (timer + IndexedDB Auto-Recover) dibersihkan setelah Simpan benar-benar berhasil
-        try { await clearEditorSessionArtifacts(activeCourse.id, { inEditor: true }); } catch (e) { console.warn('Bersihkan draf setelah Simpan:', e); }
-        try { if (ed.on) edRedrawAll(); else renderCurrentPage(); } catch (e) { console.warn('Gambar ulang setelah Simpan:', e); }
+        if (ed.on) edRedrawAll(); else renderCurrentPage();
         if (activeCourse.isLocal) showToast(savedCount > 0 ? `✓ ${savedCount} perubahan disimpan sebagai draf di perangkat ini` : '✓ Draf disimpan di perangkat ini', 'success');
         else showToast(savedAnnCount > 0
           ? `✓ ${savedCount} perubahan (highlight/teks/foto) disimpan & dikunci ke cloud`
           : `✓ ${savedCount} highlight disimpan & dikunci ke cloud`, 'success');
-        return true;
       } catch (err) {
         showToast((activeCourse && activeCourse.isLocal ? 'Gagal menyimpan draf: ' : 'Gagal menyimpan highlight: ') + (err && err.message || err), 'error');
         btnSave.disabled = false;
         edSaving = false;
         updateHighlightDraftControls();
-        return false;
       }
     }
 
@@ -6292,8 +6019,6 @@
     async function openCourseStudy(courseId, options = {}) {
       const course = coursesList.find(c => c.id === courseId);
       if (!course) return;
-      clearEditorUrlHash();
-      try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
 
       activeCourse = JSON.parse(JSON.stringify(course));
       if (!activeCourse.saved_pages) activeCourse.saved_pages = {};
@@ -6508,7 +6233,6 @@
     }
 
     function exitStudyMode(fromPopstate = false) {
-      clearEditorUrlHash();
       try { dsFsReset(); } catch (e) {}
       try { if (mfsActive() || mfsHist) { document.documentElement.classList.remove('ls-mobile-fullscreen'); if (mfsHist) { mfsHist = false; if (!fromPopstate) { suppressPopCount++; history.back(); } } } } catch (e) {}
       window.__restoringTriggerMode = false;
@@ -8532,6 +8256,7 @@
       serif: '"Times New Roman", Times, serif',
       mono: '"Courier New", Courier, monospace'
     };
+    const ANN_CONTENT_METRICS = { sans: { a: 0.905, d: 0.212 }, serif: { a: 0.891, d: 0.216 }, mono: { a: 0.833, d: 0.300 } }; // tinggi area konten inline (em) = tinggi stabilo di layar
     const ANN_BASELINE = { sans: 0.97, serif: 0.96, mono: 0.90 }; // posisi baseline dari atas baris (x ukuran huruf)
 
     let annWork = { text: {}, image: {}, mark: {} }; // salinan kerja (tersimpan + draf); mark = stabilo tarik bebas
@@ -8587,21 +8312,16 @@
     function annChangeCount() {
       return annIsDirty() ? Math.max(1, annUndo.length) : 0;
     }
-    function hasAnyDraft() { return draftHighlights.length > 0 || annIsDirty() || (isStandaloneLocalPdf && edLocalPendingSave) || (typeof window.edRakPending === 'function' && window.edRakPending()); }
+    function hasAnyDraft() { return draftHighlights.length > 0 || annIsDirty() || (isStandaloneLocalPdf && edLocalPendingSave); }
     function hasAnyUndo() { return ed.on ? (draftHighlights.length > 0 || annUndo.length > 0) : hasAnyDraft(); }
     function hasAnyRedo() { return redoHighlightStack.length > 0 || annRedo.length > 0; }
 
     function annDraftKey(courseId) { return `${LS_DRAFT_ANN_PREFIX}${courseId}`; }
     function annPersistLocal() {
-      if (!activeCourse || activeCourse.isLocal || isDiscardingEditor) return;
+      if (!activeCourse || activeCourse.isLocal) return;
       try {
-        if (annIsDirty()) {
-          localStorage.setItem(annDraftKey(activeCourse.id), annSerialize(annWork));
-          localStorage.setItem(edDraftTsKey(activeCourse.id), String(Date.now()));
-        } else {
-          localStorage.removeItem(annDraftKey(activeCourse.id));
-          if (!draftHighlights.length) localStorage.removeItem(edDraftTsKey(activeCourse.id));
-        }
+        if (annIsDirty()) localStorage.setItem(annDraftKey(activeCourse.id), annSerialize(annWork));
+        else localStorage.removeItem(annDraftKey(activeCourse.id));
       } catch (e) {}
     }
     function annLoadLocal(course) {
@@ -8992,7 +8712,7 @@
           st = c ? c.style : rtRunStyle(ps[0].runs.find(r => r.text) || ps[0].runs[0]);
           align = c ? c.align : ps[0].align;
         } else { st = rtStyleOf(annLastStyle); align = annLastStyle.align || 'left'; }
-        const hlOn = tf ? !!tf.item.hl : !!annLastStyle.hl;
+        const hlOn = !!st.hl;
         bar.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === st.fontFamily));
         document.getElementById('annBtnB').classList.toggle('on', !!st.bold);
         document.getElementById('annBtnI').classList.toggle('on', !!st.italic);
@@ -9129,7 +8849,7 @@
       else rtRescale(edit, W);
       // Sisa gaya inline anak non-run (hasil olahan browser) tidak boleh menahan ukuran huruf lama
       edit.querySelectorAll('font[size], [style*="font-size"]:not(.rt-run):not(.rt-p)').forEach(c => { c.style.fontSize = ''; if (c.tagName === 'FONT') c.removeAttribute('size'); });
-      bg.style.display = item.hl ? 'block' : 'none';
+      bg.style.display = 'none'; // stabilo kotak teks kini inline per run (.rt-run[data-hl]); overlay lama tidak dipakai lagi
       annSyncBg(box, bg);
     }
 
@@ -9197,11 +8917,12 @@
         bold: !!rtPick(o.bold, o.b, base ? base.bold : false),
         italic: !!rtPick(o.italic, o.i, base ? base.italic : false),
         underline: !!rtPick(o.underline, o.u, base ? base.underline : false),
-        color: rtPick(o.color, null, base ? base.color : ANN_COLORS[0]) || ANN_COLORS[0]
+        color: rtPick(o.color, null, base ? base.color : ANN_COLORS[0]) || ANN_COLORS[0],
+        hl: !!rtPick(o.hl, null, base ? base.hl : false) // stabilo inline per run (data lama: item.hl diwariskan ke semua run)
       };
     }
-    function rtRunStyle(r) { return { fontFamily: r.fontFamily, fontSize: r.fontSize, bold: !!r.bold, italic: !!r.italic, underline: !!r.underline, color: r.color }; }
-    function rtStyleKey(s) { return [s.fontFamily, s.fontSize, s.bold ? 1 : 0, s.italic ? 1 : 0, s.underline ? 1 : 0, s.color].join('|'); }
+    function rtRunStyle(r) { return { fontFamily: r.fontFamily, fontSize: r.fontSize, bold: !!r.bold, italic: !!r.italic, underline: !!r.underline, color: r.color, hl: !!r.hl }; }
+    function rtStyleKey(s) { return [s.fontFamily, s.fontSize, s.bold ? 1 : 0, s.italic ? 1 : 0, s.underline ? 1 : 0, s.color, s.hl ? 1 : 0].join('|'); }
     function rtRun(text, style) { return Object.assign({ text: String(text == null ? '' : text) }, rtRunStyle(style)); }
     function rtParaLen(p) { let n = 0; for (const r of p.runs) n += r.text.length; return n; }
     function rtParaText(p) { return p.runs.map(r => r.text).join(''); }
@@ -9240,7 +8961,7 @@
     function rtSyncBase(item) { // gaya dasar item = run pertama (dipakai padding, kotak baru & data lama)
       const r = item.paragraphs && item.paragraphs[0] && item.paragraphs[0].runs[0];
       if (!r) return;
-      item.font = r.fontFamily; item.size = r.fontSize; item.b = r.bold; item.i = r.italic; item.u = r.underline; item.color = r.color;
+      item.font = r.fontFamily; item.size = r.fontSize; item.b = r.bold; item.i = r.italic; item.u = r.underline; item.color = r.color; item.hl = !!r.hl;
     }
 
     // ----- Render DOM -----
@@ -9252,6 +8973,7 @@
       span.dataset.i = r.italic ? '1' : '0';
       span.dataset.u = r.underline ? '1' : '0';
       span.dataset.color = r.color;
+      if (r.hl) span.dataset.hl = '1'; else delete span.dataset.hl;
       span.style.fontFamily = ANN_FONT_CSS[r.fontFamily] || ANN_FONT_CSS.sans;
       span.style.fontSize = `${annFontPx(r.fontSize, W)}px`;
       span.style.fontWeight = r.bold ? '700' : '400';
@@ -9306,7 +9028,7 @@
       const styleOf = el => {
         const sp = el && el.closest ? el.closest('.rt-run') : null;
         if (!sp || !edit.contains(sp)) return rtStyleOf({}, base);
-        return rtStyleOf({ fontFamily: sp.dataset.font, fontSize: Number(sp.dataset.size) || null, bold: sp.dataset.b === '1', italic: sp.dataset.i === '1', underline: sp.dataset.u === '1', color: sp.dataset.color || null }, base);
+        return rtStyleOf({ fontFamily: sp.dataset.font, fontSize: Number(sp.dataset.size) || null, bold: sp.dataset.b === '1', italic: sp.dataset.i === '1', underline: sp.dataset.u === '1', color: sp.dataset.color || null, hl: sp.dataset.hl != null ? sp.dataset.hl === '1' : (sp.dataset.size ? false : null) }, base);
       };
       const alignOf = el => { const a = (el.dataset && el.dataset.align) || (el.style && el.style.textAlign); return RT_ALIGNS.includes(a) ? a : null; };
       const isBlock = n => n.nodeType === 1 && /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|UL|OL|TABLE|TR)$/.test(n.tagName);
@@ -9596,7 +9318,7 @@
 
     // ----- Format dari sub-bilah Zona 2 (blok = hanya teks terblok; kursor = gaya untuk ketikan berikutnya) -----
     function rtStyleToLast(st, align) {
-      return { font: st.fontFamily, size: st.fontSize, color: st.color, b: !!st.bold, i: !!st.italic, u: !!st.underline, hl: !!annLastStyle.hl, align: align || annLastStyle.align || 'left' };
+      return { font: st.fontFamily, size: st.fontSize, color: st.color, b: !!st.bold, i: !!st.italic, u: !!st.underline, hl: false, align: align || annLastStyle.align || 'left' };
     }
     function annRtFormat(kind, value) {
       const f = annFormatTarget();
@@ -9608,7 +9330,7 @@
           else if (kind === 'color') d.color = value;
           else if (kind === 'size') d.size = annClamp((Number(d.size) || ANN_DEFAULT_SIZE) + value, 10, 36);
           else if (kind === 'align') d.align = value;
-          else if (kind === 'b' || kind === 'i' || kind === 'u') d[kind] = !d[kind];
+          else if (kind === 'b' || kind === 'i' || kind === 'u' || kind === 'hl') d[kind] = !d[kind];
           annLastStyle = d;
           updateAnnToolbar();
         }
@@ -9640,7 +9362,7 @@
         else if (kind === 'color') patch = r => { r.color = value; };
         else if (kind === 'size') patch = r => { r.fontSize = annClamp((Number(r.fontSize) || ANN_DEFAULT_SIZE) + value, 10, 36); };
         else {
-          const key = { b: 'bold', i: 'italic', u: 'underline' }[kind];
+          const key = { b: 'bold', i: 'italic', u: 'underline', hl: 'hl' }[kind];
           if (!key) return;
           const on = rtAllHave(paras, range, key);
           patch = r => { r[key] = !on; };
@@ -9652,7 +9374,12 @@
       if (els) {
         rtRender(els.edit, live, W);
         newSel = rtClampSel(live, newSel);
-        if (focused) rtSetSel(els.edit, newSel); // seleksi tetap aktif: A+ berkali-kali membesarkan kata yang sama
+        if (focused) {
+          rtSetSel(els.edit, newSel); // seleksi tetap aktif: A+ berkali-kali membesarkan kata yang sama
+          void els.edit.offsetHeight; // paksa layout sinkron agar blok seleksi langsung pas dengan huruf baru
+          const eRef = els.edit;
+          requestAnimationFrame(() => { if (eRef.isConnected && document.activeElement === eRef) rtSetSel(eRef, newSel); });
+        }
         annRtSaved = { id: item.id, sel: newSel };
       }
       rtCommit(item, paras, els ? els.edit : null);
@@ -9661,8 +9388,17 @@
       annRtCaret = { id: item.id, style: st, align: al };
       annLastStyle = rtStyleToLast(st, al);
       annCommit();
-      if (els) annApplyTextStyle(item, els.box, els.edit, els.bg, W);
+      if (els) { normalizeRichTextSpans(els.edit, item, W); annApplyTextStyle(item, els.box, els.edit, els.bg, W); }
       updateAnnToolbar();
+    }
+    // Normalisasi terpusat: DOM kotak teks selalu run datar (.rt-run tunggal per potongan, tanpa <mark>/<span> bersarang);
+    // font-size, font-family, B/I/U & stabilo (data-hl) hidup di elemen yang sama. Sisa gaya bawaan browser dibuang.
+    function normalizeRichTextSpans(edit, item, W) {
+      if (!edit) return;
+      if (!rtIsCanonical(edit)) rtCanonicalize(edit, item, W || annSizeEl(edit).W);
+      edit.querySelectorAll('mark, font').forEach(n => n.replaceWith(...n.childNodes));
+      edit.querySelectorAll('.rt-run').forEach(sp => { sp.style.backgroundColor = ''; });
+      console.log('[EDITOR-HL] normalized', item && item.id, edit.querySelectorAll('.rt-run[data-hl="1"]').length + ' run hl');
     }
     function annSetAlign(a) { if (RT_ALIGNS.includes(a)) annRtFormat('align', a); }
 
@@ -9933,7 +9669,7 @@
     function annToggleStyle(key) { annRtFormat(key); }
     function annAdjustSize(delta) { annRtFormat('size', delta); }
     function annSetColor(color) { annRtFormat('color', color); }
-    function annToggleHl() { annMutateSelectedText(it => { it.hl = !it.hl; }); }
+    function annToggleHl() { annRtFormat('hl'); } // stabilo inline: hanya teks terblok (tanpa blok = seluruh isi kotak / ketikan berikutnya)
 
     function annDeleteSelected() {
       if (!annSel) return;
@@ -10765,7 +10501,6 @@
       const left = item.x * width;
       const top = height - item.y * height;
 
-      if (item.hl) page.drawRectangle(annMultiplyOpts({ x: left, y: top - boxH, width: boxW, height: boxH }));
 
       // 2. Gambar: semua potongan satu baris memakai baseline yang sama
       let y = top - padY;
@@ -10793,6 +10528,10 @@
           const s = segs[i];
           const segW = s.w + (s.sp ? gapExtra * s.t.length : 0);
           const inf = s.inf;
+          if (inf.st.hl && segW > 0) { // stabilo per run: ukuran, baseline & lebar dari run itu sendiri (bukan ukuran dasar kotak)
+            const cm = ANN_CONTENT_METRICS[inf.st.fontFamily] || ANN_CONTENT_METRICS.sans;
+            page.drawRectangle(annMultiplyOpts({ x, y: baseY - (cm.d + 0.1) * inf.fs, width: segW, height: (cm.a + cm.d + 0.2) * inf.fs }));
+          }
           if (!s.sp) {
             if (inf.ok(s.t)) {
               try { page.drawText(s.t, { x, y: baseY, size: inf.fs, font: inf.font, color: inf.color }); }
@@ -10949,29 +10688,8 @@
     }
 
     async function openCourseEdit(courseId, localCourse) {
-      let course = localCourse || coursesList.find(c => c.id === courseId);
-      if (!course || ed.on || activeCourse || edDraftPrompting) return;
-      try { if (window.clearCbtSessionTemp) window.clearCbtSessionTemp(); } catch (e) {}
-      // Opsi B: draf belum disimpan tidak pernah dimuat diam-diam; pengguna memilih Pulihkan / Buang dulu
-      const decided = edDraftDecision; edDraftDecision = null;
-      if (!course.isLocal && decided !== 'restore') {
-        const di = edLocalDraftInfo(course.id);
-        if (di.has) {
-          edDraftPrompting = true;
-          let ch = 'restore';
-          try { ch = await edAskDraftChoice({ name: course.title, ts: di.ts }); } finally { edDraftPrompting = false; }
-          if (ch === 'discard') await edDiscardStoredDraft(course.id);
-          if (ed.on || activeCourse) return;
-        }
-      }
-      if (!course.isLocal && !course.__pagesApplied && typeof window.edRakPrepareCourse === 'function') {
-        edDraftPrompting = true;
-        let prep = null;
-        try { prep = await window.edRakPrepareCourse(course); } finally { edDraftPrompting = false; }
-        if (prep && prep.abort) return;
-        if (prep) course = prep;
-        if (ed.on || activeCourse) return;
-      }
+      const course = localCourse || coursesList.find(c => c.id === courseId);
+      if (!course || ed.on || activeCourse) return;
       closeFilesModal(true);
       isStandaloneLocalPdf = !!course.isLocal; // Mode PDF Lokal / Mandiri: tanpa cloud, tanpa entri rak
 
@@ -11003,7 +10721,6 @@
       ed.token = token;
       isEditorDirty = false;
       edPersistState(1);
-      if (isStandaloneLocalPdf) clearEditorUrlHash(); else setEditorUrlHash(activeCourse.id, 1);
       ed.zoom = 1;
       ed.curPage = 1;
       ed.focusPage = null;
@@ -11606,92 +11323,23 @@
     }
 
     // ----- Keluar, sinkron cloud, teardown -----
-    let edClosing = false;          // penjaga double-tap selama modal / buang draf
-    let isNavigatingToMenu = false; // penjaga selama pembersihan berat tertunda berjalan
-    function edResetDiscardFlags(discId) {
-      if (!isDiscardingEditor) return;
-      edClearLocalDrafts(discId);
-      isEditorDirty = false;
-      isDiscardingEditor = false; // siap untuk sesi pembukaan dokumen berikutnya
-      try { if (window.LsRecovery && window.LsRecovery.endDiscard) window.LsRecovery.endDiscard(); } catch (e) {}
-    }
-    // Tombol Menu / Kembali ke Menu. Tidak pernah memanggil reload, init, restore sesi, atau history.back() sendiri.
     async function edBack(fromPopstate = false) {
-      if (edClosing || isNavigatingToMenu) return false;
-      edClosing = true;
-      let discId = null, handedOff = false;
-      try {
-        if (!ed.on || !activeCourse) return false;
-        discId = activeCourse.id;
-        if (edDirtyNow()) {
-          const fileName = (isStandaloneLocalPdf ? (edLocalPdf && edLocalPdf.name) : (activeCourse && activeCourse.title)) || 'Dokumen';
-          const tot = ed.total || 1, cur = Math.min(Math.max(1, ed.curPage || 1), tot);
-          let isSavingAndExiting = false; // guard Simpan & Keluar (klik beruntun tidak menyimpan ganda)
-          const choice = await showAppConfirm({
-            title: 'Keluar Tanpa Menyimpan?',
-            badge: '⚠ Perubahan Belum Disimpan',
-            message: 'Perubahan pada dokumen ini belum disimpan. Simpan sebelum kembali ke menu, lanjutkan mengedit, atau buang perubahan terakhir.',
-            metaText: `File: ${fileName} • Hal ${cur} / ${tot}`,
-            confirmLabel: 'Buang & Keluar',
-            cancelLabel: 'Batal, Lanjutkan Edit',
-            saveLabel: 'Simpan & Keluar',
-            onSave: async () => {
-              if (isSavingAndExiting) return false;
-              isSavingAndExiting = true;
-              try {
-                // Fungsi Simpan utama (versi terbungkus modul lain bila ada); sukses = true & tidak ada lagi perubahan tertunda
-                const fn = (typeof window.saveDraftHighlights === 'function') ? window.saveDraftHighlights : saveDraftHighlights;
-                const r = await fn();
-                if (r === false) throw new Error('periksa koneksi lalu coba lagi');
-                if (edDirtyNow()) throw new Error('masih ada perubahan yang belum tersimpan');
-                return true;
-              } finally { isSavingAndExiting = false; }
-            }
-          });
-          if (choice === false) return false; // Batal, Lanjutkan Edit / × / Escape: editan utuh
-          if (choice === true) {
-            await edDiscardEditorChanges(); // Buang & Keluar: timer batal, draf terhapus (dengan timeout), memori bersih
-          } else if (edDirtyNow()) {
-            return false; // pengaman: Simpan & Keluar tidak pernah keluar bila masih ada perubahan
-          }
-          // Simpan & Keluar sukses: Simpan sudah membersihkan draf & artefak sesi (timeout 1000 ms) -> lanjut navigasi instan
-          if (!ed.on || !activeCourse) return false;
-        }
-        // 1) Hentikan pencatat sesi, timer, dan render PDF.js yang sedang berjalan
-        draftSessionEpoch++;
-        const tok = ed.token;
-        const popArg = !!fromPopstate && !historyTrapActive;
-        clearEditorSessionArtifacts(discId); // non-blocking (timeout 1000 ms di dalamnya)
-        try { for (const k of Object.keys(ed.pages)) { const t = ed.pages[k] && ed.pages[k].task; if (t) { try { t.cancel(); } catch (x) {} } } } catch (e) {}
-        // 2) Perpindahan layar sinkron di tick yang sama
-        try {
-          const v = document.getElementById('editView');
-          if (v.classList.contains('pdf-mobile-typing')) v.classList.remove('pdf-mobile-typing');
-          v.style.top = ''; v.style.height = '100dvh';
-          v.classList.add('hidden');
-          document.getElementById('dashboardView').classList.remove('hidden');
-          clearEditorUrlHash(); // sinkron, tidak ditunda
-          window.scrollTo(0, 0);
-        } catch (e) {}
-        // 3) Pembersihan berat (kanvas, blob, undo, cloud refresh) di luar jalur klik
-        isNavigatingToMenu = true;
-        handedOff = true;
-        setTimeout(() => {
-          try {
-            if (ed.token === tok && activeCourse) exitStudyMode(popArg); // dokumen lain sudah dibuka? jangan sentuh
-          } catch (err) {
-            console.error('Keluar editor:', err);
-            try { ed.on = false; activeCourse = null; isEditorDirty = false; } catch (e) {}
-          } finally {
-            isNavigatingToMenu = false;
-            edResetDiscardFlags(discId);
-          }
-        }, 0);
-        return true;
-      } finally {
-        if (!handedOff) edResetDiscardFlags(discId);
-        edClosing = false;
+      if (isStandaloneLocalPdf ? edLocalDirty() : hasAnyDraft()) {
+        const fileName = (isStandaloneLocalPdf ? (edLocalPdf && edLocalPdf.name) : (activeCourse && activeCourse.title)) || 'Dokumen';
+        const tot = ed.total || 1, cur = Math.min(Math.max(1, ed.curPage || 1), tot);
+        const ok = await showAppConfirm({
+          title: 'Keluar Tanpa Menyimpan?',
+          badge: '⚠ Perubahan Belum Disimpan',
+          message: 'Perubahan pada dokumen ini belum disimpan. Jika kembali ke beranda sekarang, editan terakhir Anda akan ditinggalkan.',
+          metaText: `File: ${fileName} • Hal ${cur} / ${tot}`,
+          confirmLabel: 'Buang & Keluar',
+          cancelLabel: 'Batal, Lanjutkan Edit'
+        });
+        if (!ok) return false;
       }
+      // Bila lewat tombol Back HP, jebakan riwayat sudah dipasang ulang saat dialog tampil: lepas lewat jalur normal
+      exitStudyMode(!!fromPopstate && !historyTrapActive);
+      return true;
     }
 
     function edTeardown() {
@@ -12001,19 +11649,12 @@ function mobileStudyMenuHome() {
 </script>
 <!-- ==================== MODE PILIHAN GANDA (CBT) — modul terisolasi (#cbtView, .cbt-*) ==================== -->
 <style id="cbt-styles">
-  /* Ruang Pilihan Ganda memakai scroll halaman biasa (seperti Rak) agar pull-to-refresh bawaan browser jalan di HP.
-     html/body tidak dikunci; geser samping dicegah dengan overflow-x: clip (sticky tetap jalan). */
-  html.cbt-open, html.cbt-open body { overflow-x: clip !important; overflow-y: visible !important; height: auto !important; max-height: none !important; position: static !important; overscroll-behavior: auto !important; }
-  html.cbt-open body.cbt-view-active { min-height: 100dvh; }
-  /* Panel Nomor / Kunci / Hasil terbuka: kunci scroll latar sementara */
-  html.cbt-open.cbt-ov-lock, html.cbt-open.cbt-ov-lock body { overflow: hidden !important; }
+  html.cbt-open, html.cbt-open body { overflow: hidden !important; }
   html.cbt-open #dashboardView { display: none !important; }
   html:not(.ls-auth-cached) #cbtView { visibility: hidden !important; }
   .cbt-hidden { display: none !important; }
   #cbtView, #cbtView *, .cbt-ov, .cbt-ov *, .cbt-up, .cbt-up *, .cbt-tabs, .cbt-tabs * { box-sizing: border-box; }
-  #cbtView { position: absolute; top: 0; left: 0; right: 0; z-index: 35; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; height: auto; overflow: visible; overflow-x: clip; background: #e2e8f0; color: #0f172a; font-family: inherit; }
-  /* Bilah atas (header + progres + sub-bilah) menempel di atas; dock jawaban menempel di bawah */
-  .cbt-top { position: sticky; top: 0; z-index: 6; background: inherit; display: flex; flex-direction: column; }
+  #cbtView { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: #e2e8f0; color: #0f172a; overscroll-behavior: none; font-family: inherit; }
   #cbtView button, .cbt-ov button, .cbt-up button, .cbt-tabs button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 
   /* Header */
@@ -12047,7 +11688,7 @@ function mobileStudyMenuHome() {
   .cbt-zoom span { min-width: 38px; text-align: center; font-size: 11.5px; font-weight: 700; color: #334155; font-variant-numeric: tabular-nums; }
 
   /* Area PDF */
-  .cbt-stage { flex: 1 0 auto; min-height: 0; width: 100%; max-width: 980px; margin: 0 auto; padding: 0 10px 8px; overflow-x: auto; overflow-y: hidden; position: relative; }
+  .cbt-stage { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 980px; margin: 0 auto; padding: 0 10px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; position: relative; }
   .cbt-paper { margin: 0 auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(15,23,42,.18); }
   .cbt-paper canvas { display: block; }
   .cbt-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: #475569; font-size: 13px; font-weight: 600; padding: 16px; }
@@ -12055,7 +11696,7 @@ function mobileStudyMenuHome() {
   @keyframes cbtspin { to { transform: rotate(360deg); } }
 
   /* Bawah: umpan balik, pilihan jawaban, navigasi */
-  .cbt-bottom { flex: 0 0 auto; position: sticky; bottom: 0; z-index: 5; background: #e2e8f0; width: 100%; max-width: 980px; margin: 0 auto; padding: 6px 10px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+  .cbt-bottom { flex: 0 0 auto; width: 100%; max-width: 980px; margin: 0 auto; padding: 6px 10px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
   .cbt-fb { min-height: 18px; text-align: center; font-size: 12.5px; font-weight: 700; line-height: 18px; color: #475569; }
   .cbt-fb.ok { color: #15803d; } .cbt-fb.bad { color: #b91c1c; } .cbt-fb.warn { color: #a16207; }
   .cbt-opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; }
@@ -12204,262 +11845,9 @@ function mobileStudyMenuHome() {
   .cbt-cardbtns .go { background: #f97316; border: 1.5px solid #ea580c; color: #fff; }
   .cbt-cardbtns .go:hover { background: #ea580c; }
   .cbt-run { font-size: 11.5px; font-weight: 600; color: #4338ca; margin: -4px 0 10px; }
-
-  /* ===== Tombol navigasi: panah SVG seragam (PC tetap 1 baris seperti semula) ===== */
-  .cbt-nbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .cbt-arw { flex-shrink: 0; pointer-events: none; display: block; }
-  .cbt-nlbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-
-  /* ===== HP: navigasi 2 baris utuh — [Sebelumnya | Berikutnya] lalu [Ragu-ragu | Selesai & Nilai] ===== */
-  @media (max-width: 640px) {
-    .cbt-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; box-sizing: border-box; }
-    .cbt-mid { display: contents; }
-    /* Baris 1 (tepat di bawah A–D): Ragu-ragu | Selesai & Nilai. Baris 2 (paling bawah): Sebelumnya | Berikutnya */
-    #cbtDoubt { order: 1; } #cbtFinish { order: 2; } #cbtPrev { order: 3; } #cbtNext { order: 4; }
-    #cbtDoubt.cbt-hidden + #cbtFinish { grid-column: 1 / -1; } /* Cek Langsung / Tinjau: tombol tunggal penuh, tanpa lubang */
-    .cbt-nbtn, .cbt-mbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; width: 100%; height: auto; min-height: 44px; padding: 8px 10px; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-    .cbt-nbtn { font-size: 13px; }
-    .cbt-mbtn { font-size: 12.5px; }
-    /* Baris toggle header: Berurutan | Acak  &  Cek Langsung | Mode Ujian tetap 1 baris */
-    .cbt-ctrls { gap: 6px; }
-    .cbt-seg { flex-shrink: 0; }
-    .cbt-seg button { flex-shrink: 0; white-space: nowrap; }
-  }
-  @media (max-width: 380px) {
-    .cbt-ctrls { gap: 4px; }
-    .cbt-seg button { padding: 6px 6px; font-size: 10.5px; }
-  }
-
-  /* ===== HP (<=640px): #cbtView terkunci tepat 100dvh (flex kolom). Bilah atas & dock di aliran normal (bukan fixed/sticky) -> dock tidak bisa menimpa kartu;
-     kartu putih di area tengah dengan jarak 4 sisi seragam = jarak tepi Flashcard (#studyView: main px-3 = 12px, radius 12px). PC tidak tersentuh. ===== */
-  @media (max-width: 640px) {
-    html.cbt-open { --cbt-card-gap: 12px; }
-    #cbtView { position: relative; top: auto; left: auto; right: auto; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; min-height: 0; overflow: hidden; box-sizing: border-box; }
-    .cbt-top { position: static; flex: 0 0 auto; }
-    .cbt-stage { flex: 1 1 0%; min-height: 0; max-width: none; width: 100%; padding: var(--cbt-card-gap); overflow: hidden; box-sizing: border-box; display: flex; align-items: stretch; justify-content: center; }
-    .cbt-paper { position: relative; flex: 1 1 auto; width: 100% !important; height: 100%; min-height: 0; max-width: 100%; max-height: 100%; margin: 0; background: #ffffff; border-radius: 12px; overflow: hidden; box-sizing: border-box; }
-    .cbt-paper canvas { display: block; flex: none; margin: 0 auto; max-width: none; }
-    .cbt-paper.cbt-zoomed { overflow: auto; -webkit-overflow-scrolling: touch; } /* scroll hanya di dalam kartu saat zoom > 100% */
-    .cbt-msg { inset: 0; }
-    /* Dock: aliran normal di dasar layar, latar solid penuh sampai tepi bawah (nol rembesan di balik bilah navigasi HP) */
-    .cbt-bottom { position: relative; bottom: auto; z-index: 5; flex: 0 0 auto; max-width: none; width: 100%; margin: 0; padding: 8px var(--cbt-card-gap) max(6px, env(safe-area-inset-bottom)); gap: 6px; background: #e2e8f0; box-sizing: border-box; }
-    html.cbt-open.dark-mode #cbtView .cbt-bottom { position: relative; background: #1e293b; box-shadow: none; clip-path: none; }
-    html.cbt-open.dark-mode #cbtView .cbt-bottom::before { left: 0; right: 0; }
-    .cbt-fb { min-height: 16px; line-height: 16px; font-size: 12px; }
-    .cbt-opts { gap: 8px; }
-    .cbt-opt { height: 42px; font-size: 19px; border-radius: 12px; }
-    .cbt-nav { gap: 6px; }
-    .cbt-nbtn, .cbt-mbtn { min-height: 40px; padding: 6px 10px; }
-  }
-
-  /* ===== Sub-bilah kontrol: tepat 3 elemen — mode (kiri) | Layar Penuh (tengah) | zoom (kanan) ===== */
-  .cbt-tool { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; }
-  .cbt-tool > .cbt-modebadge { justify-self: start; }
-  .cbt-tool > .cbt-fsbtn { justify-self: center; white-space: nowrap; flex-shrink: 0; }
-  .cbt-tool > .cbt-zoom { justify-self: end; }
-  @media (max-width: 640px) {
-    /* HP: flex space-between -> celah mode↔Layar Penuh sama dengan Layar Penuh↔zoom; teks Layar Penuh selalu utuh */
-    .cbt-tool { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; }
-    .cbt-tool > .cbt-modebadge, .cbt-tool > .cbt-fsbtn, .cbt-tool > .cbt-zoom { flex-shrink: 0; }
-    .cbt-tool > .cbt-fsbtn { overflow: visible; text-overflow: clip; max-width: none; padding: 0 9px; }
-    .cbt-modebadge { padding: 0 9px; }
-  }
-  /* HP sempit (termasuk label panjang "Keluar Layar Penuh"): ringkas padding agar 3 elemen tetap 1 baris, teks utuh */
-  @media (max-width: 412px) {
-    .cbt-tool { gap: 4px; }
-    .cbt-tool > .cbt-fsbtn { padding: 0 7px; font-size: 11px; }
-    .cbt-modebadge { padding: 0 7px; font-size: 10.5px; }
-    .cbt-zoom span { min-width: 34px; }
-    .cbt-zoom button { min-width: 22px; padding: 0 4px; }
-  }
-
-  /* ===== Mode Gelap #cbtView — palet disalin dari #studyView (Flashcard) ===== */
-  html.dark-mode #cbtView { background: #0f172a; color: #f1f5f9; }                        /* = html.dark-mode #studyView */
-  html.dark-mode #cbtView .cbt-paper { background: #ffffff; filter: none; box-shadow: 0 10px 25px -5px rgba(0,0,0,.45); } /* kertas PDF tetap putih tanpa filter (= #pdfFrame / #pdfPageStage) */
-  html.dark-mode #cbtView .cbt-msg { color: #94a3b8; }
-  html.dark-mode #cbtView .cbt-spin { border-color: #334155; border-top-color: #818cf8; }
-  /* Sub-bilah: zoom = #zoomPill Mode Gelap */
-  html.dark-mode #cbtView .cbt-zoom { background: #172136; border: 1px solid rgba(148,163,184,.24); box-shadow: inset 0 1px 3px rgba(0,0,0,.45); }
-  html.dark-mode #cbtView .cbt-zoom button { background: rgba(255,255,255,.08); color: #e2e8f0; }
-  html.dark-mode #cbtView .cbt-zoom button:hover, html.dark-mode #cbtView .cbt-zoom button:active { background: rgba(56,189,248,.22); color: #e0f2fe; }
-  html.dark-mode #cbtView .cbt-zoom button[data-cbt-zoom="0"] { background: rgba(56,189,248,.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,.32); }
-  html.dark-mode #cbtView .cbt-zoom button[data-cbt-zoom="0"]:hover { background: rgba(56,189,248,.30); }
-  html.dark-mode #cbtView .cbt-zoom span { color: #f1f5f9; }
-  html.dark-mode #cbtView .cbt-fsbtn { background: #172136; border-color: rgba(148,163,184,.24); color: #e2e8f0; }
-  html.dark-mode #cbtView .cbt-fsbtn:hover { background: rgba(56,189,248,.22); color: #e0f2fe; }
-  html.dark-mode #cbtView .cbt-modebadge { background: rgba(99,102,241,.18); color: #c7d2fe; border-color: rgba(129,140,248,.42); }
-  html.dark-mode #cbtView .cbt-modebadge.sim { background: rgba(245,158,11,.16); color: #fcd34d; border-color: rgba(251,191,36,.45); }
-  html.dark-mode #cbtView .cbt-modebadge.rev { background: rgba(34,197,94,.15); color: #86efac; border-color: rgba(74,222,128,.4); }
-  /* Dock bawah: = bilah bawah #studyView (bg-white/95 -> rgba(30,41,59,.96), border-slate-200 -> #334155), selebar layar */
-  html.dark-mode #cbtView .cbt-bottom { position: sticky; background: rgba(30,41,59,.96); box-shadow: 0 0 0 100vmax rgba(30,41,59,.96); clip-path: inset(0 -100vmax); }
-  html.dark-mode #cbtView .cbt-bottom::before { content: ''; position: absolute; top: 0; left: -100vmax; right: -100vmax; border-top: 1px solid #334155; pointer-events: none; }
-  html.dark-mode #cbtView .cbt-fb { color: #94a3b8; }
-  html.dark-mode #cbtView .cbt-fb.ok { color: #4ade80; } html.dark-mode #cbtView .cbt-fb.bad { color: #f87171; } html.dark-mode #cbtView .cbt-fb.warn { color: #fbbf24; }
-  html.dark-mode #cbtView .cbt-opt { background: #1e293b; border-color: #475569; color: #f1f5f9; box-shadow: none; }
-  html.dark-mode #cbtView .cbt-opt:hover:not(:disabled) { border-color: #818cf8; }
-  html.dark-mode #cbtView .cbt-opt.sel { background: #4f46e5; border-color: #818cf8; color: #fff; }
-  html.dark-mode #cbtView .cbt-opt.ok { background: #16a34a; border-color: #4ade80; color: #fff; }
-  html.dark-mode #cbtView .cbt-opt.bad { background: #dc2626; border-color: #f87171; color: #fff; }
-  html.dark-mode #cbtView .cbt-opt.dim { opacity: .45; }
-  /* Sebelumnya/Berikutnya & Ragu-ragu tetap hijau/amber muda seperti tombol navigasi & Trigger #studyView di Mode Gelap; Selesai & Nilai ungu */
-  html.dark-mode #cbtView .cbt-nbtn { background: #d1fae5; border-color: #10b981; color: #022c22; }
-  html.dark-mode #cbtView .cbt-nbtn:hover:not(:disabled) { background: #a7f3d0; }
-  html.dark-mode #cbtView .cbt-mbtn { background: #fef3c7; border-color: #f59e0b; color: #451a03; }
-  html.dark-mode #cbtView .cbt-mbtn.on { background: #facc15; border-color: #ca8a04; color: #0f172a; }
-  html.dark-mode #cbtView .cbt-mbtn.fin { background: #4f46e5; border-color: #6366f1; color: #fff; }
-  html.dark-mode #cbtView .cbt-mbtn.fin:hover { background: #4338ca; }
-  /* Selesai & Nilai menyala: hanya warna + box-shadow yang berubah (ukuran/tata letak dock tetap) */
-  #cbtView #cbtFinish { transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease, color .25s ease; }
-  #cbtView #cbtFinish.cbt-finish-ready, html.dark-mode #cbtView #cbtFinish.cbt-finish-ready { background: linear-gradient(135deg, #8b5cf6, #6d28d9); border-color: #c4b5fd; color: #fff; animation: cbtFinishPulse 2.2s ease-in-out infinite; }
-  #cbtView #cbtFinish.cbt-finish-complete, html.dark-mode #cbtView #cbtFinish.cbt-finish-complete { background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff; text-shadow: 0 1px 1px rgba(2,44,34,.35); animation: cbtFinishGlow 1.8s ease-in-out infinite; }
-  #cbtView #cbtFinish.cbt-finish-ready:hover, #cbtView #cbtFinish.cbt-finish-complete:hover { filter: brightness(1.07); }
-  #cbtView #cbtFinish.cbt-grading { cursor: wait; animation: none; opacity: .9; }
-  @keyframes cbtFinishPulse { 0%, 100% { box-shadow: 0 0 5px rgba(139,92,246,.35); } 50% { box-shadow: 0 0 0 3px rgba(196,181,253,.3), 0 0 14px rgba(139,92,246,.55); } }
-  @keyframes cbtFinishGlow { 0%, 100% { box-shadow: 0 0 7px rgba(16,185,129,.45); } 50% { box-shadow: 0 0 0 3px rgba(110,231,183,.38), 0 0 18px rgba(16,185,129,.7); } }
-  @media (prefers-reduced-motion: reduce) {
-    #cbtView #cbtFinish.cbt-finish-ready, html.dark-mode #cbtView #cbtFinish.cbt-finish-ready { animation: none; box-shadow: 0 0 0 2px rgba(196,181,253,.45); }
-    #cbtView #cbtFinish.cbt-finish-complete, html.dark-mode #cbtView #cbtFinish.cbt-finish-complete { animation: none; box-shadow: 0 0 0 2px rgba(110,231,183,.55), 0 0 10px rgba(16,185,129,.5); }
-  }
-  /* Jeda penilaian 1 detik */
-  .cbt-grade-ov { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(241,245,249,.9); animation: cbtGradeIn .15s ease-out; cursor: wait; }
-  @supports ((-webkit-backdrop-filter: blur(4px)) or (backdrop-filter: blur(4px))) { .cbt-grade-ov { background: rgba(241,245,249,.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); } html.dark-mode .cbt-grade-ov { background: rgba(15,23,42,.72); } }
-  html.dark-mode .cbt-grade-ov { background: rgba(15,23,42,.9); }
-  .cbt-grade-card { width: min(300px, calc(100vw - 48px)); box-sizing: border-box; padding: 22px 22px 20px; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 18px 40px rgba(15,23,42,.18); text-align: center; color: #0f172a; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  html.dark-mode .cbt-grade-card { background: #1e293b; border-color: #334155; color: #e2e8f0; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-  .cbt-grade-card b { font-size: 15px; font-weight: 800; }
-  .cbt-grade-card small { font-size: 12.5px; color: #64748b; }
-  html.dark-mode .cbt-grade-card small { color: #94a3b8; }
-  .cbt-grade-spin { width: 38px; height: 38px; margin-bottom: 6px; border-radius: 50%; border: 3px solid rgba(139,92,246,.2); border-top-color: #10b981; border-right-color: #8b5cf6; animation: cbtGradeSpin .8s linear infinite; }
-  .cbt-grade-bar { width: 100%; height: 4px; margin-top: 10px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
-  html.dark-mode .cbt-grade-bar { background: #334155; }
-  .cbt-grade-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b5cf6, #10b981); transform: scaleX(0); transform-origin: left center; animation: cbtGradeBar 1s linear forwards; }
-  @keyframes cbtGradeSpin { to { transform: rotate(360deg); } }
-  @keyframes cbtGradeBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @keyframes cbtGradeIn { from { opacity: 0; } to { opacity: 1; } }
-  .cbt-ov.cbt-res-in { animation: cbtGradeIn .2s ease-out; }
-  /* ===== LAYAR PENUH #cbtView: kotak terkunci seukuran viewport (fixed inset 0), 3 zona flex, dock di aliran normal & buram solid ===== */
-  html.cbt-fullscreen-active, html.cbt-open.cbt-fullscreen-active, body.cbt-fullscreen-active, html.cbt-open.cbt-fullscreen-active body { overflow: hidden !important; margin: 0 !important; height: 100% !important; overscroll-behavior: none !important; }
-  html.cbt-open #cbtView.cbt-fs { position: fixed !important; inset: 0; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-height: 100vh; max-height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; margin: 0; padding: 0; z-index: 40; }
-  #cbtView.cbt-fs .cbt-head, #cbtView.cbt-fs .cbt-progress, #cbtView.cbt-fs .cbt-tool > .cbt-modebadge, #cbtView.cbt-fs .cbt-tool > .cbt-zoom { display: none !important; }
-  #cbtView.cbt-fs .cbt-top { position: static; flex: 0 0 auto; background: transparent; box-shadow: none; }
-  #cbtView.cbt-fs .cbt-tool { display: flex; justify-content: center; align-items: center; max-width: none; margin: 0; padding: 5px 12px 1px; min-height: 0; background: transparent; border: none; box-shadow: none; gap: 0; }
-  #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 10px; font-size: 11.5px; line-height: 1; border-radius: 999px; transition: background-color .15s, border-color .15s; }
-  #cbtView .cbt-fsbtn svg { width: 11px; height: 11px; flex: none; pointer-events: none; }
-  #cbtView.cbt-fs .cbt-stage { flex: 1 1 0%; min-height: 0; max-width: none; width: 100%; margin: 0; padding: 6px 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
-  #cbtView.cbt-fs .cbt-paper { flex: none; margin: 0; max-width: 100%; max-height: 100%; overflow: hidden; box-sizing: border-box; border-radius: 12px; background: #ffffff; }
-  #cbtView.cbt-fs .cbt-paper.cbt-zoomed { overflow: auto; -webkit-overflow-scrolling: touch; }
-  html.cbt-open #cbtView.cbt-fs .cbt-bottom { flex: 0 0 auto; position: relative; bottom: auto; z-index: 2; box-sizing: border-box; background: #e2e8f0; padding: 6px 16px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px; }
-  html.cbt-open.dark-mode #cbtView.cbt-fs .cbt-bottom { background: #1e293b; box-shadow: 0 0 0 100vmax #1e293b; clip-path: inset(0 -100vmax); }
-  #cbtView.cbt-fs .cbt-opt { height: 46px; }
-  #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: 38px; }
-  /* ===== PC Layar Penuh (pc-full-os-max) — satu-satunya blok PC: fullscreen OS asli pada <html> (requestFullscreen),
-     slot ✕ tipis di tengah atas · area kartu flex 1 (kartu diskalakan penuh oleh renderPage) · dock 2 baris mentok di dasar layar.
-     [A B C D] / [‹ Sebelumnya · Ragu-ragu · Selesai & Nilai · Berikutnya ›], lebar baris mengikuti lebar kartu (--cbt-pc-fs-card-w). ===== */
-  @media (min-width: 641px) {
-    html.cbt-fullscreen-active, html.cbt-fullscreen-active body { overflow: hidden !important; margin: 0 !important; padding: 0 !important; background: #e2e8f0 !important; }
-    html.dark-mode.cbt-fullscreen-active, html.dark-mode.cbt-fullscreen-active body { background: #0f172a !important; }
-    html.cbt-fullscreen-active::backdrop { background: #e2e8f0; }
-    html.dark-mode.cbt-fullscreen-active::backdrop { background: #0f172a; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs { position: fixed !important; inset: 0; width: 100%; height: 100%; max-height: none; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; padding: 0; box-sizing: border-box; background: #e2e8f0; }
-    html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs { background: #0f172a; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-top { flex: 0 0 auto; position: static; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool { flex: 0 0 auto; display: flex; justify-content: center; align-items: center; padding: 3px 0 2px; margin: 0; min-height: 0; line-height: 1; background: transparent; border: none; box-shadow: none; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-tool > .cbt-fsbtn { position: static; height: 22px; padding: 0 10px; font-size: 11px; line-height: 1; border-radius: 999px; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-stage { flex: 1 1 0%; min-height: 0; width: 100%; max-width: none; padding: 4px 12px; margin: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; box-sizing: border-box; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-paper { flex: none; margin: 0; padding: 0; height: auto; max-width: 100%; max-height: 100%; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-paper.cbt-zoomed { overflow: auto; }
-    html.cbt-open body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { flex: 0 0 auto; width: 100%; max-width: none; margin: 0; padding: 6px 16px 2px; min-height: 0; box-sizing: border-box; position: relative; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #e2e8f0; border-top: 1px solid #cbd5e1; box-shadow: none; clip-path: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom { background: #1e293b; border-top-color: #334155; box-shadow: none; clip-path: none; }
-    html.cbt-open.dark-mode body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-bottom::before { display: none; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb { margin: 0; padding: 0 0 2px; min-height: 0; font-size: 12px; line-height: 1.15; text-align: center; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-fb:empty, body.cbt-fullscreen-active #cbtView.cbt-fs[data-cbt-mode="sim"] .cbt-fb { display: none !important; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav { width: 100%; max-width: min(calc(100% - 32px), clamp(520px, var(--cbt-pc-fs-card-w, 640px), 820px)); margin: 0; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opts { gap: 8px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-opt { height: 32px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nav { display: flex; gap: 6px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mid { display: contents; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-nbtn, body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-mbtn { flex: 1 1 0; min-width: 0; width: auto; height: 30px; padding: 0 10px; font-size: 12px; line-height: 1; border-radius: 8px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-    body.cbt-fullscreen-active #cbtView.cbt-fs .cbt-arw { width: 13px; height: 13px; }
-  }
-  /* Kapsul melayang khusus HP (disembunyikan di PC) */
-  #cbtFsExitPill { display: none; }
-  @media (max-width: 640px) {
-    #cbtView.cbt-fs .cbt-top { display: none !important; }
-    #cbtView.cbt-fs .cbt-stage { padding: var(--cbt-card-gap); align-items: stretch; }
-    #cbtView.cbt-fs .cbt-paper { flex: 1 1 auto; width: 100% !important; height: 100%; min-height: 0; }
-    html.cbt-open #cbtView.cbt-fs .cbt-bottom { max-width: none; width: 100%; margin: 0; padding: 5px var(--cbt-card-gap) max(4px, env(safe-area-inset-bottom)); gap: 4px; box-shadow: none; clip-path: none; }
-    #cbtView.cbt-fs .cbt-fb { margin: 0; line-height: 1.2; min-height: 15px; }   /* font-size tetap */
-    #cbtView.cbt-fs .cbt-opts, #cbtView.cbt-fs .cbt-nav { gap: 5px; }
-    #cbtView.cbt-fs .cbt-opt { height: 40px; line-height: 1.1; }
-    #cbtView.cbt-fs .cbt-nbtn, #cbtView.cbt-fs .cbt-mbtn { height: auto; min-height: 37px; padding-top: 3px; padding-bottom: 3px; line-height: 1.15; }
-    #cbtView.cbt-fs #cbtFsExitPill { display: inline-flex; align-items: center; gap: 6px; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; z-index: 44; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(15,23,42,.9); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(15,23,42,.35); cursor: pointer; touch-action: manipulation; transform: translate(-50%, -150%); opacity: 0; pointer-events: none; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease; }
-    @supports ((-webkit-backdrop-filter: blur(8px)) or (backdrop-filter: blur(8px))) { #cbtView.cbt-fs #cbtFsExitPill { background: rgba(15,23,42,.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); } }
-    html.dark-mode #cbtView.cbt-fs #cbtFsExitPill { border-color: rgba(148,163,184,.45); }
-    #cbtView.cbt-fs #cbtFsExitPill.is-visible { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    #cbtFsExitPill svg { width: 12px; height: 12px; flex: none; pointer-events: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #cbtView.cbt-fs #cbtFsExitPill, #cbtView.cbt-fs #cbtFsExitPill.is-visible { transform: translate(-50%, 0); transition: opacity 120ms ease; }
-  }
-  /* Hasil ujian: warna per tingkat nilai, pulse, pendar & kanvas partikel */
-  .cbt-ov .cbt-score { position: relative; isolation: isolate; }
-  .cbt-ov .cbt-score .num.cbt-tier-peak, .cbt-ov .cbt-score .num.cbt-tier-high { color: #059669; }
-  .cbt-ov .cbt-score .num.cbt-tier-peak { text-shadow: 0 0 14px rgba(251,191,36,.45), 0 0 2px rgba(251,191,36,.35); }
-  .cbt-ov .cbt-score .num.cbt-tier-high { text-shadow: 0 0 12px rgba(16,185,129,.22); }
-  .cbt-ov .cbt-score .num.cbt-tier-mid { color: #d97706; }
-  .cbt-ov .cbt-score .num.cbt-tier-low { color: #dc2626; }
-  html.dark-mode .cbt-ov .cbt-score .num.cbt-tier-peak, html.dark-mode .cbt-ov .cbt-score .num.cbt-tier-high { color: #34d399; }
-  html.dark-mode .cbt-ov .cbt-score .num.cbt-tier-mid { color: #fbbf24; }
-  html.dark-mode .cbt-ov .cbt-score .num.cbt-tier-low { color: #f87171; }
-  .cbt-ov .cbt-score .num.cbt-num-pulse { animation: cbtNumPulse .22s ease-out; }
-  @keyframes cbtNumPulse { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.07); } }
-  .cbt-ov .cbt-score::before { content: ''; position: absolute; z-index: -1; left: 50%; top: -6px; width: 150px; height: 80px; margin-left: -75px; border-radius: 50%; background: radial-gradient(closest-side, rgba(251,191,36,.38), rgba(251,191,36,0)); opacity: 0; pointer-events: none; }
-  .cbt-ov .cbt-score.cbt-score-glow-mid::before { animation: cbtMidGlow .7s ease-out forwards; }
-  @keyframes cbtMidGlow { 0% { opacity: 0; transform: scale(.8); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.18); } }
-  #cbtResultFxCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 55; display: none; }
-  @media (prefers-reduced-motion: reduce) { .cbt-ov .cbt-score .num.cbt-num-pulse, .cbt-ov .cbt-score.cbt-score-glow-mid::before { animation: none; } }
-  .cbt-ov.cbt-res-in > .cbt-card { animation: cbtResPop .2s ease-out; }
-  @keyframes cbtResPop { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .cbt-grade-spin { animation-duration: 1.6s; } .cbt-ov.cbt-res-in, .cbt-ov.cbt-res-in > .cbt-card { animation: none; } }
-  /* Panel Nomor, Hasil, Konfirmasi, Edit Kunci (overlay .cbt-ov) */
-  html.dark-mode .cbt-ov .cbt-card { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
-  html.dark-mode .cbt-ov .cbt-card-f { border-top-color: #334155; }
-  html.dark-mode .cbt-ov .cbt-btn { background: #0f172a; border-color: #475569; color: #f1f5f9; }
-  html.dark-mode .cbt-ov .cbt-btn:hover { background: #334155; }
-  html.dark-mode .cbt-ov .cbt-btn.pri { background: #4f46e5; border-color: #6366f1; color: #fff; } html.dark-mode .cbt-ov .cbt-btn.pri:hover { background: #4338ca; }
-  html.dark-mode .cbt-ov .cbt-btn.grn { background: #16a34a; border-color: #22c55e; color: #fff; } html.dark-mode .cbt-ov .cbt-btn.grn:hover { background: #15803d; }
-  html.dark-mode .cbt-ov .cbt-btn.red { background: #dc2626; border-color: #ef4444; color: #fff; } html.dark-mode .cbt-ov .cbt-btn.red:hover { background: #b91c1c; }
-  html.dark-mode .cbt-ov .cbt-cell { background: #0f172a; border-color: #475569; color: #f1f5f9; }
-  html.dark-mode .cbt-ov .cbt-cell.ans { background: #4f46e5; border-color: #818cf8; color: #fff; }
-  html.dark-mode .cbt-ov .cbt-cell.doubt { background: #facc15; border-color: #ca8a04; color: #0f172a; }
-  html.dark-mode .cbt-ov .cbt-cell.ok { background: #16a34a; border-color: #4ade80; color: #fff; }
-  html.dark-mode .cbt-ov .cbt-cell.bad { background: #dc2626; border-color: #f87171; color: #fff; }
-  html.dark-mode .cbt-ov .cbt-cell.cur { outline-color: #e2e8f0; }
-  html.dark-mode .cbt-ov .cbt-legend { color: #94a3b8; }
-  html.dark-mode .cbt-ov .cbt-legend i { background: #0f172a; border-color: #475569; }
-  html.dark-mode .cbt-ov .cbt-legend i.ans { background: #4f46e5; border-color: #818cf8; } html.dark-mode .cbt-ov .cbt-legend i.doubt { background: #facc15; border-color: #ca8a04; }
-  html.dark-mode .cbt-ov .cbt-legend i.ok { background: #16a34a; border-color: #4ade80; } html.dark-mode .cbt-ov .cbt-legend i.bad { background: #dc2626; border-color: #f87171; }
-  html.dark-mode .cbt-ov .cbt-score .num { color: #a5b4fc; }
-  html.dark-mode .cbt-ov .cbt-score .lbl, html.dark-mode .cbt-ov .cbt-note { color: #94a3b8; }
-  html.dark-mode .cbt-ov .cbt-stat.ok { background: rgba(22,163,74,.14); border-color: rgba(74,222,128,.4); color: #86efac; }
-  html.dark-mode .cbt-ov .cbt-stat.bad { background: rgba(220,38,38,.14); border-color: rgba(248,113,113,.4); color: #fca5a5; }
-  html.dark-mode .cbt-ov .cbt-stat.emp { background: #0f172a; border-color: #475569; color: #cbd5e1; }
-  html.dark-mode .cbt-ov .cbt-confirm-msg { color: #cbd5e1; }
-  html.dark-mode .cbt-ov .cbt-ke-lbl { color: #cbd5e1; }
-  html.dark-mode .cbt-ov .cbt-ke-seg { background: #0f172a; border-color: #475569; }
-  html.dark-mode .cbt-ov .cbt-ke-seg button { color: #cbd5e1; } html.dark-mode .cbt-ov .cbt-ke-seg button.on { background: #4f46e5; color: #fff; }
-  html.dark-mode .cbt-ov .cbt-ke-prev { background: #0f172a; color: #cbd5e1; }
-  html.dark-mode .cbt-ov .cbt-ke-prev.ok { background: rgba(22,163,74,.14); color: #86efac; } html.dark-mode .cbt-ov .cbt-ke-prev.warn { background: rgba(245,158,11,.14); color: #fcd34d; }
-  html.dark-mode .cbt-ov .cbt-ke-grid { background: #0f172a; border-color: #334155; }
-  html.dark-mode .cbt-ov .cbt-ke-no { color: #94a3b8; }
-  html.dark-mode .cbt-ov .cbt-ke-r button { background: #1e293b; border-color: #475569; color: #e2e8f0; }
-  html.dark-mode .cbt-ov .cbt-ke-r button.on { background: #16a34a; border-color: #4ade80; color: #fff; }
-  html.dark-mode .cbt-ov .cbt-ke-r.miss .cbt-ke-no, html.dark-mode .cbt-ov .cbt-ke-clear { color: #f87171; }
-  html.dark-mode .cbt-ov .cbt-ke-empty { color: #94a3b8; }
 </style>
 
 <div id="cbtView" class="cbt-hidden" aria-hidden="true">
-  <div class="cbt-top" id="cbtTop">
   <header class="cbt-head">
     <button type="button" class="cbt-home" id="cbtHome" title="Kembali ke Menu Utama" aria-label="Kembali ke Menu Utama">🏠</button>
     <div class="cbt-titlewrap">
@@ -12473,7 +11861,7 @@ function mobileStudyMenuHome() {
       </div>
       <div class="cbt-seg" role="group" aria-label="Mode ujian">
         <button type="button" data-cbt-mode="check"><span class="cbt-ic">✓ </span>Cek Langsung</button>
-        <button type="button" data-cbt-mode="sim" title="Mode Ujian"><span class="cbt-ic">⏱ </span>Mode Ujian</button>
+        <button type="button" data-cbt-mode="sim"><span class="cbt-ic">⏱ </span>Simulasi<span class="cbt-ic"> Ujian</span></button>
       </div>
     </div>
     <div class="cbt-hact">
@@ -12492,7 +11880,6 @@ function mobileStudyMenuHome() {
       <button type="button" data-cbt-zoom="0" title="Pas di layar">Pas</button>
     </div>
   </div>
-  </div>
   <div class="cbt-stage" id="cbtStage">
     <div class="cbt-paper" id="cbtPaper"></div>
     <div class="cbt-msg" id="cbtMsg"><div class="cbt-spin"></div><div id="cbtMsgText">Memuat PDF soal...</div></div>
@@ -12501,12 +11888,12 @@ function mobileStudyMenuHome() {
     <div class="cbt-fb" id="cbtFb"></div>
     <div class="cbt-opts" id="cbtOpts"></div>
     <div class="cbt-nav">
-      <button type="button" class="cbt-nbtn" id="cbtPrev" aria-label="Sebelumnya"><svg class="cbt-arw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span class="cbt-nlbl">Sebelumnya</span></button>
+      <button type="button" class="cbt-nbtn" id="cbtPrev">← Sebelumnya</button>
       <div class="cbt-mid">
         <button type="button" class="cbt-mbtn" id="cbtDoubt">Ragu-ragu</button>
         <button type="button" class="cbt-mbtn fin" id="cbtFinish">Selesai &amp; Nilai</button>
       </div>
-      <button type="button" class="cbt-nbtn" id="cbtNext" aria-label="Berikutnya"><span class="cbt-nlbl">Berikutnya</span><svg class="cbt-arw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+      <button type="button" class="cbt-nbtn" id="cbtNext">Berikutnya →</button>
     </div>
   </div>
 </div>
@@ -12640,7 +12027,6 @@ function mobileStudyMenuHome() {
   // ==================== OVERLAY SEDERHANA ====================
   const overlays = [];
   function openOverlay(html, onClose) {
-    try { hideFsPill(); } catch (e) {}
     const ov = document.createElement('div');
     ov.className = 'cbt-ov';
     ov.innerHTML = html;
@@ -12650,13 +12036,11 @@ function mobileStudyMenuHome() {
     ov.querySelectorAll('[data-cbt-close]').forEach(b => b.addEventListener('click', () => closeOverlay(ov)));
     document.body.appendChild(ov);
     overlays.push(ov);
-    document.documentElement.classList.add('cbt-ov-lock');
     return ov;
   }
   function closeOverlay(ov, silent) {
     const i = overlays.indexOf(ov); if (i < 0) return;
     overlays.splice(i, 1); ov.remove();
-    if (!overlays.length) document.documentElement.classList.remove('cbt-ov-lock');
     if (!silent && typeof ov._onClose === 'function') ov._onClose();
   }
   function closeTopOverlay() { if (overlays.length) { closeOverlay(overlays[overlays.length - 1]); return true; } return false; }
@@ -12668,157 +12052,30 @@ function mobileStudyMenuHome() {
         `<div class="cbt-card-b"><div class="cbt-confirm-msg">${msg}</div></div>` +
         `<div class="cbt-card-f"><button type="button" class="cbt-btn" data-cbt-close>Batal</button><button type="button" class="cbt-btn ${tone || 'pri'}" data-ok>${esc(okLabel || 'Ya')}</button></div></div>`,
         () => { if (!done) { done = true; res(false); } });
-      ov.querySelector('[data-ok]').addEventListener('click', e => {
-        e.preventDefault(); e.stopPropagation();
-        if (done) return; done = true; // hanya 1 aksi per dialog (Ya / Batal / ✕ / backdrop)
-        closeOverlay(ov, true); res(true);
-      });
+      ov.querySelector('[data-ok]').addEventListener('click', () => { done = true; closeOverlay(ov, true); res(true); });
     });
   }
 
   // ==================== SUARA (Web Audio API, terpisah dari fungsi suara aplikasi) ====================
-  // Hanya dipanggil dari tombol jawaban A–E (klik / keyboard). 1 AudioContext bersama aplikasi (lazy-init).
-  const cbtAudio = (function () {
-    const CORRECT_PEAK_GAIN = 0.17;  // puncak gain tiap nada sine playCorrectSound (tidak diubah)
-    const WRONG_GAIN = 0.13;         // targetWrongGain buzzer salah (~0.76 x CORRECT_PEAK_GAIN; kekerasan terdengar setara)
-    const CELEBRATION_PEAK_GAIN = 0.16; // puncak gain tiap nada sine playResultCelebration (tidak diubah)
-    const MID_PEAK_GAIN = 0.14;      // playResultMid (tidak diubah)
-    const LOW_GAIN = 0.2;            // targetLowGain hasil < 60 (1.25 x CELEBRATION_PEAK_GAIN; tanpa pop burst)
-    function ctx() {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-        window._lsAudioCtx = window._lsAudioCtx || new AC();
-        const c = window._lsAudioCtx;
-        if (c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
-        return c;
-      } catch (e) { return null; }
-    }
-    // Buka kunci audio (tanpa bunyi) pada sentuhan/klik pertama di ruang Pilihan Ganda — iOS Safari / Chrome Android
-    let unlocked = false;
-    function unlock() {
-      if (unlocked) { ctx(); return; } // sudah terbuka: cukup resume() bila sempat ter-suspend
-      try { const c = ctx(); if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlocked = true; } } catch (e) {}
-    }
-    // Satu nada dengan envelope halus (attack singkat, decay eksponensial, tanpa klik di ujung)
-    function note(c, dest, t, { f0, f1, type, vol, att, dur, glide }) {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + (glide || dur));
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + att);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(dest);
-      o.start(t); o.stop(t + dur + 0.03);
-    }
-    let lastAt = 0;
-    function play(build) {
-      try {
-        const c = ctx(); if (!c) return;
-        const now = c.currentTime;
-        if (now - lastAt < 0.03) return; // cegah bunyi bertumpuk dari 1 aksi
-        lastAt = now;
-        const out = c.createGain(); out.gain.value = 1; out.connect(c.destination);
-        build(c, out, now + 0.008);
-        setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 1200);
-      } catch (e) {}
-    }
-    let noiseBuf = null;
-    function noise(c) {
-      if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
-      const n = Math.floor(c.sampleRate * 0.05), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      return (noiseBuf = b);
-    }
-    // Pop "pret" halus: noise 45ms lewat bandpass 1400Hz + thump sine 160->75Hz
-    function popBurst(c, out, t) {
-      const src = c.createBufferSource(); src.buffer = noise(c);
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 1.4;
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-      src.connect(bp); bp.connect(g); g.connect(out);
-      src.start(t); src.stop(t + 0.05);
-      note(c, out, t, { f0: 160, f1: 75, type: 'sine', vol: 0.1, att: 0.003, dur: 0.04 });
-    }
-    return {
-      unlock, ctx, CORRECT_PEAK_GAIN, WRONG_GAIN, CELEBRATION_PEAK_GAIN, MID_PEAK_GAIN, LOW_GAIN,
-      // Hasil ujian Tier 1 (isPeak) / Tier 2: pop + arpeggio naik
-      celebrate: isPeak => play((c, out, t) => {
-        popBurst(c, out, t);
-        const seq = isPeak ? [[523.25, 0.02], [659.25, 0.10], [783.99, 0.18], [1046.5, 0.26]] : [[523.25, 0.02], [659.25, 0.10], [783.99, 0.18]];
-        seq.forEach(([f, at], i) => {
-          const last = i === seq.length - 1;
-          note(c, out, t + at, { f0: f, type: 'sine', vol: 0.16, att: 0.007, dur: last ? (isPeak ? 0.39 : 0.34) : 0.2 });
-          note(c, out, t + at, { f0: f * 2, type: 'triangle', vol: 0.02, att: 0.007, dur: 0.1 });
-        });
-      }),
-      // Tier 3: cling hangat 2 nada E5 -> G5
-      mid: () => play((c, out, t) => {
-        note(c, out, t, { f0: 659.25, type: 'sine', vol: 0.14, att: 0.007, dur: 0.2 });
-        note(c, out, t + 0.09, { f0: 783.99, type: 'sine', vol: 0.14, att: 0.007, dur: 0.29 });
-      }),
-      // Tier 4 (< 60): 3 nada turun tenang C5 -> A4 -> F4; triangle (0.75) + sine oktaf atas (0.25) -> highpass 220Hz -> lowpass 2800Hz
-      low: () => play((c, out, t) => {
-        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; hp.Q.value = 0.7;
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; lp.Q.value = 0.7;
-        hp.connect(lp); lp.connect(out);
-        [[523.25, 0, 0.14], [440, 0.12, 0.14], [349.23, 0.24, 0.28]].forEach(([f, at, dur]) => {
-          const s = t + at, m = c.createGain();
-          m.gain.setValueAtTime(0.0001, s);
-          m.gain.linearRampToValueAtTime(LOW_GAIN, s + 0.008);
-          m.gain.exponentialRampToValueAtTime(0.0001, s + dur);
-          m.connect(hp);
-          [[f, 'triangle', 0.75], [f * 2, 'sine', 0.25]].forEach(([fq, type, w]) => {
-            const o = c.createOscillator(), g = c.createGain();
-            o.type = type; o.frequency.setValueAtTime(fq, s); g.gain.value = w;
-            o.connect(g); g.connect(m);
-            o.start(s); o.stop(s + dur + 0.03);
-          });
-        });
-      }),
-      // Mode Ujian: soft click / pop hangat ~55ms (460Hz -> 180Hz)
-      select: () => play((c, out, t) => {
-        note(c, out, t, { f0: 460, f1: 180, type: 'triangle', vol: 0.2, att: 0.003, dur: 0.055, glide: 0.045 });
-        note(c, out, t, { f0: 920, f1: 360, type: 'sine', vol: 0.05, att: 0.002, dur: 0.03, glide: 0.028 });
-      }),
-      // Cek Langsung benar: chime naik C5 -> E5 -> G5 (~300ms)
-      correct: () => play((c, out, t) => {
-        [[523.25, 0], [659.25, 0.075], [783.99, 0.15]].forEach(([f, at], i) => {
-          note(c, out, t + at, { f0: f, type: 'sine', vol: 0.17, att: 0.008, dur: i === 2 ? 0.16 : 0.12 });
-          note(c, out, t + at, { f0: f * 2, type: 'triangle', vol: 0.025, att: 0.008, dur: 0.08 });
-        });
-      }),
-      // Cek Langsung salah: buzzer "TET–TOT" — 2 sawtooth disonan per ketuk -> highpass 180Hz -> lowpass 2kHz (mid-range jelas di speaker HP/PC)
-      wrong: () => play((c, out, t) => {
-        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180; hp.Q.value = 0.7;
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = 0.7;
-        hp.connect(lp); lp.connect(out);
-        const tick = (start, dur, freqs, drop) => {
-          const m = c.createGain(); // wrongMasterGain: envelope datar, tanpa ramp eksponensial ke 0
-          m.gain.setValueAtTime(0.0001, start);
-          m.gain.linearRampToValueAtTime(WRONG_GAIN, start + 0.006);
-          m.gain.setValueAtTime(WRONG_GAIN, start + dur - 0.035);
-          m.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-          m.connect(hp);
-          freqs.forEach(f => {
-            const o = c.createOscillator(), g = c.createGain();
-            o.type = 'sawtooth'; o.frequency.setValueAtTime(f, start);
-            if (drop) { o.frequency.setValueAtTime(f, start + dur * 0.45); o.frequency.linearRampToValueAtTime(f - drop, start + dur); }
-            g.gain.value = 0.5; // 2 osilator x 0.5 = 1.0
-            o.connect(g); g.connect(m);
-            o.start(start); o.stop(start + dur + 0.02);
-          });
-        };
-        tick(t, 0.11, [329.63, 349.23], 0);          // "TET"  E4 + F4, 110ms
-        tick(t + 0.14, 0.22, [261.63, 277.18], 15);   // "TOT"  C4 + C#4, 220ms (+ jeda 30ms), pitch turun 15Hz di ekor
-      })
-    };
-  })();
-  const playSelectSound = cbtAudio.select, playCorrectSound = cbtAudio.correct, playWrongSound = cbtAudio.wrong;
-  const playResultCelebration = isPeak => cbtAudio.celebrate(!!isPeak), playResultMid = cbtAudio.mid, playResultLow = cbtAudio.low;
-  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
-    try { if (S.open && (ev === 'keydown' || (e.target && e.target.closest && e.target.closest('#cbtView, .cbt-ov')))) cbtAudio.unlock(); } catch (er) {}
-  }, { passive: true, capture: true }));
+  let actx = null;
+  function tone(seq, type, vol) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t0 = actx.currentTime + 0.01;
+      seq.forEach(([f, at, dur]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t0 + at);
+        g.gain.setValueAtTime(0.0001, t0 + at);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
+      });
+    } catch (e) {}
+  }
+  const sndOk = () => tone([[659.25, 0, 0.14], [987.77, 0.09, 0.22]], 'sine', 0.07);
+  const sndBad = () => tone([[233.08, 0, 0.16], [174.61, 0.11, 0.24]], 'triangle', 0.06);
 
   // ==================== STATE RUANG LATIHAN ====================
   const S = { open: false, course: null, meta: null, doc: null, docUrl: null, sess: null, zoom: 1, tok: 0, fsReal: false, lastPage: 0 };
@@ -12832,104 +12089,41 @@ function mobileStudyMenuHome() {
     return { v: 1, order, mode, scope: scope || 'all', deck: order === 'rand' ? shuffle(base) : base, idx: 0, ans: {}, doubt: {}, done: false, review: false, result: null };
   }
   function allPages() { const n = (S.course && S.course.total_pages) || 0; return Array.from({ length: n }, (_, i) => i + 1); }
-  // ===== Hash #cbt=<id>&idx=<n>&mode=<cek|simulasi>&urut=<urut|acak> + snapshot sessionStorage sementara =====
-  const SS_CBT = 'cbt_session_';
-  const isAuthHash = hs => /(^|[#&?])(access_token|refresh_token|error|error_description|code)=|type=recovery/.test(hs || '');
-  function parseCbtHash() {
-    try {
-      const hs = location.hash || '';
-      if (!hs || isAuthHash(hs) || hs.indexOf('#edit=') === 0 || hs.indexOf('#cbt=') !== 0) return null;
-      const p = new URLSearchParams(hs.slice(1));
-      const docId = String(p.get('cbt') || '').trim();
-      if (!docId) return null;
-      return { docId, idx: Math.max(0, parseInt(p.get('idx'), 10) || 0), mode: p.get('mode') === 'simulasi' ? 'sim' : 'check', order: p.get('urut') === 'acak' ? 'rand' : 'seq' };
-    } catch (e) { return null; }
-  }
-  // State riwayat dipertahankan (popstate ruang ini memakai history.state.cbtView)
-  const replaceUrl = u => { try { history.replaceState(history.state, '', u); } catch (e) {} };
-  let cbtHashTimer = 0;
-  function setCbtUrlHash(st) {
-    if (!st || !st.docId) return;
-    const hs = location.hash || '';
-    if (isAuthHash(hs) || hs.indexOf('#edit=') === 0) return;
-    const t = `#cbt=${encodeURIComponent(String(st.docId))}&idx=${Math.max(0, st.idx | 0)}&mode=${st.mode === 'sim' ? 'simulasi' : 'cek'}&urut=${st.order === 'rand' ? 'acak' : 'urut'}`;
-    if (hs !== t) replaceUrl(location.pathname + location.search + t);
-  }
-  function scheduleCbtHash() {
-    clearTimeout(cbtHashTimer);
-    cbtHashTimer = setTimeout(() => {
-      cbtHashTimer = 0;
-      if (S.open && S.course && S.sess) setCbtUrlHash({ docId: S.course.id, idx: S.sess.idx, mode: S.sess.mode, order: S.sess.order });
-    }, 200);
-  }
-  function clearCbtUrlHash() {
-    clearTimeout(cbtHashTimer); cbtHashTimer = 0;
-    if ((location.hash || '').indexOf('#cbt=') === 0) replaceUrl(location.pathname + location.search);
-  }
-  function clearCbtSessionTemp() {
-    clearCbtUrlHash();
-    try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.indexOf(SS_CBT) === 0) sessionStorage.removeItem(k); } } catch (e) {}
-  }
-  function releaseBootingCbt() { try { if (window.finishCbtBoot) window.finishCbtBoot(); } catch (e) { document.documentElement.classList.remove('booting-cbt'); } }
-  window.clearCbtUrlHash = clearCbtUrlHash;
-  window.clearCbtSessionTemp = clearCbtSessionTemp;
-  let hasAppliedInitialCbtHash = false;
-
-  function saveSess() {
-    if (!S.course || !S.sess) return;
-    lsSet(LS_SESS + S.course.id, S.sess);
-    try { sessionStorage.setItem(SS_CBT + S.course.id, JSON.stringify(S.sess)); } catch (e) {}
-  }
+  function saveSess() { if (S.course && S.sess) lsSet(LS_SESS + S.course.id, S.sess); }
 
   // ==================== BUKA / TUTUP ====================
   async function openCbt(courseId, opts) {
-    try { stopCbtResultEffects(); } catch (e) {}
     opts = opts || {};
-    try { if (window.clearEditorUrlHash) window.clearEditorUrlHash(); } catch (e) {}
     const course = coursesList.find(c => c.id === courseId);
     if (!course || !isCbt(course)) { if (opts.restore) closeCbt(true, true); return; }
     S.course = course; S.meta = cbtMeta(course);
     const n = course.total_pages || 0;
-    const okSess = x => !!(x && Array.isArray(x.deck) && x.deck.length && !x.deck.some(p => !(p >= 1 && p <= n)));
-    let sess = null;
-    if (opts.hash) { try { sess = JSON.parse(sessionStorage.getItem(SS_CBT + course.id) || 'null'); } catch (e) { sess = null; } }
-    if (!okSess(sess)) sess = lsGet(LS_SESS + course.id, null);
-    if (!okSess(sess)) {
-      sess = newSession(allPages(), opts.hash ? opts.hash.order : 'seq', opts.hash ? opts.hash.mode : 'check', 'all');
-      if (opts.hash) sess.idx = opts.hash.idx; // mulai bersih di nomor dari hash
-    }
+    let sess = lsGet(LS_SESS + course.id, null);
+    if (!sess || !Array.isArray(sess.deck) || !sess.deck.length || sess.deck.some(p => !(p >= 1 && p <= n))) sess = newSession(allPages(), 'seq', 'check', 'all');
     sess.idx = Math.max(0, Math.min(sess.idx | 0, sess.deck.length - 1));
     sess.ans = sess.ans || {}; sess.doubt = sess.doubt || {};
     S.sess = sess; S.zoom = 1;
-    saveSess();
     try { if (typeof clearActiveSession === 'function') clearActiveSession(); } catch (e) {}
     try { localStorage.setItem(LS_ACTIVE, course.id); localStorage.setItem('latihansoal_cbt_title', course.title || ''); } catch (e) {}
     const v = $('cbtView');
     v.classList.remove('cbt-hidden'); v.setAttribute('aria-hidden', 'false');
-    // Scroll halaman dipakai bersama Rak: simpan posisi Rak, ruang ujian selalu mulai dari atas
-    if (!S.open) { S.rackY = window.scrollY || 0; }
     document.documentElement.classList.add('cbt-open');
-    document.body.classList.add('cbt-view-active');
-    if (!S.open) { try { window.scrollTo(0, 0); } catch (e) {} }
-    // Entri riwayat dasar tidak boleh membawa #cbt= (history.back() saat keluar akan kembali ke entri ini)
-    if (!S.open) { clearCbtUrlHash(); S.open = true; try { history.pushState({ cbtView: true }, ''); } catch (e) {} }
+    if (!S.open) { S.open = true; try { history.pushState({ cbtView: true }, ''); } catch (e) {} }
     $('cbtTitle').textContent = course.title || 'Pilihan Ganda';
     paint();
-    setCbtUrlHash({ docId: course.id, idx: sess.idx, mode: sess.mode, order: sess.order });
     if (sess.done && !sess.review && sess.result) showResult();
-    // Penutup dilepas hanya setelah #cbtView tampil DAN kartu soal aktif selesai dirender (atau gagal dimuat)
-    try { await loadDoc(); } finally { releaseBootingCbt(); }
+    await loadDoc();
   }
   async function loadDoc() {
     const url = S.course && S.course.soal_url;
     if (!url) { showMsg('URL PDF soal tidak ditemukan.', false); return; }
-    if (S.doc && S.docUrl === url) { hideMsg(); await renderPage(true); return; }
+    if (S.doc && S.docUrl === url) { hideMsg(); renderPage(true); return; }
     showMsg('Memuat PDF soal...', true);
     S.doc = null; S.docUrl = url; $('cbtPaper').replaceChildren();
     try {
       const doc = await pdfjsLib.getDocument(url).promise;
       if (S.docUrl !== url) return;
-      S.doc = doc; hideMsg(); await renderPage(true);
+      S.doc = doc; hideMsg(); renderPage(true);
     } catch (e) {
       console.error(e);
       showMsg('Gagal memuat PDF: ' + (e && e.message ? e.message : e), false);
@@ -12938,29 +12132,20 @@ function mobileStudyMenuHome() {
   function showMsg(t, spin) { $('cbtMsg').classList.remove('cbt-hidden'); $('cbtMsg').querySelector('.cbt-spin').classList.toggle('cbt-hidden', !spin); $('cbtMsgText').textContent = t; }
   function hideMsg() { $('cbtMsg').classList.add('cbt-hidden'); }
   function closeCbt(fromPop, silent) {
-    cancelCbtGrading('exit');
-    stopCbtResultEffects();
     while (overlays.length) closeOverlay(overlays[overlays.length - 1], true);
     exitFs();
     const v = $('cbtView');
     v.classList.add('cbt-hidden'); v.setAttribute('aria-hidden', 'true');
-    document.documentElement.classList.remove('cbt-open', 'cbt-ov-lock');
-    document.body.classList.remove('cbt-view-active');
-    document.documentElement.classList.remove('cbt-fullscreen-active'); document.body.classList.remove('cbt-fullscreen-active');
-    hideFsPill();
+    document.documentElement.classList.remove('cbt-open');
     lsDel(LS_ACTIVE);
     const wasOpen = S.open;
     S.open = false; S.tok++;
-    clearCbtSessionTemp(); // #cbt= & snapshot sementara dihapus sinkron (setelah S.open=false agar tak ditulis ulang)
-    releaseBootingCbt();
     if (wasOpen && !fromPop) { try { if (history.state && history.state.cbtView) history.back(); } catch (e) {} }
     if (!silent) { try { renderCourseGrid(); } catch (e) {} }
-    if (wasOpen) { const y = S.rackY || 0; S.rackY = 0; try { window.scrollTo(0, y); } catch (e) {} } // kembali ke posisi Rak semula
   }
   window.addEventListener('popstate', () => {
     if (!S.open) return;
     if (history.state && history.state.cbtView) return;
-    if (isGradingCbt) cancelCbtGrading('back');
     if (overlays.length) { closeTopOverlay(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     if (S.fsOn) { exitFs(); try { history.pushState({ cbtView: true }, ''); } catch (e) {} return; }
     // Ujian sedang berjalan: tahan dulu, minta konfirmasi (jawaban tetap tersimpan di perangkat)
@@ -12987,79 +12172,34 @@ function mobileStudyMenuHome() {
   window.cbtRecoveryInfo = () => (S.open && S.course ? { courseId: S.course.id, idx: S.sess ? S.sess.idx : 0, answered: S.sess && S.sess.ans ? Object.keys(S.sess.ans).length : 0 } : null);
 
   // ==================== RENDER PDF ====================
-  // HP: tinggi minimum kartu putih = layar - bilah atas - dock bawah - celah (6px) -> tidak ada pita biru tua di bawah kartu
-  function setCbtAvail() {
-    const v = $('cbtView'); if (!v) return;
-    const t = $('cbtTop'), b = document.querySelector('#cbtView .cbt-bottom');
-    const a = Math.max(0, window.innerHeight - (t ? t.offsetHeight : 0) - (b ? b.offsetHeight : 0) - 6);
-    v.style.setProperty('--cbt-avail', a + 'px');
-  }
-  (function () {
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => { if (S.open) setCbtAvail(); });
-    const t = $('cbtTop'), b = document.querySelector('#cbtView .cbt-bottom');
-    if (t) ro.observe(t); if (b) ro.observe(b);
-    window.addEventListener('resize', () => { if (S.open) setCbtAvail(); });
-  })();
   async function renderPage(resetScroll) {
     const page = curPage();
-    if (!S.open || !S.doc || !page) return false;
+    if (!S.open || !S.doc || !page) return;
     const tok = ++S.tok;
     try {
       const pg = await S.doc.getPage(Math.min(page, S.doc.numPages));
-      if (tok !== S.tok) return false;
+      if (tok !== S.tok) return;
       const stage = $('cbtStage');
       const base = pg.getViewport({ scale: 1 });
-      const mob = window.innerWidth <= 640;
-      const locked = mob || S.fsOn; // HP & Layar Penuh: stage terkunci flex 1 1 0 -> ukur kotaknya langsung
-      let sw = Math.max(120, stage.clientWidth - (mob ? 12 : 20));
-      let mh = 0; // HP: tinggi isi kotak kartu (stage terkunci flex 1 1 0 -> tidak bergantung pada isinya)
-      if (locked) {
-        const scs = getComputedStyle(stage);
-        sw = Math.max(120, stage.clientWidth - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0));
-        mh = Math.max(120, stage.clientHeight - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0));
-        if (S.fsOn && !mob) {
-          // PC Layar Penuh: area kartu flex 1 -> ukur kotaknya langsung (dikurangi padding 24px/8px), bulat ke bawah agar tak meluap 1px
-          const rb = stage.getBoundingClientRect();
-          sw = Math.max(120, Math.floor(rb.width - (parseFloat(scs.paddingLeft) || 0) - (parseFloat(scs.paddingRight) || 0)));
-          mh = Math.max(120, Math.floor(rb.height - (parseFloat(scs.paddingTop) || 0) - (parseFloat(scs.paddingBottom) || 0)));
-        }
-      }
-      // Scroll dokumen: tinggi kartu "Pas" = layar dikurangi bilah atas (sticky) & dock bawah (sticky), bukan tinggi stage
-      const topEl = $('cbtTop'), botEl = document.querySelector('#cbtView .cbt-bottom');
-      const sh = Math.max(120, window.innerHeight - (topEl ? topEl.offsetHeight : 0) - (botEl ? botEl.offsetHeight : 0) - 8);
-      // HP: muat lebar DAN tinggi kotak kartu (tanpa scroll pada Pas/100%); PC: muat lebar & tinggi seperti semula
-      const fit = locked ? Math.min(sw / base.width, mh / base.height) : Math.min(sw / base.width, sh / base.height);
+      const sw = Math.max(120, stage.clientWidth - (window.innerWidth <= 640 ? 12 : 20));
+      const sh = Math.max(120, stage.clientHeight - 4);
+      const fit = Math.min(sw / base.width, sh / base.height);
       const vp = pg.getViewport({ scale: Math.max(0.1, fit * S.zoom) });
-      const dpr = Math.min(window.devicePixelRatio || 1, (S.fsOn && !mob) ? 2 : 3);
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const cv = document.createElement('canvas');
       cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
-      const cssW = Math.floor(vp.width);
-      cv.style.width = cssW + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
-      setCbtAvail();
+      cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
       await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
-      if (tok !== S.tok) return false;
+      if (tok !== S.tok) return;
       const paper = $('cbtPaper');
-      paper.style.width = cssW + 'px';
-      paper.classList.toggle('cbt-zoomed', locked && S.zoom > 1); // HP: scroll di dalam kartu hanya saat zoom > 100%
+      paper.style.width = Math.floor(vp.width) + 'px';
       paper.replaceChildren(cv);
-      if (S.fsOn && !mob) $('cbtView').style.setProperty('--cbt-pc-fs-card-w', cssW + 'px'); // lebar 2 baris dock mengikuti kartu
-      if (resetScroll || S.lastPage !== page) { try { window.scrollTo(0, 0); } catch (e) {} stage.scrollLeft = 0; paper.scrollTop = 0; paper.scrollLeft = 0; } // soal baru dibaca dari atas
+      if (resetScroll || S.lastPage !== page) { stage.scrollTop = 0; stage.scrollLeft = 0; }
       S.lastPage = page;
-      return true;
-    } catch (e) { if (tok === S.tok) console.warn('Render CBT gagal:', e); return false; }
+    } catch (e) { if (tok === S.tok) console.warn('Render CBT gagal:', e); }
   }
-
   let roTimer = null;
-  let roW = 0, roH = 0;
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
-    if (!S.open) return;
-    const stg = $('cbtStage'), w = stg.clientWidth, mobile = window.innerWidth <= 640, locked = mobile || S.fsOn;
-    const vh = locked ? stg.clientHeight : window.innerHeight; // HP & Layar Penuh: stage terkunci (tinggi tidak bergantung isi); PC normal: stage memanjang mengikuti kartu
-    if (w === roW && Math.abs(vh - roH) < (locked ? 3 : 120)) return;
-    roW = w; roH = vh;
-    clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120);
-  }).observe($('cbtStage'));
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!S.open) return; clearTimeout(roTimer); roTimer = setTimeout(() => renderPage(false), 120); }).observe($('cbtStage'));
 
   // ==================== TAMPILAN ====================
   function paint() {
@@ -13071,9 +12211,9 @@ function mobileStudyMenuHome() {
     document.querySelectorAll('[data-cbt-mode]').forEach(b => b.classList.toggle('on', b.dataset.cbtMode === s.mode));
     const badge = $('cbtModeBadge');
     badge.className = 'cbt-modebadge' + (s.review ? ' rev' : (s.mode === 'sim' ? ' sim' : ''));
-    badge.textContent = s.review ? '🔍 TINJAU JAWABAN' : (s.mode === 'sim' ? '⏱ MODE UJIAN' : '✓ CEK LANGSUNG');
+    badge.textContent = s.review ? '🔍 TINJAU JAWABAN' : (s.mode === 'sim' ? '⏱ SIMULASI UJIAN' : '✓ CEK LANGSUNG');
     $('cbtZoomLbl').textContent = Math.round(S.zoom * 100) + '%';
-    if (S.fsOn) $('cbtBtnFs').innerHTML = FS_X_SVG + '<span>Keluar Layar Penuh</span>'; else $('cbtBtnFs').textContent = '⛶ Layar Penuh';
+    $('cbtBtnFs').textContent = S.fsOn ? '✕ Keluar Layar Penuh' : '⛶ Layar Penuh';
 
     const opts = optsOf(), box = $('cbtOpts');
     if (box.children.length !== opts) {
@@ -13116,23 +12256,6 @@ function mobileStudyMenuHome() {
     dbt.classList.toggle('cbt-hidden', s.review || s.mode !== 'sim');
     dbt.classList.toggle('on', !!s.doubt[p]);
     $('cbtFinish').textContent = s.review ? 'Lihat Hasil' : 'Selesai & Nilai';
-    updateCbtFinishButtonState();
-    $('cbtView').setAttribute('data-cbt-mode', s.review ? 'review' : s.mode);
-    if (S.open && S.course) scheduleCbtHash();
-    setCbtAvail();
-  }
-  // Status visual tombol Selesai & Nilai (dipanggil dari paint(): pindah soal, jawab, ganti mode/urutan, reset, pemulihan #cbt=)
-  function updateCbtFinishButtonState() {
-    const b = $('cbtFinish'), s = S.sess; if (!b) return;
-    let ready = false, complete = false;
-    if (s && !s.review && !s.done && Array.isArray(s.deck)) {
-      const total = s.deck.length, answered = s.deck.filter(p => s.ans[p]).length;
-      complete = total > 0 && answered === total;
-      ready = !complete && total > 0 && s.idx === total - 1;
-    }
-    b.classList.toggle('cbt-finish-ready', ready);
-    b.classList.toggle('cbt-finish-complete', complete);
-    if (complete) b.setAttribute('title', 'Semua soal sudah terjawab — klik untuk melihat nilai'); else b.removeAttribute('title');
   }
   function go(idx) {
     const s = S.sess; if (!s) return;
@@ -13148,16 +12271,10 @@ function mobileStudyMenuHome() {
       if (s.ans[p]) return;
       s.ans[p] = l;
       const k = keyOf(p);
-      if (k) {
-        const ok = l === k;
-        (ok ? playCorrectSound : playWrongSound)();
-        const ac = window._lsAudioCtx;
-        console.log('[CBT-AUDIO]', ok ? 'correct' : 'wrong', { chosen: l, correctKey: k, ctxState: ac ? ac.state : 'none', gain: ok ? cbtAudio.CORRECT_PEAK_GAIN : cbtAudio.WRONG_GAIN });
-      } else playSelectSound(); // kunci belum diisi: klik netral saja
+      if (k) (l === k ? sndOk : sndBad)();
     } else {
       s.ans[p] = s.ans[p] === l ? '' : l;
       if (!s.ans[p]) delete s.ans[p];
-      playSelectSound(); // Mode Ujian: tidak membocorkan benar/salah
     }
     saveSess(); paint();
   }
@@ -13169,31 +12286,8 @@ function mobileStudyMenuHome() {
     const scored = ok + bad + emp;
     return { score: scored ? Math.round((ok / scored) * 100) : 0, correct: ok, wrong: bad, empty: emp, nokey, total: s.deck.length, scope: s.scope, at: new Date().toISOString() };
   }
-  // Siklus jeda penilaian 1000ms dikawal cbtGradingToken (terpisah dari resultAnimToken milik animasi modal Hasil Ujian)
-  let isGradingCbt = false, cbtGradingTimer = 0, cbtGradingEl = null, cbtGradingToken = 0;
-  function hideCbtGradingOverlay() {
-    if (cbtGradingEl) { try { cbtGradingEl.remove(); } catch (e) {} cbtGradingEl = null; }
-  }
-  function restoreCbtFinishButton() {
-    const b = $('cbtFinish'); if (b) { b.disabled = false; b.classList.remove('cbt-grading'); }
-    try { updateCbtFinishButtonState(); } catch (e) {}
-  }
-  function cancelCbtGrading(reason) {
-    const wasActive = isGradingCbt || !!cbtGradingTimer;
-    if (cbtGradingTimer) { clearTimeout(cbtGradingTimer); cbtGradingTimer = 0; }
-    cbtGradingToken++;
-    isGradingCbt = false;
-    hideCbtGradingOverlay();
-    restoreCbtFinishButton();
-    if (wasActive) console.log('[CBT-GRADING] cancelled', { reason: reason || 'exit' });
-  }
   async function finish() {
     const s = S.sess; if (!s) return;
-    if (isGradingCbt) {
-      if (cbtGradingTimer && cbtGradingEl && cbtGradingEl.isConnected) return; // jeda 1000ms sedang tampil: abaikan klik ganda
-      cancelCbtGrading('desync'); // flag tertinggal tanpa overlay: reset bersih, jangan kunci tombol
-    }
-    try { cbtAudio.unlock(); } catch (e) {} // di dalam gestur klik: audio siap setelah jeda 1000ms + 450ms
     if (s.review) { showResult(); return; }
     const unans = s.deck.filter(p => !s.ans[p]).length;
     const doubts = s.mode === 'sim' ? s.deck.filter(p => s.doubt[p] && s.ans[p]).length : 0;
@@ -13201,47 +12295,10 @@ function mobileStudyMenuHome() {
     if (unans) msg = `Masih ada <b>${unans}</b> soal yang belum dijawab. ` + msg;
     if (doubts) msg += `<br><span style="color:#a16207">${doubts} soal masih ditandai ragu-ragu.</span>`;
     if (!(await cbtConfirm('Selesai & Nilai', msg, 'Ya, Nilai Sekarang', 'pri'))) return;
-    console.log('[CBT-GRADING] confirmed');
-    // s.done TIDAK lagi menghalangi: sesi yang sudah dinilai boleh dinilai ulang (ke-2, ke-3, dst.)
-    if (!S.open || S.sess !== s) return;
-    if (isGradingCbt && cbtGradingTimer && cbtGradingEl && cbtGradingEl.isConnected) return;
-    try { cbtAudio.unlock(); } catch (e) {}
-    stopCbtResultEffects(); // sisa efek hasil lama (bila ada) — tidak menyentuh siklus penilaian
-    const myToken = ++cbtGradingToken;
-    isGradingCbt = true;
-    try { hideFsPill(); } catch (e) {}
-    const btn = $('cbtFinish'); if (btn) { btn.disabled = true; btn.classList.add('cbt-grading'); }
-    const answered = s.deck.filter(p => s.ans[p]).length;
-    hideCbtGradingOverlay();
-    const el = document.createElement('div');
-    el.className = 'cbt-grade-ov';
-    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
-    el.innerHTML = `<div class="cbt-grade-card"><div class="cbt-grade-spin" aria-hidden="true"></div><b>Menghitung hasil ujian...</b><small>Memeriksa ${answered} jawaban Anda</small><div class="cbt-grade-bar" aria-hidden="true"><i></i></div></div>`;
-    document.body.appendChild(el);
-    cbtGradingEl = el;
-    console.log('[CBT-GRADING] start', { token: myToken, mode: s.mode, idx: s.idx });
-    cbtGradingTimer = setTimeout(() => {
-      if (myToken !== cbtGradingToken) return; // dibatalkan (Menu / logout / sesi baru)
-      if (!S.open || S.sess !== s) { cancelCbtGrading('view-closed'); return; }
-      try {
-        const r = computeResult();
-        // Baca Skor terbaik SEBELUM saveScore() menimpanya
-        const mPrev = cbtMeta(coursesList.find(c => c.id === S.course.id) || S.course) || S.meta;
-        const prevBest = (mPrev && mPrev.best && typeof mPrev.best.score === 'number') ? mPrev.best.score : null;
-        const isNewBest = r.scope === 'all' && prevBest !== null && r.score > prevBest && r.score >= 60;
-        s.done = true; s.review = false; s.result = r; saveSess();
-        try { saveScore(r); } catch (e) { console.error('[CBT-GRADING] saveScore:', e); }
-        // Tombol & overlay dibereskan dulu, baru modal hasil dibuka
-        cbtGradingTimer = 0; isGradingCbt = false; hideCbtGradingOverlay(); restoreCbtFinishButton();
-        paint();
-        showResult({ fresh: true, prevBest, isNewBest });
-        console.log('[CBT-GRADING] complete', { token: myToken, finalScore: r.score, tier: resultTier(r.score, isNewBest) });
-      } catch (err) {
-        console.error('[CBT-GRADING] error:', err);
-      } finally {
-        if (myToken === cbtGradingToken) { cbtGradingTimer = 0; isGradingCbt = false; hideCbtGradingOverlay(); restoreCbtFinishButton(); }
-      }
-    }, 1000);
+    const r = computeResult();
+    s.done = true; s.review = false; s.result = r; saveSess();
+    saveScore(r);
+    paint(); showResult();
   }
   async function saveScore(r) {
     const course = coursesList.find(c => c.id === S.course.id) || S.course;
@@ -13260,140 +12317,20 @@ function mobileStudyMenuHome() {
       course.updated_at = nowIso;
     } catch (e) { toast('Skor tersimpan di perangkat ini, sinkron cloud gagal: ' + (e.message || e), 'warning'); }
   }
-  // ==================== EFEK HASIL UJIAN (count-up + suara + micro-confetti) ====================
-  let resultAnimToken = 0, resultCountRaf = 0, resultFxRaf = 0, resultSndTimer = 0, resultNumEl = null, resultFinal = 0;
-  const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-  function resultTier(score, isNewBest) {
-    if (score === 100 || isNewBest) return 'peak';
-    if (score >= 80) return 'high';
-    if (score >= 60) return 'mid';
-    return 'low';
-  }
-  function fxCanvas() {
-    let cv = document.getElementById('cbtResultFxCanvas');
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'cbtResultFxCanvas'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); }
-    return cv;
-  }
-  function stopCbtResultEffects() {
-    resultAnimToken++;
-    if (resultCountRaf) { cancelAnimationFrame(resultCountRaf); resultCountRaf = 0; }
-    if (resultFxRaf) { cancelAnimationFrame(resultFxRaf); resultFxRaf = 0; }
-    if (resultSndTimer) { clearTimeout(resultSndTimer); resultSndTimer = 0; }
-    if (resultNumEl) { // jangan biarkan angka nyangkut di tengah hitungan
-      try { resultNumEl.textContent = String(resultFinal); resultNumEl.classList.remove('cbt-num-pulse'); const sc = resultNumEl.parentNode; if (sc) sc.classList.remove('cbt-score-glow-mid'); } catch (e) {}
-      resultNumEl = null;
-    }
-    const cv = document.getElementById('cbtResultFxCanvas');
-    if (cv) { try { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); } catch (e) {} cv.style.display = 'none'; }
-  }
-  // Satu semburan micro-confetti + spark dari 2 titik di kiri-kanan atas angka nilai
-  function burstFx(scoreEl, isPeak, tok) {
-    const cv = fxCanvas(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = window.innerWidth, H = window.innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.display = 'block';
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const rc = scoreEl.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height * 0.35;
-    const pal = isPeak ? ['#fbbf24', '#fbbf24', '#fde68a', '#fde68a', '#f8fafc', '#34d399', '#a78bfa'] : ['#fbbf24', '#fde68a', '#f8fafc', '#34d399', '#34d399', '#a78bfa'];
-    const N = isPeak ? 52 : 38, maxDur = isPeak ? 1.5 : 1.2, R = (a, b) => a + Math.random() * (b - a);
-    const ps = [];
-    for (let i = 0; i < N; i++) {
-      const side = i % 2 ? 1 : -1;
-      const ang = -Math.PI / 2 + side * R(0.15, 1.15); // kipas ke atas-samping
-      const sp = R(170, isPeak ? 430 : 380);
-      const spark = Math.random() < 0.35;
-      ps.push({ x: cx + side * R(22, 40), y: cy + R(-6, 6), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, spark,
-        w: R(4, 7), h: R(2, 4), r: spark ? R(1.5, 3) : 0, rot: R(0, 6.28), vr: R(-9, 9), tilt: R(0, 6.28), vt: R(6, 14),
-        c: pal[(Math.random() * pal.length) | 0], life: maxDur * (spark ? R(0.45, 0.75) : R(0.75, 1)), t: 0 });
-    }
-    let last = performance.now(), el = 0;
-    const step = now => {
-      if (tok !== resultAnimToken) return;
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; el += dt;
-      g.clearRect(0, 0, W, H);
-      let alive = 0;
-      for (const p of ps) {
-        p.t += dt; if (p.t >= p.life) continue; alive++;
-        const drag = Math.exp(-(p.spark ? 2.6 : 1.9) * dt);
-        p.vx *= drag; p.vy = p.vy * drag + (p.spark ? 380 : 520) * dt;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.tilt += p.vt * dt;
-        const k = p.t / p.life, a = k < 0.5 ? 1 : Math.max(0, 1 - (k - 0.5) / 0.5);
-        g.globalAlpha = a; g.fillStyle = p.c; g.strokeStyle = p.c;
-        if (p.spark) {
-          g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fill();
-          g.globalAlpha = a * 0.45; g.lineWidth = Math.max(1, p.r * 0.7);
-          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); g.stroke();
-        } else {
-          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.tilt));
-          g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
-        }
-      }
-      g.globalAlpha = 1;
-      if (!alive || el >= maxDur) { g.clearRect(0, 0, W, H); cv.style.display = 'none'; resultFxRaf = 0; return; }
-      resultFxRaf = requestAnimationFrame(step);
-    };
-    resultFxRaf = requestAnimationFrame(step);
-  }
-  function playTierSound(tier) {
-    if (tier === 'peak') playResultCelebration(true);
-    else if (tier === 'high') playResultCelebration(false);
-    else if (tier === 'mid') playResultMid();
-    else playResultLow();
-    const ac = window._lsAudioCtx;
-    console.log('[CBT-RESULT-AUDIO]', { tier, finalScore: resultFinal, ctxState: ac ? ac.state : 'none',
-      peakGain: tier === 'mid' ? cbtAudio.MID_PEAK_GAIN : (tier === 'low' ? cbtAudio.LOW_GAIN : cbtAudio.CELEBRATION_PEAK_GAIN) });
-  }
-  // Titik puncak: suara + efek visual + pulse serentak
-  function resultPeak(numEl, tier, tok, motion) {
-    if (tok !== resultAnimToken) return;
-    numEl.textContent = String(resultFinal);
-    try { playTierSound(tier); } catch (e) { console.warn('[CBT-RESULT-AUDIO] gagal:', e); }
-    if (!motion) return;
-    try {
-      numEl.classList.remove('cbt-num-pulse'); void numEl.offsetWidth; numEl.classList.add('cbt-num-pulse');
-      if (tier === 'peak' || tier === 'high') burstFx(numEl, tier === 'peak', tok);
-      else if (tier === 'mid' && numEl.parentNode) numEl.parentNode.classList.add('cbt-score-glow-mid');
-    } catch (e) { console.warn('[CBT-RESULT-FX] gagal:', e); }
-  }
-  function startResultAnim(numEl, score, tier) {
-    stopCbtResultEffects();
-    const tok = resultAnimToken, motion = !reduceMotion();
-    resultNumEl = numEl; resultFinal = score;
-    if (score === 0 || !motion) {
-      numEl.textContent = String(score);
-      resultSndTimer = setTimeout(() => { resultSndTimer = 0; resultPeak(numEl, tier, tok, motion && score !== 0); }, score === 0 ? 150 : 60);
-      return;
-    }
-    numEl.textContent = '0';
-    const DUR = 450; let t0 = 0;
-    const step = now => {
-      if (tok !== resultAnimToken) return;
-      if (!t0) t0 = now;
-      const prog = Math.min(1, (now - t0) / DUR);
-      if (prog >= 1) { resultCountRaf = 0; resultPeak(numEl, tier, tok, true); return; }
-      numEl.textContent = String(Math.round(score * (1 - Math.pow(1 - prog, 3))));
-      resultCountRaf = requestAnimationFrame(step);
-    };
-    resultCountRaf = requestAnimationFrame(step);
-  }
-  function showResult(opts) {
+  function showResult() {
     const s = S.sess, r = s.result || computeResult();
     const retryN = s.deck.filter(p => keyOf(p) && s.ans[p] !== keyOf(p)).length;
-    const fresh = !!(opts && opts.fresh);
-    const tier = resultTier(r.score, !!(fresh && opts.isNewBest));
-    stopCbtResultEffects();
+    const col = r.score >= 80 ? '#16a34a' : (r.score >= 60 ? '#ca8a04' : '#dc2626');
     const best = S.meta && S.meta.best;
     const ov = openOverlay(
       `<div class="cbt-card" style="max-width:440px" role="dialog" aria-modal="true"><div class="cbt-card-h"><div><b>Hasil ${r.scope === 'retry' ? 'Latihan Ulang' : 'Ujian'}</b><small>${esc(S.course.title || '')}</small></div><button type="button" class="cbt-x" data-cbt-close aria-label="Tutup">✕</button></div>` +
-      `<div class="cbt-card-b"><div class="cbt-score"><div class="num cbt-tier-${tier}">${fresh ? 0 : r.score}</div><div class="lbl">Nilai Akhir (0–100)</div></div>` +
+      `<div class="cbt-card-b"><div class="cbt-score"><div class="num" style="color:${col}">${r.score}</div><div class="lbl">Nilai Akhir (0–100)</div></div>` +
       `<div class="cbt-stats"><div class="cbt-stat ok"><b>${r.correct}</b><span>Benar</span></div><div class="cbt-stat bad"><b>${r.wrong}</b><span>Salah</span></div><div class="cbt-stat emp"><b>${r.empty}</b><span>Belum Dijawab</span></div></div>` +
       `<div class="cbt-note">${r.total} soal dalam sesi ini${r.nokey ? ` • ${r.nokey} soal tanpa kunci tidak dinilai` : ''}${best && r.scope === 'all' ? ` • Skor terbaik: <b>${best.score}</b>` : ''}</div>` +
       `<div class="cbt-actions"><button type="button" class="cbt-btn pri" data-a="review">🔍 Tinjau Jawaban</button>` +
       `<button type="button" class="cbt-btn red" data-a="retry" ${retryN ? '' : 'disabled'}>↻ Latih Ulang yang Salah${retryN ? ` (${retryN})` : ''}</button>` +
       `<button type="button" class="cbt-btn grn" data-a="all">⟲ Ulangi Semua</button>` +
-      `<button type="button" class="cbt-btn" data-a="home">🏠 Kembali ke Rak</button></div></div></div>`, stopCbtResultEffects);
-    ov.classList.add('cbt-res-in');
-    if (fresh) { try { startResultAnim(ov.querySelector('.cbt-score .num'), r.score, tier); } catch (e) { console.warn('[CBT-RESULT-FX] gagal:', e); const n = ov.querySelector('.cbt-score .num'); if (n) n.textContent = String(r.score); } }
-    ov.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', stopCbtResultEffects, true));
+      `<button type="button" class="cbt-btn" data-a="home">🏠 Kembali ke Rak</button></div></div></div>`);
     ov.querySelector('[data-a="review"]').addEventListener('click', () => { closeOverlay(ov, true); s.review = true; s.idx = 0; saveSess(); paint(); renderPage(true); });
     ov.querySelector('[data-a="retry"]').addEventListener('click', () => {
       const pages = s.deck.filter(p => keyOf(p) && s.ans[p] !== keyOf(p));
@@ -13447,111 +12384,25 @@ function mobileStudyMenuHome() {
   async function setMode(m) {
     const s = S.sess; if (!s || s.mode === m) return;
     const busy = Object.keys(s.ans).length > 0 || s.done;
-    if (busy && !(await cbtConfirm('Ganti Mode', `Beralih ke <b>${m === 'sim' ? 'Mode Ujian' : 'Cek Langsung'}</b> akan memulai sesi baru dari soal pertama. Jawaban sesi ini dihapus.`, 'Ya, Mulai Baru', 'pri'))) return;
+    if (busy && !(await cbtConfirm('Ganti Mode', `Beralih ke <b>${m === 'sim' ? 'Simulasi Ujian' : 'Cek Langsung'}</b> akan memulai sesi baru dari soal pertama. Jawaban sesi ini dihapus.`, 'Ya, Mulai Baru', 'pri'))) return;
     S.sess = busy ? newSession(s.scope === 'retry' ? s.deck : allPages(), s.order, m, s.scope) : Object.assign(s, { mode: m });
     saveSess(); paint(); renderPage(true);
   }
 
   // ==================== LAYAR PENUH & ZOOM ====================
-  const FS_X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  let cbtFsPillTimer = 0;
-  function fsPill() {
-    let b = $('cbtFsExitPill');
-    if (!b) {
-      b = document.createElement('button');
-      b.type = 'button'; b.id = 'cbtFsExitPill'; b.setAttribute('aria-label', 'Keluar Layar Penuh');
-      b.innerHTML = FS_X_SVG + '<span>Keluar Layar Penuh</span>';
-      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); hideFsPill(); exitFs(); });
-      b.addEventListener('pointerdown', e => e.stopPropagation());
-      $('cbtView').appendChild(b);
-    }
-    return b;
-  }
-  function hideFsPill() {
-    if (cbtFsPillTimer) { clearTimeout(cbtFsPillTimer); cbtFsPillTimer = 0; }
-    const b = $('cbtFsExitPill'); if (b) b.classList.remove('is-visible');
-  }
-  function showFsPill() {
-    const b = fsPill();
-    b.classList.add('is-visible');
-    if (cbtFsPillTimer) clearTimeout(cbtFsPillTimer);
-    cbtFsPillTimer = setTimeout(hideFsPill, 3000);
-  }
-  let fsResizeT = 0;
-  window.addEventListener('resize', () => {
-    if (!(S.open && S.fsOn) || window.innerWidth <= 640) return;
-    clearTimeout(fsResizeT); fsResizeT = setTimeout(() => { if (S.open && S.fsOn) renderPage(false); }, 120);
-  });
-  function fsRefit() { requestAnimationFrame(() => requestAnimationFrame(() => { if (S.open) renderPage(false); })); }
-  const fsElNow = () => document.fullscreenElement || document.webkitFullscreenElement || null;
-  // PC: ukur ulang beberapa kali setelah OS selesai menyembunyikan tab, address bar & taskbar
-  function fsRefitBurst() { fsRefit(); setTimeout(() => { if (S.open && S.fsOn) renderPage(false); }, 150); setTimeout(() => { if (S.open && S.fsOn) renderPage(false); }, 350); }
-  // HP Layar Penuh: ketuk kartu PDF -> kapsul ✕ muncul (auto-hide 3 dtk) / ketuk lagi -> sembunyi. Pointer Events saja = 1 sumber, tanpa dobel touchend+click
-  (function bindFsTap() {
-    const stage = $('cbtStage'); if (!stage) return;
-    const ptrs = new Set(); let st = null, multi = false, lastTap = 0;
-    const active = () => S.open && S.fsOn && window.innerWidth <= 640 && !overlays.length && !isGradingCbt;
-    stage.addEventListener('pointerdown', e => {
-      if (e.isPrimary) ptrs.clear(); // kontak pertama: buang id lama yang mungkin tertinggal
-      ptrs.add(e.pointerId);
-      if (ptrs.size > 1) { multi = true; st = null; return; }
-      multi = false;
-      st = active() && e.isPrimary !== false ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
-    }, { passive: true });
-    const end = (e, ok) => {
-      ptrs.delete(e.pointerId);
-      const s0 = st; if (ptrs.size === 0) st = null;
-      if (!ok || !s0 || multi || !active()) { if (ptrs.size === 0) multi = false; return; }
-      if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 10 || performance.now() - s0.t > 350) return;
-      const now = performance.now(); if (now - lastTap < 300) return; lastTap = now;
-      const b = $('cbtFsExitPill');
-      if (b && b.classList.contains('is-visible')) hideFsPill(); else showFsPill();
-    };
-    stage.addEventListener('pointerup', e => end(e, true), { passive: true });
-    stage.addEventListener('pointercancel', e => end(e, false), { passive: true });
-  })();
   function enterFs() {
-    const pcFs = window.matchMedia('(min-width: 641px)').matches;
-    if (pcFs) { // fullscreen OS asli pada <html> (bukan #cbtView) -> modal Hasil/Nomor/Kunci/overlay tetap tampil di atasnya; sinkron di dalam klik
-      const rootEl = document.documentElement;
-      const fsReq = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
-      S.fsReal = false;
-      if (fsReq && !fsElNow()) {
-        try { const p = fsReq.call(rootEl); S.fsReal = true; if (p && typeof p.catch === 'function') p.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; }
-      }
-    }
     S.fsOn = true; $('cbtView').classList.add('cbt-fs');
-    document.documentElement.classList.add('cbt-fullscreen-active'); document.body.classList.add('cbt-fullscreen-active');
-    S.zoomBeforeFs = S.zoom; S.zoom = 1; // muat utuh lebar & tinggi di ruang Layar Penuh
-    try { window.scrollTo(0, 0); } catch (e) {}
-    hideFsPill(); fsPill();
-    if (pcFs) {
-      $('cbtView').setAttribute('data-cbt-fs-layout', 'pc-full-os-max');
-      console.log('[CBT-FS] pc-full-os-max', { fsEl: !!fsElNow(), innerH: window.innerHeight, screenH: screen.height });
-    }
-    paint(); fsRefitBurst();
+    if (window.innerWidth > 640) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); S.fsReal = !!r; if (r && r.catch) r.catch(() => { S.fsReal = false; }); } catch (e) { S.fsReal = false; } }
+    paint();
   }
   function exitFs() {
     if (!S.fsOn) return;
     S.fsOn = false; $('cbtView').classList.remove('cbt-fs');
-    document.documentElement.classList.remove('cbt-fullscreen-active'); document.body.classList.remove('cbt-fullscreen-active');
-    hideFsPill();
-    $('cbtView').removeAttribute('data-cbt-fs-layout'); $('cbtView').style.removeProperty('--cbt-pc-fs-card-w');
-    if (typeof S.zoomBeforeFs === 'number') { S.zoom = S.zoomBeforeFs; S.zoomBeforeFs = null; }
-    try { window.scrollTo(0, 0); } catch (e) {}
-    if (S.fsReal) {
-      S.fsReal = false;
-      try {
-        if (fsElNow()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && typeof p.catch === 'function') p.catch(() => {}); } }
-      } catch (e) {}
-    }
-    paint(); fsRefit();
+    if (S.fsReal) { S.fsReal = false; try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {} }
+    paint();
   }
-  // Satu listener: masuk -> ukur ulang tinggi monitor penuh; keluar (Esc / F11 / OS) -> kembali ke mode normal bersih
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
-    if (!S.open || !S.fsOn) return;
-    if (fsElNow()) { fsRefitBurst(); return; }
-    if (S.fsReal) { S.fsReal = false; exitFs(); }
+    if (S.open && S.fsReal && !document.fullscreenElement && !document.webkitFullscreenElement) { S.fsReal = false; exitFs(); }
   }));
   function zoom(d) {
     S.zoom = d === 0 ? 1 : Math.max(0.6, Math.min(2.6, +(S.zoom + d * 0.15).toFixed(2)));
@@ -13606,7 +12457,6 @@ function mobileStudyMenuHome() {
   document.querySelectorAll('[data-cbt-zoom]').forEach(b => b.addEventListener('click', () => zoom(+b.dataset.cbtZoom)));
   document.addEventListener('keydown', e => {
     if (!S.open && !overlays.length) return;
-    if (isGradingCbt) { if (S.open) e.preventDefault(); return; }
     const t = e.target, tag = (t && t.tagName || '').toLowerCase();
     if (overlays.length) {
       if (e.key === 'Escape' && tag !== 'textarea') { e.preventDefault(); closeTopOverlay(); }
@@ -13648,7 +12498,7 @@ function mobileStudyMenuHome() {
     const sc = scoreOf(course);
     const sess = lsGet(LS_SESS + course.id, null);
     const run = sess && !sess.done && Array.isArray(sess.deck) && Object.keys(sess.ans || {}).length
-      ? `<div class="cbt-run">▶ Sesi berjalan: ${Object.keys(sess.ans).length}/${sess.deck.length} dijawab (${sess.mode === 'sim' ? 'Mode Ujian' : 'Cek Langsung'})</div>` : '';
+      ? `<div class="cbt-run">▶ Sesi berjalan: ${Object.keys(sess.ans).length}/${sess.deck.length} dijawab (${sess.mode === 'sim' ? 'Simulasi' : 'Cek Langsung'})</div>` : '';
     return `
       <div>
         <div class="flex items-start justify-between gap-2 mb-3">
@@ -13731,22 +12581,8 @@ function mobileStudyMenuHome() {
       try { decorateShelf(); } catch (e) { console.warn('Dekorasi rak CBT gagal:', e); }
       if (!restoreTried) {
         restoreTried = true;
-        // One-shot #cbt= (di bawah prioritas Opsi B & #edit= milik Editor PDF)
-        const hp = hasAppliedInitialCbtHash ? null : parseCbtHash();
-        hasAppliedInitialCbtHash = true;
-        let editorFirst = false;
-        try { editorFirst = (location.hash || '').indexOf('#edit=') === 0 || !!sessionStorage.getItem('activePdfEditorState'); } catch (e) {}
-        let handled = false;
-        if (hp && !editorFirst) {
-          const c = coursesList.find(x => String(x.id) === String(hp.docId));
-          if (c && isCbt(c)) { openCbt(c.id, { restore: true, hash: hp }); handled = true; }
-          else { clearCbtUrlHash(); releaseBootingCbt(); }
-        } else if (hp) { clearCbtUrlHash(); releaseBootingCbt(); }
-        if (!handled) {
-          const id = (function () { try { return localStorage.getItem(LS_ACTIVE); } catch (e) { return null; } })();
-          if (id) { const c = coursesList.find(x => x.id === id); if (c && isCbt(c)) openCbt(id, { restore: true }); else closeCbt(true, true); }
-          else releaseBootingCbt();
-        }
+        const id = (function () { try { return localStorage.getItem(LS_ACTIVE); } catch (e) { return null; } })();
+        if (id) { const c = coursesList.find(x => x.id === id); if (c && isCbt(c)) openCbt(id, { restore: true }); else closeCbt(true, true); }
       } else if (S.open && S.course) {
         const c = coursesList.find(x => x.id === S.course.id);
         if (c) { S.course = c; S.meta = cbtMeta(c) || S.meta; paint(); }
@@ -13757,9 +12593,8 @@ function mobileStudyMenuHome() {
   // Refresh saat ruang Pilihan Ganda terbuka: tampilkan wadahnya lebih dulu (tanpa kedip ke rak)
   (function () {
     let id = null; try { id = localStorage.getItem(LS_ACTIVE); } catch (e) {}
-    if (!id && !(parseCbtHash() && document.documentElement.classList.contains('ls-auth-cached'))) return;
+    if (!id) return;
     document.documentElement.classList.add('cbt-open');
-    document.body.classList.add('cbt-view-active');
     $('cbtView').classList.remove('cbt-hidden');
     try { $('cbtTitle').textContent = localStorage.getItem('latihansoal_cbt_title') || 'Pilihan Ganda'; } catch (e) {}
     $('cbtSub').textContent = 'Memuat...';
@@ -15531,402 +14366,6 @@ function mobileStudyMenuHome() {
       refreshPageBtns();
     }
   }
-  // ---------- Hapus banyak halaman sekaligus (menu ⋮ > Hapus Halaman) — 1 kali pdf-lib + 1 kali buka ulang, 1 langkah Undo ----------
-  function shiftExtraPages(sp, fn) {
-    // Peta per-halaman lain: status Hafal/Netral/Ragu & catatan Flashcard, serta kunci numerik tingkat atas (Trigger per halaman)
-    for (const key of [COURSE_MASTERY_KEY, COURSE_QNOTES_KEY]) {
-      const m = sp[key];
-      if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
-      const out = {};
-      for (const k of Object.keys(m)) { const n = Number(k); if (!Number.isFinite(n) || !/^\d+$/.test(k)) { out[k] = m[k]; continue; } const t = fn(n); if (t !== null) out[String(t)] = m[k]; }
-      sp[key] = out;
-    }
-    const numKeys = Object.keys(sp).filter(k => /^\d+$/.test(k));
-    if (numKeys.length) {
-      const moved = {};
-      numKeys.forEach(k => { const t = fn(Number(k)); if (t !== null) moved[String(t)] = sp[k]; delete sp[k]; });
-      Object.assign(sp, moved);
-    }
-    // Metadata Pilihan Ganda: keys[i] = kunci soal halaman i+1 -> kunci halaman terhapus dibuang, sisanya ikut bergeser
-    const cbt = sp['__cbt__'];
-    if (cbt && typeof cbt === 'object' && Array.isArray(cbt.keys)) {
-      cbt.keys = cbt.keys.filter((_, i) => fn(i + 1) !== null);
-      cbt.updated_at = new Date().toISOString();
-    }
-    return sp;
-  }
-  function cbtKeysOnPages(pages) {
-    try {
-      const sp = (typeof activeCourse !== 'undefined' && activeCourse && activeCourse.saved_pages) || {};
-      const m = sp['__cbt__'];
-      if (!m || typeof m !== 'object' || !Array.isArray(m.keys)) return { has: false, n: 0 };
-      return { has: true, n: pages.filter(p => p >= 1 && p <= m.keys.length).length };
-    } catch (e) { return { has: false, n: 0 }; }
-  }
-  // ---------- Hapus halaman universal: dokumen Rak (Pilihan Ganda / Flashcard / PDF lain dari Supabase) ----------
-  // State struktur halaman disimpan di activeCourse.__rak = { kept: [nomor halaman PDF server yang tersisa, urut], origTotal, src: {kunci, soal}, hl: [highlight belum disimpan yang sudah digabung] }.
-  // Halaman baru benar-benar diunggah ke Supabase Storage HANYA saat Simpan (edRakCommit). Buang & Keluar / Buang Draf = file server tidak berubah.
-  const RAK_PG_PREFIX = 'latihansoal_draft_pages_';
-  let rakOrig = null;           // cache byte PDF asli server { key, kunci, soal }
-  let rakHist = [], rakRedo = [], rakHistOwner = null;
-  let rakBlobUrls = [];
-  const rakClone = o => JSON.parse(JSON.stringify(o == null ? null : o));
-  function isRakEd() {
-    try { return !!(ed.on && activeCourse && !activeCourse.isLocal && !isStandaloneLocalPdf); } catch (e) { return false; }
-  }
-  function rakSrcOf(c) {
-    if (c.__rak && c.__rak.src) return c.__rak.src;
-    const sep = !!(c.kunci_url && c.kunci_url !== c.soal_url);
-    return { kunci: sep ? c.kunci_url : c.soal_url, soal: sep ? c.soal_url : null };
-  }
-  function rakState(c) {
-    if (c.__rak && Array.isArray(c.__rak.kept)) return c.__rak;
-    const n = ed.total || c.total_pages || 1;
-    return { kept: Array.from({ length: n }, (_, i) => i + 1), origTotal: n, src: rakSrcOf(c), hl: [] };
-  }
-  async function rakFetch(url) {
-    const r = await fetch(url, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return new Uint8Array(await r.arrayBuffer());
-  }
-  async function rakGetOrig(src) {
-    const key = src.kunci + '|' + (src.soal || '');
-    if (rakOrig && rakOrig.key === key) return rakOrig;
-    try {
-      const kunci = await rakFetch(src.kunci);
-      const soal = src.soal ? await rakFetch(src.soal) : null;
-      rakOrig = { key, kunci, soal };
-      return rakOrig;
-    } catch (e) {
-      throw new Error('PDF asli tidak bisa diunduh dari server (' + (e && e.message || e) + '). Periksa koneksi lalu coba lagi');
-    }
-  }
-  // Bangun PDF baru dari PDF asli: hanya halaman di "kept" (+ halaman ekstra di atas origTotal, mis. PDF soal Flashcard yang lebih panjang)
-  async function rakReduce(bytes, kept, origTotal) {
-    const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
-    const n = doc.getPageCount(), keep = new Set(kept);
-    for (let p = n; p >= 1; p--) if (!keep.has(p) && !(p > origTotal)) doc.removePage(p - 1);
-    return { bytes: await doc.save(), pages: doc.getPageCount() };
-  }
-  async function rakBuild(entry) {
-    const orig = await rakGetOrig(entry.src);
-    const k = await rakReduce(orig.kunci, entry.kept, entry.origTotal);
-    const s = orig.soal ? await rakReduce(orig.soal, entry.kept, entry.origTotal) : null;
-    return { k, s };
-  }
-  function rakIdentity(entry) { return entry.kept.length === entry.origTotal && entry.kept.every((p, i) => p === i + 1); }
-  function rakShiftHl(list, fn) {
-    return (list || []).map(it => { const t = fn(Number(it.page)); return t === null ? null : Object.assign({}, it, { page: t }); }).filter(Boolean);
-  }
-  function rakMergeHl(sp, list) {
-    if (!list.length) return sp;
-    const m = (sp[COURSE_HIGHLIGHTS_KEY] && typeof sp[COURSE_HIGHLIGHTS_KEY] === 'object') ? sp[COURSE_HIGHLIGHTS_KEY] : {};
-    list.forEach(it => { const k = String(it.page); if (!Array.isArray(m[k])) m[k] = []; m[k].push({ id: it.id, rects: it.rects, text: it.text || '' }); });
-    sp[COURSE_HIGHLIGHTS_KEY] = m;
-    return sp;
-  }
-  function rakShiftAll(sp, fn) {
-    sp = shiftExtraPages(shiftPages(sp, fn), fn);
-    let bl = Array.isArray(sp[COURSE_BLANK_PAGES_KEY]) ? sp[COURSE_BLANK_PAGES_KEY].map(Number).map(fn).filter(n => n !== null) : [];
-    bl = Array.from(new Set(bl)).sort((a, b) => a - b);
-    if (bl.length) sp[COURSE_BLANK_PAGES_KEY] = bl; else delete sp[COURSE_BLANK_PAGES_KEY];
-    return sp;
-  }
-  function rakSnap(c, page) {
-    const st = rakState(c);
-    try { annCleanup(); } catch (e) {}
-    return { kept: st.kept.slice(), origTotal: st.origTotal, src: st.src, base: rakClone(c.saved_pages || {}), rakHl: rakClone(st.hl || []), hl: rakClone(draftHighlights), ann: annClone(annWork), page };
-  }
-  // Draf (localStorage) dengan nomor halaman BARU: dipakai Opsi B setelah refresh; dihapus oleh Buang Draf / Buang & Keluar / Simpan
-  function rakWriteDrafts(id, entry, identity) {
-    try {
-      if (entry.hl.length) localStorage.setItem(getDraftStorageKey(id), JSON.stringify(entry.hl)); else localStorage.removeItem(getDraftStorageKey(id));
-      const savedAnn = getSavedAnnotations({ saved_pages: entry.base });
-      const annDirty = annSerialize(entry.ann) !== annSerialize(savedAnn);
-      if (annDirty) localStorage.setItem(annDraftKey(id), annSerialize(entry.ann)); else localStorage.removeItem(annDraftKey(id));
-      if (identity) localStorage.removeItem(RAK_PG_PREFIX + id);
-      else localStorage.setItem(RAK_PG_PREFIX + id, JSON.stringify({ v: 1, kept: entry.kept, origTotal: entry.origTotal, hl: entry.rakHl, ts: Date.now() }));
-      if (!identity || annDirty || entry.hl.length) localStorage.setItem(edDraftTsKey(id), String(Date.now()));
-      else localStorage.removeItem(edDraftTsKey(id));
-      return true;
-    } catch (e) {
-      console.warn('Draf hapus halaman:', e);
-      toast('Draf hapus halaman tidak bisa dicatat untuk pemulihan setelah refresh (penyimpanan perangkat penuh). Segera tekan Simpan.', 'warning');
-      return false;
-    }
-  }
-  // Buka ulang Editor dengan struktur halaman "entry" (render ulang sekali, render lama dibatalkan oleh exitStudyMode/edTeardown)
-  async function rakOpen(entry, courseBase, built) {
-    const identity = rakIdentity(entry);
-    const id = courseBase.id;
-    const course = rakClone(courseBase);
-    delete course.__rak; delete course.__pagesApplied;
-    const urls = [];
-    if (identity) {
-      course.kunci_url = entry.src.kunci;
-      course.soal_url = entry.src.soal || entry.src.kunci;
-    } else {
-      const b = built || await rakBuild(entry);
-      const ku = URL.createObjectURL(new Blob([b.k.bytes], { type: 'application/pdf' })); urls.push(ku);
-      let su = ku;
-      if (b.s) { su = URL.createObjectURL(new Blob([b.s.bytes], { type: 'application/pdf' })); urls.push(su); }
-      course.kunci_url = ku; course.soal_url = su;
-      course.__rak = { kept: entry.kept.slice(), origTotal: entry.origTotal, src: entry.src, hl: rakClone(entry.rakHl || []) };
-    }
-    course.saved_pages = rakClone(entry.base);
-    course.total_pages = entry.kept.length;
-    course.__pagesApplied = true;
-    exitStudyMode(true);
-    rakWriteDrafts(id, entry, identity);
-    edDraftDecision = 'restore';
-    await openCourseEdit(id, course);
-    const old = rakBlobUrls; rakBlobUrls = urls;
-    setTimeout(() => old.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }), 4000);
-    if (ed.on && entry.page && ed.curPage !== entry.page) { try { edGoToPage(entry.page); } catch (e) {} }
-    return !!ed.on;
-  }
-  async function rakDelBatch(del, fn, viewCur, target) {
-    const c = activeCourse, st = rakState(c);
-    try { annBlurEditor(); } catch (e) {}
-    const snap = rakSnap(c, viewCur);
-    const newKept = st.kept.filter((_, i) => fn(i + 1) !== null);
-    const draftsNew = rakShiftHl(draftHighlights, fn);
-    const base = rakMergeHl(rakShiftAll(rakClone(c.saved_pages || {}), fn), draftsNew);
-    const annSp = shiftPages({ [COURSE_TEXT_ANN_KEY]: annClone(annWork.text || {}), [COURSE_IMAGE_ANN_KEY]: annClone(annWork.image || {}), [COURSE_MARK_ANN_KEY]: annClone(annWork.mark || {}) }, fn);
-    const entry = {
-      kept: newKept, origTotal: st.origTotal, src: st.src, base,
-      rakHl: rakShiftHl(st.hl || [], fn).concat(draftsNew), hl: [],
-      ann: { text: annSp[COURSE_TEXT_ANN_KEY] || {}, image: annSp[COURSE_IMAGE_ANN_KEY] || {}, mark: annSp[COURSE_MARK_ANN_KEY] || {} },
-      page: target
-    };
-    const built = await rakBuild(entry); // unduh & bangun PDF dulu: bila gagal, editor tetap utuh
-    const ok = await rakOpen(entry, c, built);
-    if (!ok) { try { await rakOpen(snap, c); } catch (e) {} return false; }
-    rakHist.push(snap); // 1 langkah Undo: halaman + anotasi + __cbt__ + data Flashcard
-    rakRedo = [];
-    rakHistOwner = activeCourse.id;
-    try { sessionStorage.removeItem('cbt_session_' + activeCourse.id); } catch (e) {}
-    updateHighlightDraftControls();
-    return true;
-  }
-  function rakHistValid() {
-    const ok = isRakEd() && rakHistOwner === activeCourse.id;
-    if (!ok && !Q.busy && (rakHist.length || rakRedo.length)) { rakHist = []; rakRedo = []; rakHistOwner = null; }
-    return ok;
-  }
-  async function rakStep(dir) {
-    if (Q.busy || !rakHistValid()) return;
-    const from = dir === 'undo' ? rakHist : rakRedo, to = dir === 'undo' ? rakRedo : rakHist;
-    if (!from.length) return;
-    const entry = from.pop();
-    Q.busy = true; refreshPageBtns();
-    try {
-      try { annBlurEditor(); } catch (e) {}
-      const c = activeCourse;
-      const now = rakSnap(c, Math.min(Math.max(1, ed.curPage || 1), ed.total || 1));
-      const built = rakIdentity(entry) ? null : await rakBuild(entry);
-      const ok = await rakOpen(entry, c, built);
-      if (!ok) { from.push(entry); try { await rakOpen(now, c); } catch (e) {} return; }
-      to.push(now);
-      rakHistOwner = activeCourse.id;
-      updateHighlightDraftControls();
-      toast(dir === 'undo' ? 'Undo hapus halaman' : 'Redo hapus halaman', 'info');
-    } catch (err) {
-      from.push(entry);
-      console.error('Undo/Redo hapus halaman:', err);
-      toast('Gagal mengembalikan halaman: ' + (err && err.message || err), 'error');
-    } finally {
-      Q.busy = false;
-      refreshPageBtns();
-      try { updateHighlightDraftControls(); } catch (e) {}
-    }
-  }
-  (function wrapRakUndo() {
-    const oHasU = window.hasAnyUndo, oHasR = window.hasAnyRedo, oU = window.undoDraftHighlight, oR = window.redoDraftHighlight;
-    if ([oHasU, oHasR, oU, oR].some(f => typeof f !== 'function')) return;
-    window.hasAnyUndo = function () { return oHasU.apply(this, arguments) || (rakHistValid() && rakHist.length > 0); };
-    window.hasAnyRedo = function () { return oHasR.apply(this, arguments) || (rakHistValid() && rakRedo.length > 0 && annUndo.length === 0); };
-    window.undoDraftHighlight = function () {
-      if (oHasU()) return oU.apply(this, arguments);
-      if (rakHistValid() && rakHist.length) rakStep('undo');
-    };
-    window.redoDraftHighlight = function () {
-      if (oHasR()) return oR.apply(this, arguments);
-      if (rakHistValid() && rakRedo.length && annUndo.length === 0) rakStep('redo');
-    };
-  })();
-
-  // Ada perubahan struktur halaman dokumen Rak yang belum disimpan
-  window.edRakPending = function () {
-    try { return !!(activeCourse && !activeCourse.isLocal && activeCourse.__rak && Array.isArray(activeCourse.__rak.kept)); } catch (e) { return false; }
-  };
-  // Opsi B / buka ulang: terapkan draf hapus halaman (nomor halaman baru) sebelum Editor dibuka. null = tidak ada draf; {abort} = batal buka (draf tetap utuh)
-  window.edRakPrepareCourse = async function (course) {
-    if (!course || course.isLocal || course.__pagesApplied) return null;
-    let d = null;
-    try { d = JSON.parse(localStorage.getItem(RAK_PG_PREFIX + course.id) || 'null'); } catch (e) { d = null; }
-    if (!d || !Array.isArray(d.kept) || !d.kept.length) return null;
-    try {
-      toast('Menyiapkan draf hapus halaman...', 'info');
-      const src = rakSrcOf(course);
-      const orig = await rakGetOrig(src);
-      const n = (await PDFLib.PDFDocument.load(orig.kunci.slice(0), { ignoreEncryption: true })).getPageCount();
-      if (n !== d.origTotal || d.kept.some(p => !(p >= 1 && p <= n))) {
-        try { localStorage.removeItem(RAK_PG_PREFIX + course.id); } catch (e) {}
-        toast('PDF di server sudah berubah sejak draf hapus halaman dibuat; draf hapus halaman diabaikan.', 'warning');
-        return null;
-      }
-      const map = new Map(d.kept.map((p, i) => [p, i + 1]));
-      const fn = p => (map.has(p) ? map.get(p) : null);
-      const entry = { kept: d.kept, origTotal: n, src, rakHl: Array.isArray(d.hl) ? d.hl : [] };
-      const b = await rakBuild(entry);
-      const c = rakClone(course);
-      c.kunci_url = URL.createObjectURL(new Blob([b.k.bytes], { type: 'application/pdf' }));
-      c.soal_url = b.s ? URL.createObjectURL(new Blob([b.s.bytes], { type: 'application/pdf' })) : c.kunci_url;
-      rakBlobUrls.push(c.kunci_url); if (b.s) rakBlobUrls.push(c.soal_url);
-      c.saved_pages = rakMergeHl(rakShiftAll(rakClone(course.saved_pages || {}), fn), entry.rakHl);
-      c.total_pages = d.kept.length;
-      c.__rak = { kept: d.kept.slice(), origTotal: n, src, hl: entry.rakHl };
-      c.__pagesApplied = true;
-      return c;
-    } catch (err) {
-      console.error('Draf hapus halaman:', err);
-      toast('Draf hapus halaman belum bisa diterapkan: ' + (err && err.message || err) + '. Coba buka lagi.', 'error');
-      return { abort: true };
-    }
-  };
-  // Simpan: unggah PDF hasil pdf-lib (tanpa halaman terhapus) ke Supabase Storage lalu perbarui baris mata kuliah sekaligus saved_pages
-  window.edRakCommit = async function (sp, nowIso) {
-    const c = activeCourse, st = c.__rak, id = c.id;
-    const b = await rakBuild(st);
-    const listItem = coursesList.find(x => x.id === id) || null;
-    const slug = String(c.title || 'matkul').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 35) || 'matkul';
-    const stamp = Date.now();
-    const uploaded = [];
-    const up = async (bytes, tag) => {
-      const path = `${authUserId}/${stamp}_${slug}_${tag}.pdf`;
-      const r = await sb.storage.from(STORAGE_BUCKET).upload(path, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
-      if (r.error) throw r.error;
-      uploaded.push(path);
-      return { path, url: sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl };
-    };
-    let row;
-    try {
-      const soalRes = await up(b.s ? b.s.bytes : b.k.bytes, 'soal_edit');
-      const kunciRes = b.s ? await up(b.k.bytes, 'kunci_edit') : null;
-      row = {
-        saved_pages: sp, updated_at: nowIso,
-        total_pages: b.s ? Math.min(b.k.pages, b.s.pages) : b.k.pages,
-        soal_path: soalRes.path, soal_url: soalRes.url,
-        kunci_path: kunciRes ? kunciRes.path : '', kunci_url: kunciRes ? kunciRes.url : soalRes.url,
-        current_index: 0, shuffled_order: []
-      };
-      const { error } = await coursesTbl().update(row).eq('id', id);
-      if (error) throw error;
-    } catch (err) {
-      if (uploaded.length) { try { await sb.storage.from(STORAGE_BUCKET).remove(uploaded); } catch (e) {} }
-      throw err;
-    }
-    // Data lokal per halaman ikut digeser (nomor halaman PDF server lama -> baru)
-    const map = new Map(st.kept.map((p, i) => [p, i + 1]));
-    const fn = p => (map.has(p) ? map.get(p) : null);
-    const remap = o => { const out = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return o; for (const k of Object.keys(o)) { if (!/^\d+$/.test(k)) { out[k] = o[k]; continue; } const t = fn(Number(k)); if (t !== null) out[String(t)] = o[k]; } return out; };
-    try {
-      for (const pre of [LS_MASTERY_PREFIX, LS_QNOTE_PREFIX]) {
-        const raw = localStorage.getItem(pre + id);
-        if (raw) { const v = JSON.parse(raw); if (v && typeof v === 'object' && !Array.isArray(v)) localStorage.setItem(pre + id, JSON.stringify(remap(v))); }
-      }
-    } catch (e) {}
-    const shiftSess = s => {
-      if (!s || typeof s !== 'object' || !Array.isArray(s.deck)) return s;
-      s.deck = s.deck.map(Number).map(fn).filter(n => n !== null);
-      s.ans = remap(s.ans || {}); s.doubt = remap(s.doubt || {});
-      s.idx = Math.max(0, Math.min(s.idx | 0, Math.max(0, s.deck.length - 1)));
-      return s.deck.length ? s : null;
-    };
-    try {
-      const k1 = 'latihansoal_cbt_sess_' + id, raw1 = localStorage.getItem(k1);
-      if (raw1) { const s = shiftSess(JSON.parse(raw1)); if (s) localStorage.setItem(k1, JSON.stringify(s)); else localStorage.removeItem(k1); }
-      sessionStorage.removeItem('cbt_session_' + id);
-    } catch (e) {}
-    try { const a = JSON.parse(localStorage.getItem(LS_SESSION_KEY) || 'null'); if (a && a.courseId === id) localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
-    try { if (msCache && msCache.id === id) msCache = { id: null, map: {}, notes: {} }; } catch (e) {}
-    Object.assign(c, { total_pages: row.total_pages, soal_path: row.soal_path, soal_url: row.soal_url, kunci_path: row.kunci_path, kunci_url: row.kunci_url, current_index: 0, shuffled_order: [] });
-    delete c.__rak; delete c.__pagesApplied;
-    if (listItem) Object.assign(listItem, { total_pages: row.total_pages, soal_path: row.soal_path, soal_url: row.soal_url, kunci_path: row.kunci_path, kunci_url: row.kunci_url, current_index: 0, shuffled_order: [] });
-    try { localStorage.removeItem(RAK_PG_PREFIX + id); } catch (e) {}
-    rakOrig = null; rakHist = []; rakRedo = []; rakHistOwner = null;
-  };
-  // Dampak penghapusan untuk pratinjau modal (Pilihan Ganda / Flashcard)
-  function pageImpact(pages) {
-    const out = { cbt: 0, hasCbt: false, pair: false, ms: 0, notes: 0, trig: 0 };
-    try {
-      const c = activeCourse; if (!c) return out;
-      const sp = c.saved_pages || {}, set = new Set(pages);
-      const m = sp['__cbt__'];
-      if (m && typeof m === 'object' && Array.isArray(m.keys)) { out.hasCbt = true; out.cbt = pages.filter(p => p >= 1 && p <= m.keys.length).length; }
-      out.pair = !c.isLocal && !!(rakSrcOf(c).soal);
-      const cnt = o => (o && typeof o === 'object') ? Object.keys(o).filter(k => /^\d+$/.test(k) && set.has(Number(k)) && o[k]).length : 0;
-      out.ms = cnt(sp[COURSE_MASTERY_KEY]); out.notes = cnt(sp[COURSE_QNOTES_KEY]);
-      out.trig = Object.keys(sp).filter(k => /^\d+$/.test(k) && set.has(Number(k))).length;
-    } catch (e) {}
-    return out;
-  }
-  async function pageDelBatch(list) {
-    const rakMode = isRakEd();
-    if (Q.busy || !ed.on || edLocalBusy || (!rakMode && (!isStandaloneLocalPdf || !edLocalPdf))) return false;
-    const total = ed.total || 1;
-    const del = Array.from(new Set((list || []).map(Number))).filter(n => Number.isInteger(n) && n >= 1 && n <= total).sort((a, b) => a - b);
-    if (!del.length || del.length >= total) return false;
-    const delSet = new Set(del);
-    const oldToNew = new Map(); // 1-based: halaman lama -> halaman baru (terhapus = tidak ada di map)
-    let np = 0;
-    for (let p = 1; p <= total; p++) if (!delSet.has(p)) oldToNew.set(p, ++np);
-    const newTotal = np;
-    const fn = n => (oldToNew.has(n) ? oldToNew.get(n) : null);
-    const viewCur = Math.min(Math.max(1, ed.curPage || 1), total);
-    let target = oldToNew.get(viewCur);
-    if (!target) { let k = 0; for (const p of oldToNew.keys()) if (p < viewCur) k++; target = Math.min(Math.max(1, k + 1), newTotal); }
-    Q.busy = true;
-    refreshPageBtns();
-    try {
-      if (rakMode) {
-        const ok = await rakDelBatch(del, fn, viewCur, target);
-        if (ok) toast(`${del.length} halaman dihapus. Tekan Simpan untuk menyimpan permanen.`, 'success');
-        return ok;
-      }
-      try { annBlurEditor(); } catch (e) {}
-      const doc = await PDFLib.PDFDocument.load(edLocalPdf.bytes.slice(0), { ignoreEncryption: true });
-      for (let i = del.length - 1; i >= 0; i--) doc.removePage(del[i] - 1); // dari belakang agar indeks 0-based tidak bergeser
-      const bytes = await doc.save();
-      const backup = { fileName: edLocalPdf.name, pdfBytes: edLocalPdf.bytes, savedPages: mergedState(), totalPages: total, lastPage: viewCur };
-      const sp = shiftExtraPages(shiftPages(mergedState(), fn), fn);
-      {
-        let bl = Array.isArray(sp[COURSE_BLANK_PAGES_KEY]) ? sp[COURSE_BLANK_PAGES_KEY].map(Number).map(fn).filter(n => n !== null) : [];
-        bl = Array.from(new Set(bl)).sort((a, b) => a - b);
-        if (bl.length) sp[COURSE_BLANK_PAGES_KEY] = bl; else delete sp[COURSE_BLANK_PAGES_KEY];
-      }
-      const rec = { fileName: edLocalPdf.name, pdfBytes: bytes, savedPages: sp, totalPages: doc.getPageCount(), lastPage: target };
-      exitStudyMode(true);
-      await edLocalOpenRecord(rec, { quiet: true });
-      if (!ed.on) { await edLocalOpenRecord(backup, { quiet: true }); if (ed.on) { pageHistOwner = edLocalPdf; edLocalPendingSave = true; updateHighlightDraftControls(); } return false; }
-      pageHist.push(backup); // 1 langkah Undo ↶ mengembalikan semua halaman, anotasi & __cbt__ sekaligus
-      pageRedo = [];
-      pageHistOwner = edLocalPdf;
-      edLocalPendingSave = true; // belum disimpan: Simpan / Buang & Keluar / Buang Draf
-      updateHighlightDraftControls();
-      if (ed.curPage !== target) { try { edGoToPage(target); } catch (e) {} }
-      toast(`${del.length} halaman dihapus. Tekan Simpan untuk menyimpan permanen.`, 'success');
-      return true;
-    } catch (err) {
-      console.error('Hapus banyak halaman:', err);
-      toast('Gagal menghapus halaman: ' + (err && err.message || err), 'error');
-      return false;
-    } finally {
-      Q.busy = false;
-      refreshPageBtns();
-    }
-  }
   function refreshPageBtns() {
     const add = document.getElementById('qpdfAddPage'), del = document.getElementById('qpdfDelPage');
     const on = !!(typeof ed !== 'undefined' && ed.on && isStandaloneLocalPdf);
@@ -15971,305 +14410,7 @@ function mobileStudyMenuHome() {
   if (typeof origLayout === 'function') {
     window.edApplyLayout = function () { const r = origLayout.apply(this, arguments); try { refreshPageBtns(); } catch (e) {} return r; };
   }
-  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), addPageEnd: () => pageOp('add', true), deletePage: () => pageOp('del'),
-    deletePages: pageDelBatch, cbtKeysOnPages, pageImpact,
-    canEditPages: () => !!(typeof ed !== 'undefined' && ed.on && activeCourse && !Q.busy && !edLocalBusy && (isRakEd() || (isStandaloneLocalPdf && edLocalPdf))),
-    docName: () => (isStandaloneLocalPdf && edLocalPdf && edLocalPdf.name) || (activeCourse && activeCourse.title) || '' };
-})();
-</script>
-<!-- ==================== EDITOR PDF: MENU ⋮ (fitur lanjutan, modular) + MODAL HAPUS HALAMAN ==================== -->
-<style id="edMoreStyle">
-  /* Tombol ⋮: satu elemen. <=1023px: baris 1 tepat setelah Simpan; >=1024px: ujung paling kanan header */
-  #editHeader #edBtnMore { flex: 0 0 auto; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.14); color: #ffffff; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #editHeader #edBtnMore:hover { background: rgba(255, 255, 255, 0.24); }
-  #editHeader #edBtnMore[aria-expanded="true"] { background: rgba(255, 255, 255, 0.30); border-color: rgba(255, 255, 255, 0.45); }
-  #editHeader #edBtnMore:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
-  @media (max-width: 1023px) {
-    #editHeader #edGrpL { order: 0; } #editHeader #edDraftBar { order: 0; }
-    #editHeader #edBtnMore { order: 1; }
-    #editHeader #edGrpR { order: 2; }
-  }
-  @media (max-width: 640px) {
-    #editHeader #edBtnMore { width: 30px; }
-    #editHeader #edDraftBar, #editHeader #edBtnUndo, #editHeader #edBtnRedo, #editHeader #edBtnSave { flex-shrink: 0; }
-    #editHeader #edGrpL > button { flex-shrink: 0; }
-    #editHeader #edTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  }
-  @media (max-width: 380px) {
-    #editHeader .ed-row { column-gap: 4px; }
-    #editHeader #edGrpL { gap: 6px; }
-    #editHeader #edBtnSave { padding: 0 6px; }
-  }
-
-  /* Menu ⋮: dropdown (PC) / bottom sheet (HP) */
-  #editorMoreBackdrop { position: fixed; inset: 0; z-index: 2147481999; background: transparent; }
-  #editorMoreBackdrop[hidden], #editorMoreMenu[hidden], #edDelPagesModal[hidden] { display: none !important; }
-  #editorMoreMenu { position: fixed; z-index: 2147482000; min-width: 250px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 6px; border-radius: 12px; background: linear-gradient(180deg, #111c2d 0%, #0f172a 100%); border: 1px solid rgba(148, 163, 184, 0.22); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.65); color: #e2e8f0; font-family: inherit; animation: edmIn .12s ease-out; }
-  @keyframes edmIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-  .editor-more-head { display: none; }
-  .editor-more-item { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 8px 10px; box-sizing: border-box; border: 0; border-radius: 9px; background: transparent; color: #e2e8f0; text-align: left; cursor: pointer; font: inherit; }
-  .editor-more-item:hover:not(:disabled), .editor-more-item:focus-visible { background: rgba(148, 163, 184, 0.12); outline: none; }
-  .editor-more-item:disabled { cursor: not-allowed; opacity: 0.55; }
-  .editor-more-ico { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
-  .editor-more-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .editor-more-lbl { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
-  .editor-more-sub { font-size: 11.5px; font-weight: 500; line-height: 1.3; color: #94a3b8; }
-  .editor-more-item.danger .editor-more-lbl { color: #fca5a5; }
-  .editor-more-item.danger .editor-more-ico { background: rgba(239, 68, 68, 0.14); color: #f87171; }
-  @media (max-width: 640px) {
-    #editorMoreBackdrop { background: rgba(2, 6, 23, 0.55); }
-    #editorMoreMenu { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: 100%; max-width: none; min-width: 0; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); animation: edmUp .16s ease-out; }
-    @keyframes edmUp { from { transform: translateY(100%); } to { transform: none; } }
-    .editor-more-head { display: block; width: 38px; height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.4); margin: 2px auto 8px; }
-    .editor-more-item { min-height: 52px; }
-  }
-
-  /* Modal Hapus Halaman (selaras #appConfirmModal) */
-  #edDelPagesModal { position: fixed; inset: 0; z-index: 2147482500; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(2, 6, 23, 0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-family: inherit; }
-  #edDelPagesModal .edp-card { width: min(92vw, 460px); }
-  #edDelPagesModal .edp-ico { background: rgba(239, 68, 68, 0.14); border-color: rgba(248, 113, 113, 0.35); color: #f87171; }
-  #edDelPagesModal .edp-doc { background: rgba(148, 163, 184, 0.10); border-color: rgba(148, 163, 184, 0.25); color: #cbd5e1; white-space: normal; word-break: break-word; }
-  .edp-quick { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(248, 113, 113, 0.35); background: rgba(239, 68, 68, 0.08); color: #fecaca; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
-  .edp-quick:hover { background: rgba(239, 68, 68, 0.16); }
-  .edp-lbl { display: block; margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: #cbd5e1; }
-  .edp-input { width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: #0b1220; color: #f8fafc; font-size: 15px; font-family: inherit; outline: none; }
-  .edp-input:focus { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18); }
-  .edp-input.bad { border-color: #ef4444; }
-  .edp-help { margin-top: 10px; padding: 8px 11px; border-radius: 10px; background: rgba(148, 163, 184, 0.07); border: 1px solid rgba(148, 163, 184, 0.16); color: #94a3b8; font-size: 11.5px; line-height: 1.55; }
-  .edp-help b { color: #e2e8f0; font-weight: 700; }
-  .edp-help code { color: #fde68a; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
-  .edp-help ul { margin: 2px 0 0; padding-left: 16px; }
-  .edp-prev { margin-top: 10px; padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1.5; max-height: 118px; overflow-y: auto; overscroll-behavior: contain; word-break: break-word; }
-  .edp-prev:empty { display: none; }
-  .edp-prev.ok { background: rgba(245, 158, 11, 0.10); border: 1px solid rgba(251, 191, 36, 0.30); color: #fde68a; }
-  .edp-prev.err { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; }
-  .edp-prev .edp-cbt { display: block; margin-top: 4px; color: #fdba74; }
-  .edp-cancel { background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0; }
-  .edp-cancel:hover { background: #273449; }
-  .edp-go { background: #dc2626; border: 1px solid #dc2626; color: #ffffff; font-weight: 800; }
-  .edp-go:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
-  .edp-go:disabled { opacity: 0.5; cursor: not-allowed; }
-  @media (max-width: 640px) {
-    #edDelPagesModal .edp-actions { flex-direction: column-reverse; gap: 8px; }
-    #edDelPagesModal .edp-actions .appcfm-btn { width: 100%; flex: 0 0 auto; min-height: 44px; }
-  }
-</style>
-<script>
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
-  const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-
-  // ==================== PARSER NOMOR HALAMAN ====================
-  // Format: "1, 10, 13" | "1,10,13" | "1 7 14 19 20" | "5-8" / "5 - 8" / "5–8" | gabungan "1, 5-8, 10 14"
-  function parseDeletePagesInput(rawText, totalPages) {
-    const total = Math.max(0, parseInt(totalPages, 10) || 0);
-    let s = String(rawText == null ? '' : rawText).trim();
-    if (!s) return { valid: false, pages: [], remaining: total, error: '' };
-    s = s.replace(/[‐-―−﹘﹣－]/g, '-'); // en-dash, em-dash, minus Unicode -> "-"
-    let prev;
-    do { prev = s; s = s.replace(/(\d)\s*-\s*(\d)/g, '$1-$2'); } while (s !== prev); // "5 - 8" -> "5-8"
-    const fail = msg => ({ valid: false, pages: [], remaining: total, error: msg });
-    const RANGE_ERR = 'Format rentang tidak valid. Gunakan contoh seperti 5-8.';
-    const tokens = s.split(/[\s,;]+/).filter(Boolean);
-    if (!tokens.length) return fail('Masukkan nomor halaman, misalnya 1, 5-8, 10.');
-    const set = new Set();
-    for (const tok of tokens) {
-      let a, b;
-      if (/^\d+$/.test(tok)) { a = b = parseInt(tok, 10); }
-      else {
-        const m = /^(\d+)-(\d+)$/.exec(tok);
-        if (m) { a = parseInt(m[1], 10); b = parseInt(m[2], 10); }
-        else if (tok.indexOf('-') >= 0) return fail(RANGE_ERR);
-        else return fail(`"${tok}" bukan nomor halaman yang valid. Gunakan angka, koma, spasi, atau strip (-).`);
-        if (a > b) return fail(`Rentang terbalik (${a}-${b}). Tulis dari kecil ke besar, misalnya ${b}-${a}.`);
-      }
-      if (a < 1 || a > total) return fail(`Halaman ${a} di luar batas dokumen (1–${total}).`);
-      if (b < 1 || b > total) return fail(`Halaman ${b} di luar batas dokumen (1–${total}).`);
-      for (let n = a; n <= b; n++) set.add(n);
-    }
-    const pages = Array.from(set).sort((x, y) => x - y);
-    if (pages.length >= total) return fail('Tidak bisa menghapus semua halaman. Minimal harus tersisa 1 halaman.');
-    return { valid: true, pages, remaining: total - pages.length, error: '' };
-  }
-  window.parseDeletePagesInput = parseDeletePagesInput;
-
-  const edOn = () => { try { return !!(ed && ed.on); } catch (e) { return false; } };
-  const curPage = () => { try { return Math.min(Math.max(1, ed.curPage || 1), ed.total || 1); } catch (e) { return 1; } };
-  const totPages = () => { try { return ed.total || 1; } catch (e) { return 1; } };
-  const canEdit = () => !!(window.QuickPdf && QuickPdf.canEditPages && QuickPdf.canEditPages());
-
-  // ==================== MENU ⋮ (modular: tambah fitur = tambah 1 objek di ITEMS) ====================
-  const ITEMS = [
-    {
-      id: 'delPages', label: 'Hapus Halaman', danger: true, icon: TRASH,
-      sub: () => totPages() > 1 ? 'Hapus satu atau banyak halaman PDF' : 'Minimal harus tersisa 1 halaman',
-      enabled: () => edOn() && totPages() > 1,
-      run: () => openDelModal()
-    }
-  ];
-  let menu = null, backdrop = null, btn = null;
-  function buildMenu() {
-    if (menu) return;
-    backdrop = document.createElement('div');
-    backdrop.id = 'editorMoreBackdrop'; backdrop.hidden = true;
-    menu = document.createElement('div');
-    menu.id = 'editorMoreMenu'; menu.hidden = true;
-    menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Menu lainnya');
-    document.body.appendChild(backdrop); document.body.appendChild(menu);
-    backdrop.addEventListener('click', closeMenu);
-    menu.addEventListener('click', e => {
-      const it = e.target.closest && e.target.closest('.editor-more-item');
-      if (!it || it.disabled) return;
-      const def = ITEMS.find(x => x.id === it.dataset.item);
-      closeMenu();
-      if (def) def.run();
-    });
-  }
-  function renderItems() {
-    menu.innerHTML = '<div class="editor-more-head" aria-hidden="true"></div>' + ITEMS.map(it => {
-      const on = !!it.enabled();
-      return `<button type="button" role="menuitem" class="editor-more-item${it.danger ? ' danger' : ''}" data-item="${it.id}"${on ? '' : ' disabled'}>` +
-        `<span class="editor-more-ico">${it.icon}</span><span class="editor-more-txt"><span class="editor-more-lbl">${esc(it.label)}</span>` +
-        `<span class="editor-more-sub">${esc(typeof it.sub === 'function' ? it.sub() : it.sub || '')}</span></span></button>`;
-    }).join('');
-  }
-  function placeMenu() {
-    if (!menu || menu.hidden || window.innerWidth <= 640) { if (menu) { menu.style.left = menu.style.top = menu.style.right = ''; } return; }
-    const r = btn.getBoundingClientRect();
-    menu.style.top = Math.round(r.bottom + 6) + 'px';
-    menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
-    menu.style.left = 'auto';
-  }
-  function isMenuOpen() { return !!(menu && !menu.hidden); }
-  function openMenu() {
-    if (!edOn()) return;
-    buildMenu(); renderItems();
-    menu.hidden = false; backdrop.hidden = false;
-    btn.setAttribute('aria-expanded', 'true');
-    placeMenu();
-    const first = menu.querySelector('.editor-more-item:not(:disabled)');
-    if (first && window.matchMedia('(hover: hover)').matches) { try { first.focus({ preventScroll: true }); } catch (e) {} }
-  }
-  function closeMenu() {
-    if (!menu) return;
-    menu.hidden = true; backdrop.hidden = true;
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-
-  // ==================== MODAL HAPUS HALAMAN ====================
-  let modal = null, inp = null, prevBox = null, goBtn = null, quickBtn = null, docBadge = null, running = false, lastFocus = null;
-  function buildModal() {
-    if (modal) return;
-    modal = document.createElement('div');
-    modal.id = 'edDelPagesModal'; modal.hidden = true;
-    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'edpTitle');
-    modal.innerHTML =
-      '<div class="appcfm-card edp-card">' +
-        '<button type="button" class="appcfm-x" data-edp-close aria-label="Tutup">✕</button>' +
-        '<div class="appcfm-head"><div class="appcfm-ico edp-ico">' + TRASH + '</div>' +
-          '<div class="appcfm-hd"><h3 class="appcfm-title" id="edpTitle">Hapus Halaman</h3><span class="appcfm-badge edp-doc"></span></div></div>' +
-        '<button type="button" class="edp-quick"></button>' +
-        '<label class="edp-lbl" for="edpInput">Nomor halaman yang akan dihapus</label>' +
-        '<input id="edpInput" class="edp-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contoh: 1, 5-8, 10 atau 1 7 14 19 20">' +
-        '<div class="edp-help"><b>Format yang didukung:</b><ul>' +
-          '<li><b>Pakai koma:</b> <code>1, 10, 13</code> (dengan atau tanpa spasi)</li>' +
-          '<li><b>Pakai spasi saja:</b> <code>1 7 14 19 20</code></li>' +
-          '<li><b>Rentang pakai strip (-):</b> <code>5-8</code> (menghapus hal. 5, 6, 7, 8)</li>' +
-          '<li><b>Gabungan bebas:</b> <code>1, 5-8, 10 14</code></li></ul></div>' +
-        '<div class="edp-prev" aria-live="polite"></div>' +
-        '<div class="appcfm-actions edp-actions">' +
-          '<button type="button" class="appcfm-btn edp-cancel" data-edp-close>Batal</button>' +
-          '<button type="button" class="appcfm-btn edp-go" disabled>Hapus Halaman</button></div>' +
-      '</div>';
-    document.body.appendChild(modal);
-    inp = modal.querySelector('.edp-input'); prevBox = modal.querySelector('.edp-prev');
-    goBtn = modal.querySelector('.edp-go'); quickBtn = modal.querySelector('.edp-quick'); docBadge = modal.querySelector('.edp-doc');
-    modal.addEventListener('click', e => {
-      if (running) return;
-      if (e.target === modal || (e.target.closest && e.target.closest('[data-edp-close]'))) closeDelModal();
-    });
-    inp.addEventListener('input', update);
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!goBtn.disabled) run(); } });
-    quickBtn.addEventListener('click', () => { inp.value = String(curPage()); update(); try { inp.focus(); } catch (e) {} });
-    goBtn.addEventListener('click', run);
-  }
-  function update() {
-    const total = totPages();
-    const r = parseDeletePagesInput(inp.value, total);
-    inp.classList.toggle('bad', !!r.error);
-    if (r.valid) {
-      const n = r.pages.length;
-      let html = `Akan menghapus ${n} halaman: ${r.pages.join(', ')} • Tersisa ${r.remaining} halaman`;
-      const im = QuickPdf.pageImpact ? QuickPdf.pageImpact(r.pages) : {};
-      html = esc(html);
-      if (im.hasCbt && im.cbt > 0) html += `<span class="edp-cbt">• ${im.cbt} soal/kunci Pilihan Ganda pada halaman tersebut ikut dihapus dan nomor halaman soal lainnya disesuaikan otomatis.</span>`;
-      if (im.pair) html += `<span class="edp-cbt">• Flashcard: pasangan halaman soal ↔ jawaban (PDF Soal & PDF Kunci) pada nomor tersebut ikut dihapus bersamaan.</span>`;
-      if (im.ms || im.notes || im.trig) html += `<span class="edp-cbt">• Status Hafal/Netral/Ragu (${im.ms}), catatan (${im.notes}) & Trigger (${im.trig}) di halaman tersebut ikut dihapus; milik halaman lain ikut bergeser.</span>`;
-      prevBox.className = 'edp-prev ok'; prevBox.innerHTML = html;
-      goBtn.disabled = running || !canEdit();
-      goBtn.textContent = `Hapus ${n} Halaman`;
-    } else {
-      prevBox.className = 'edp-prev' + (r.error ? ' err' : '');
-      prevBox.textContent = r.error || '';
-      goBtn.disabled = true;
-      goBtn.textContent = 'Hapus Halaman';
-    }
-    return r;
-  }
-  function openDelModal() {
-    if (!edOn()) return;
-    if (totPages() <= 1) { toast('Minimal harus tersisa 1 halaman', 'warning'); return; }
-    if (!canEdit()) { toast('Tunggu proses halaman sebelumnya selesai, lalu coba lagi.', 'info'); return; }
-    buildModal();
-    lastFocus = document.activeElement;
-    const total = totPages(), cur = curPage();
-    const name = (QuickPdf.docName && QuickPdf.docName()) || ($('edTitle') && $('edTitle').textContent) || 'Dokumen';
-    docBadge.textContent = `${name} • Total ${total} halaman`;
-    quickBtn.textContent = `Hapus halaman ini saja (Hal. ${cur})`;
-    inp.value = ''; running = false; update();
-    modal.hidden = false;
-    setTimeout(() => { try { inp.focus(); } catch (e) {} }, 30);
-  }
-  function closeDelModal() {
-    if (!modal || modal.hidden) return;
-    modal.hidden = true;
-    try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (e) {}
-  }
-  async function run() {
-    if (running) return;
-    const r = update();
-    if (!r.valid || !canEdit()) return;
-    running = true;
-    goBtn.disabled = true; goBtn.textContent = 'Menghapus...';
-    try {
-      closeDelModal();
-      toast(`Menghapus ${r.pages.length} halaman...`, 'info');
-      await QuickPdf.deletePages(r.pages);
-    } finally { running = false; }
-  }
-
-  // ==================== BINDING (sekali saja) ====================
-  function init() {
-    btn = $('edBtnMore');
-    if (!btn || btn.dataset.bound) return;
-    btn.dataset.bound = '1';
-    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); isMenuOpen() ? closeMenu() : openMenu(); });
-    const home = $('edBtnHome');
-    if (home) home.addEventListener('pointerdown', () => { closeMenu(); closeDelModal(); }, true);
-    window.addEventListener('resize', () => { if (isMenuOpen()) closeMenu(); });
-    window.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      if (modal && !modal.hidden) { e.preventDefault(); e.stopImmediatePropagation(); if (!running) closeDelModal(); return; }
-      if (isMenuOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); try { btn.focus(); } catch (x) {} }
-    }, true);
-    window.addEventListener('popstate', () => { closeMenu(); closeDelModal(); }, true);
-  }
-  // Keluar dari Editor: tombol Menu (pointerdown) & tombol Back HP (popstate) menutup menu & modal; layar konfirmasi keluar muncul setelahnya
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.EditorMoreMenu = { open: openMenu, close: closeMenu, items: ITEMS, openDeletePages: openDelModal };
+  window.QuickPdf = { open: openStart, addPage: () => pageOp('add'), addPageEnd: () => pageOp('add', true), deletePage: () => pageOp('del') };
 })();
 </script>
 <!-- ==================== AUTO-RECOVER SESI 2 LAPIS (penahan keluar + pemulihan setelah refresh) — modul terisolasi ==================== -->
@@ -16308,9 +14449,8 @@ function mobileStudyMenuHome() {
   }
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
   const idbGet = k => withTimeout(idb('readonly', st => st.get(k)).catch(() => null), 8000);
-  // guard() dicek tepat saat transaksi dibuat: bila draf sudah dibuang (epoch berubah), put dilewati
-  const idbPut = (k, v, guard) => idb('readwrite', st => (guard && !guard()) ? null : st.put(v, k));
-  const idbDel = k => withTimeout(idb('readwrite', st => st.delete(k)).catch(() => {}), 1500); // anti-hang: tidak pernah menggantung
+  const idbPut = (k, v) => idb('readwrite', st => st.put(v, k));
+  const idbDel = k => idb('readwrite', st => st.delete(k)).catch(() => {});
   // Bersihkan rekaman tab lama (> 3 hari) agar penyimpanan tidak menumpuk
   function sweepOld() {
     const limit = Date.now() - 3 * 864e5;
@@ -16367,8 +14507,6 @@ function mobileStudyMenuHome() {
       isLocal: !!isStandaloneLocalPdf,
       draftHighlights: JSON.parse(JSON.stringify(draftHighlights || [])),
       annDirty: annD,
-      source: isStandaloneLocalPdf ? 'local' : 'rack',
-      lastPage: ed.curPage || 1,
       annWork: annD ? annSerialize(annWork) : null,
       isDirty: editorDirty(),
       pendingSave: !!(isStandaloneLocalPdf && edLocalPendingSave),
@@ -16407,12 +14545,7 @@ function mobileStudyMenuHome() {
 
   // ---------- Checkpoint (debounce 350 ms; biner PDF hanya ditulis saat berganti) ----------
   let timer = 0, booting = false, lastBlobRef = null, lastView = null, chain = Promise.resolve();
-  let epoch = 0, discarding = false; // epoch naik setiap draf dibuang; discarding = true selama Buang & Keluar
-  function metaHasDraft(m) {
-    const E = m && m.editor;
-    return !!(E && ((E.draftHighlights && E.draftHighlights.length) || E.annDirty || E.pendingSave));
-  }
-  function touch() { if (booting || discarding) return; clearTimeout(timer); timer = setTimeout(flush, 350); }
+  function touch() { if (booting) return; clearTimeout(timer); timer = setTimeout(flush, 350); }
   function clearAll() {
     try { sessionStorage.removeItem(SS_META); } catch (e) {}
     lastBlobRef = null;
@@ -16420,25 +14553,21 @@ function mobileStudyMenuHome() {
   }
   function flush() {
     clearTimeout(timer); timer = 0;
-    if (booting || discarding) return;
-    const ep = epoch, live = () => ep === epoch && !discarding;
+    if (booting) return;
     let meta;
     try { meta = buildMeta(); } catch (e) { console.warn('Auto-Recover: potret gagal', e); return; }
     const prevView = lastView;
     lastView = meta.activeView;
     if (meta.activeView === 'home') { if (prevView !== 'home') clearAll(); return; }
     const light = { activeView: meta.activeView, updatedAt: meta.updatedAt, courseId: meta.courseId || null, parentMode: meta.parentMode || null, currentPage: meta.currentPage || meta.idx || 0, fileName: meta.fileName || '' };
-    if (!live()) return;
     try { sessionStorage.setItem(SS_META, JSON.stringify(light)); } catch (e) {}
     let bytesRef = null, nm = '';
     try {
       if (meta.parentMode === 'standalone' && edLocalPdf && edLocalPdf.bytes && edLocalPdf.bytes !== lastBlobRef) { bytesRef = edLocalPdf.bytes; nm = edLocalPdf.name; lastBlobRef = bytesRef; }
     } catch (e) {}
     chain = chain.then(async () => {
-      if (!live()) { if (bytesRef && lastBlobRef === bytesRef) lastBlobRef = null; return; }
-      if (bytesRef) await idbPut(K_BLOB, { name: nm, bytes: bytesRef, savedAt: Date.now() }, live);
-      if (!live()) return;
-      await idbPut(K_META, meta, live);
+      if (bytesRef) await idbPut(K_BLOB, { name: nm, bytes: bytesRef, savedAt: Date.now() });
+      await idbPut(K_META, meta);
     }).catch(err => {
       if (bytesRef && lastBlobRef === bytesRef) lastBlobRef = null; // coba tulis ulang pada checkpoint berikutnya
       console.warn('Auto-Recover: gagal menyimpan sesi', err);
@@ -16463,43 +14592,9 @@ function mobileStudyMenuHome() {
 
   // Lapis 1: peringatan resmi browser saat refresh / tutup tab
   window.addEventListener('beforeunload', e => {
-    if (discarding) return;
     if (!booting) flush();
-    // Ujian Pilihan Ganda tidak ikut: jawaban tersimpan otomatis & #cbt= memulihkannya setelah reload / pull-to-refresh
-    let warn = false;
-    try { const P = splitApi(); warn = !!((P && P.hasCuts && P.hasCuts()) || editorDirty()); } catch (err) { warn = false; }
-    if (warn) { e.preventDefault(); e.returnValue = ''; }
+    if (hasActiveUnsavedWork()) { e.preventDefault(); e.returnValue = ''; }
   });
-
-  // ---------- Buang draf / Simpan berhasil ----------
-  // Buang & Keluar: epoch++ + batalkan timer, lalu hapus draf IndexedDB (await sampai transaksi selesai)
-  async function discard() {
-    epoch++; discarding = true;
-    clearTimeout(timer); timer = 0;
-    lastBlobRef = null;
-    try { sessionStorage.removeItem(SS_META); } catch (e) {}
-    chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
-    await withTimeout(chain, 1500);
-  }
-  function endDiscard() { discarding = false; lastView = null; }
-  // Buang Draf (setelah refresh): hapus draf lalu langsung lepaskan penjaga
-  async function discardStored() {
-    await discard();
-    pending = null; booting = false;
-    endDiscard();
-  }
-  // Bersihkan artefak sesi (Menu bersih / Simpan sukses / Buang Draf): batalkan timer, hapus penanda & potret IndexedDB.
-  // Tidak menulis ulang potret; perubahan berikutnya akan dicatat lagi lewat touch().
-  async function clearSession() {
-    epoch++;
-    clearTimeout(timer); timer = 0;
-    lastBlobRef = null;
-    pending = null; booting = false;
-    try { sessionStorage.removeItem(SS_META); } catch (e) {}
-    chain = chain.then(() => Promise.all([idbDel(K_META), idbDel(K_BLOB)])).catch(() => {});
-    await withTimeout(chain, 1000);
-  }
-  const afterSaved = clearSession;
 
   // ---------- Pemulihan ----------
   function applyEditorAnn(E) {
@@ -16561,6 +14656,7 @@ function mobileStudyMenuHome() {
   function finish(ok) {
     booting = false;
     try { sessionStorage.removeItem(SS_TRY); } catch (e) {}
+    if (ok) { try { showToast('Sesi terakhir otomatis dipulihkan', 'success'); } catch (e) {} }
     lastView = null;
     flush(); // tulis ulang potret sesuai keadaan sekarang (atau bersihkan bila di Beranda)
   }
@@ -16568,8 +14664,7 @@ function mobileStudyMenuHome() {
     return new Promise(res => {
       const t0 = Date.now();
       const iv = setInterval(() => {
-        if (!pending) { clearInterval(iv); res(false); } // sesi dibersihkan (Buang Draf / tanpa draf): berhenti menunggu
-        else if (computeView() === want) { clearInterval(iv); res(true); }
+        if (computeView() === want) { clearInterval(iv); res(true); }
         else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
       }, 300);
     });
@@ -16586,16 +14681,7 @@ function mobileStudyMenuHome() {
         if (!m || !m.editor || m.parentMode !== 'standalone') throw new Error('Data sesi kosong/korup');
         const blob = await idbGet(K_BLOB);
         if (!blob || !blob.bytes) throw new Error('PDF sesi tidak ditemukan');
-        // Opsi B: draf belum disimpan tidak dipulihkan diam-diam
-        const hasDraft = metaHasDraft(m);
-        // Tanpa draf belum disimpan: Editor PDF tidak dibuka ulang sepihak (satu-satunya jalur pemulihan = Opsi B)
-        if (!hasDraft) { await withTimeout(discardStored(), 1500); finish(false); return; }
-        {
-          const ch = await window.edAskDraftChoice({ name: m.editor.fileName || blob.name, ts: m.updatedAt });
-          if (ch === 'discard') { await withTimeout(discardStored(), 1500); try { window.clearEditorUrlHash(); } catch (e) {} finish(false); return; }
-        }
         await restoreStandalone(m, blob);
-        if (hasDraft) { edLocalSig = null; try { updateHighlightDraftControls(); } catch (e) {} } // Simpan tetap menyala (isDirty = true)
         if (pending.activeView === 'split_soal') await restoreSplit(m);
         finish(computeView() === pending.activeView);
       } else {
@@ -16615,8 +14701,6 @@ function mobileStudyMenuHome() {
 
   window.LsRecovery = {
     touch, flush, computeView, hasActiveUnsavedWork,
-    discard, endDiscard, discardStored, afterSaved, clearSession, metaHasDraft,
-    standalonePending: () => isStandaloneView(pending),
     // Dipakai tryRestoreEditorFromSession (Mode Rak) setelah rak termuat
     async rackMeta(courseId) {
       if (!isRackView(pending)) return null;
@@ -16907,13 +14991,7 @@ function mobileStudyMenuHome() {
   if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (!isMobile()) setTyping(false); syncViewport(); });
   try {
     new MutationObserver(() => {
-      // classList.remove() selalu menulis ulang atribut class (walau token tidak ada) -> memicu observer ini lagi.
-      // Tanpa pengecekan, menutup Editor PDF = loop microtask tak berujung (Page Unresponsive). Ubah hanya bila perlu.
-      if (!edOpen()) {
-        if (view.classList.contains('pdf-mobile-typing')) view.classList.remove('pdf-mobile-typing');
-        if (view.style.top) view.style.top = '';
-        if (view.style.height !== '100dvh') view.style.height = '100dvh';
-      }
+      if (!edOpen()) { view.classList.remove('pdf-mobile-typing'); view.style.top = ''; view.style.height = '100dvh'; }
       else syncViewport();
     }).observe(view, { attributes: true, attributeFilter: ['class'] });
   } catch (e) {}
