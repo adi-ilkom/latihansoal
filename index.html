@@ -393,8 +393,8 @@
     .ann-edit .rt-p { margin: 0; padding: 0; min-height: 0; }
     .ann-edit .rt-run, .ann-edit .rt-p { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     .ann-edit .rt-run { line-height: inherit; vertical-align: baseline; }
-    /* Stabilo inline per potongan teks: menempel pada run itu sendiri sehingga selalu ikut ukuran huruf, perataan & wrap (padding vertikal em = 0.1em; tanpa padding horizontal agar lebar teks sama dengan ekspor pdf-lib) */
-    .ann-edit .rt-run[data-hl="1"] { background-color: #ffff00; display: inline; padding: 0.1em 0; border-radius: 0.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    /* Stabilo inline per potongan teks: menempel pada run itu sendiri sehingga selalu ikut ukuran huruf, perataan & wrap (padding 0.1em 0.08em dengan margin negatif senilai: kotak melebar tanpa mengubah lebar teks, sama dengan ekspor pdf-lib) */
+    .ann-edit .rt-run[data-hl="1"] { background-color: #ffff00; display: inline; padding: 0.1em 0.08em; margin: 0 -0.08em; border-radius: 0.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .ann-al { width: 28px; height: 28px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
     .ann-edit[contenteditable="true"] { user-select: text; -webkit-user-select: text; cursor: text; }
     .ann-move { position: absolute; left: -4px; top: -28px; height: 22px; padding: 0 8px; border-radius: 11px; background: #059669; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; line-height: 1; display: none; align-items: center; justify-content: center; touch-action: none; cursor: move; user-select: none; }
@@ -8831,6 +8831,7 @@
       W = SZ.W;
       box.style.left = `${item.x * W}px`;
       box.style.top = `${item.y * SZ.H}px`;
+      edit.setAttribute('data-hl-engine', 'flat-v2');
       edit.style.fontSize = `${annFontPx(item.size, W)}px`; // dasar padding (em); ukuran huruf nyata ada di tiap .rt-run
       edit.style.fontFamily = ANN_FONT_CSS[item.font] || ANN_FONT_CSS.sans;
       edit.style.fontWeight = '400';
@@ -9025,8 +9026,24 @@
       const paras = [];
       let cur = null;
       const start = align => { cur = { align: align || 'left', runs: [], emptyStyle: null, sawBr: false }; paras.push(cur); };
+      const foreignHl = el => { // <mark>, style background(-color), data-hl, bgcolor di dalam/di atas run (sumber non-kanonis)
+        for (let n = el; n && n !== edit && n.nodeType === 1; n = n.parentElement) {
+          if (n.tagName === 'MARK' || n.hasAttribute('bgcolor') || (n.dataset && n.dataset.hl === '1')) return true;
+          const bg = (n.style && (n.style.backgroundColor || n.style.background)) || '';
+          if (bg && !/^(transparent|none)$/i.test(bg.trim()) && !/rgba\([^)]*,\s*0\s*\)$/i.test(bg.trim())) return true;
+        }
+        return false;
+      };
       const styleOf = el => {
         const sp = el && el.closest ? el.closest('.rt-run') : null;
+        if (el && edit.contains(el) && foreignHl(el)) { // ratakan ke 1 run: stabilo asing ikut jadi data-hl pada run yang sama
+          const st0 = sp && edit.contains(sp) ? styleOf0(sp) : rtStyleOf({}, base);
+          st0.hl = true;
+          return st0;
+        }
+        return styleOf0(sp);
+      };
+      const styleOf0 = sp => {
         if (!sp || !edit.contains(sp)) return rtStyleOf({}, base);
         return rtStyleOf({ fontFamily: sp.dataset.font, fontSize: Number(sp.dataset.size) || null, bold: sp.dataset.b === '1', italic: sp.dataset.i === '1', underline: sp.dataset.u === '1', color: sp.dataset.color || null, hl: sp.dataset.hl != null ? sp.dataset.hl === '1' : (sp.dataset.size ? false : null) }, base);
       };
@@ -9388,18 +9405,22 @@
       annRtCaret = { id: item.id, style: st, align: al };
       annLastStyle = rtStyleToLast(st, al);
       annCommit();
-      if (els) { normalizeRichTextSpans(els.edit, item, W); annApplyTextStyle(item, els.box, els.edit, els.bg, W); }
+      if (els) { flattenRichTextRuns(els.edit, item, W, kind); annApplyTextStyle(item, els.box, els.edit, els.bg, W); }
       updateAnnToolbar();
     }
     // Normalisasi terpusat: DOM kotak teks selalu run datar (.rt-run tunggal per potongan, tanpa <mark>/<span> bersarang);
     // font-size, font-family, B/I/U & stabilo (data-hl) hidup di elemen yang sama. Sisa gaya bawaan browser dibuang.
-    function normalizeRichTextSpans(edit, item, W) {
+    function flattenRichTextRuns(edit, item, W, action) {
       if (!edit) return;
-      if (!rtIsCanonical(edit)) rtCanonicalize(edit, item, W || annSizeEl(edit).W);
-      edit.querySelectorAll('mark, font').forEach(n => n.replaceWith(...n.childNodes));
-      edit.querySelectorAll('.rt-run').forEach(sp => { sp.style.backgroundColor = ''; });
-      console.log('[EDITOR-HL] normalized', item && item.id, edit.querySelectorAll('.rt-run[data-hl="1"]').length + ' run hl');
+      edit.setAttribute('data-hl-engine', 'flat-v2');
+      if (!rtIsCanonical(edit) || edit.querySelector('mark, font, [bgcolor], .rt-run [style*="background"], .rt-run .rt-run')) rtCanonicalize(edit, item, W || annSizeEl(edit).W);
+      edit.querySelectorAll('.rt-run').forEach(sp => { sp.style.backgroundColor = ''; sp.style.background = ''; });
+      if (action) {
+        const debugRunSummary = Array.from(edit.querySelectorAll('.rt-run[data-hl="1"]')).map(sp => ({ text: sp.textContent, fontSize: sp.style.fontSize, bgColor: getComputedStyle(sp).backgroundColor, sameSpan: sp.children.length === 0 }));
+        console.log('[EDITOR-HL] flat-v2', { action, runs: debugRunSummary });
+      }
     }
+    const normalizeRichTextSpans = flattenRichTextRuns;
     function annSetAlign(a) { if (RT_ALIGNS.includes(a)) annRtFormat('align', a); }
 
     // Indikator Zona 2 mengikuti posisi kursor + simpan seleksi terakhir (PC & HP)
@@ -10530,7 +10551,7 @@
           const inf = s.inf;
           if (inf.st.hl && segW > 0) { // stabilo per run: ukuran, baseline & lebar dari run itu sendiri (bukan ukuran dasar kotak)
             const cm = ANN_CONTENT_METRICS[inf.st.fontFamily] || ANN_CONTENT_METRICS.sans;
-            page.drawRectangle(annMultiplyOpts({ x, y: baseY - (cm.d + 0.1) * inf.fs, width: segW, height: (cm.a + cm.d + 0.2) * inf.fs }));
+            page.drawRectangle(annMultiplyOpts({ x: x - 0.08 * inf.fs, y: baseY - (cm.d + 0.1) * inf.fs, width: segW + 0.16 * inf.fs, height: (cm.a + cm.d + 0.2) * inf.fs }));
           }
           if (!s.sp) {
             if (inf.ok(s.t)) {
