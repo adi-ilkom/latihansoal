@@ -1,12 +1,14 @@
 {
-  "name": "Latihan Soal — Rak Kisi-Kisi PDF",
-  "short_name": "Latihan Soal",
+  "name": "Latsol",
+  "short_name": "Latsol",
   "description": "Aplikasi rak kisi-kisi PDF, flashcard, latihan soal pilihan ganda, dan editor PDF.",
   "id": "/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "webapp", "url": "https://latihansoal.adiputra.org/manifest.json" }],
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
