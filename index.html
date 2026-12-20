@@ -1635,7 +1635,7 @@
               <span style="white-space:nowrap">Edit PDF</span>
             </button>
             <button onclick="openUploadModal()" class="hd-home-accent inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
-              <span>+ Tambah Mata Kuliah</span>
+              <span>+ Tambah Soal</span>
             </button>
             <button onclick="openSettingsModal()" title="Pengaturan Aplikasi" class="hd-home-sec p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95 border border-slate-700">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1652,7 +1652,7 @@
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
       <div class="flex items-center justify-between mb-5">
         <div>
-          <h2 class="text-lg font-bold text-slate-800">Rak Mata Kuliah Anda</h2>
+          <h2 class="text-lg font-bold text-slate-800">Daftar Soal</h2>
           <p id="courseCountText" class="text-xs text-slate-500">Memuat data dari cloud...</p>
         </div>
         <button id="btnRefreshCourses" onclick="refreshCoursesClick(this)" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-sm transition active:scale-95">
@@ -1683,12 +1683,12 @@
         <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 text-3xl">
           📚
         </div>
-        <h3 class="text-lg font-bold text-slate-800 mb-2">Rak Mata Kuliah Masih Kosong</h3>
+        <h3 class="text-lg font-bold text-slate-800 mb-2">Daftar Soal Masih Kosong</h3>
         <p class="text-sm text-slate-500 leading-relaxed mb-6">
           Unggah pasangan <strong>PDF Soal (Polos)</strong> dan <strong>PDF Kunci (Highlight)</strong>—atau cukup file polosnya lalu beri highlight langsung di sini. Semua progres, trigger, dan catatan otomatis sinkron di HP Anda.
         </p>
         <button onclick="openUploadModal()" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl shadow-md transition active:scale-95">
-          <span>+ Tambah Mata Kuliah Pertama</span>
+          <span>+ Tambah Soal Pertama</span>
         </button>
       </div>
 
@@ -2352,7 +2352,7 @@
     <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden my-auto">
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base">Tambah Mata Kuliah Baru</h3>
+          <h3 class="font-bold text-base">Tambah Soal Baru</h3>
           <p class="text-xs text-slate-400">Seret &amp; lepas file PDF untuk cek halaman otomatis</p>
         </div>
         <button onclick="closeUploadModal(false)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">✕</button>
@@ -2360,7 +2360,7 @@
 
       <div class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Nama Mata Kuliah</label>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Nama Paket Soal</label>
           <input id="inputCourseTitle" type="text" placeholder="Contoh: FSIK4201 Sistem Komunikasi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium" />
         </div>
 
@@ -5657,7 +5657,7 @@
             updated++;
           }
         }
-        showToast(`Berhasil memulihkan ${updated} mata kuliah`, 'success');
+        showToast(`Berhasil memulihkan ${updated} paket soal`, 'success');
         loadCourses(false);
       } catch (err) {
         showToast('Gagal membaca file backup: ' + err.message, 'error');
@@ -5743,7 +5743,7 @@
         coursesList = data || [];
         setCloudStatusBadge(true);
         renderCourseGrid();
-        if (showNotice) showToast('Daftar mata kuliah diperbarui', 'success');
+        if (showNotice) showToast('Daftar paket soal diperbarui', 'success');
 
         if (!hasAttemptedSessionRestore) {
           hasAttemptedSessionRestore = true;
@@ -5794,7 +5794,7 @@
       if (!course) return;
       if (!msCountsForCourse(course)[kind]) {
         const lb = kind === 'hafal' ? 'Hafal' : (kind === 'ragu' ? 'Ragu' : 'Netral');
-        showToast(`Belum ada soal berstatus ${lb} di mata kuliah ini`, 'info');
+        showToast(`Belum ada soal berstatus ${lb} di paket soal ini`, 'info');
         return;
       }
       openCourseStudy(courseId, { startFilter: kind });
@@ -5807,7 +5807,7 @@
       const lb = kind === 'hafal' ? 'Hafal' : (kind === 'ragu' ? 'Ragu' : 'Netral');
       if (!msCountsForCourse(course)[kind]) {
         await openCourseStudy(courseId);
-        showToast(`Belum ada soal berstatus ${lb} di mata kuliah ini`, 'info');
+        showToast(`Belum ada soal berstatus ${lb} di paket soal ini`, 'info');
         return;
       }
       openCourseStudy(courseId, { startFilter: kind });
@@ -5816,7 +5816,7 @@
     function renderCourseGrid() {
       document.getElementById('loadingCourses').classList.add('hidden');
       const countText = document.getElementById('courseCountText');
-      countText.textContent = `${coursesList.length} mata kuliah tersimpan di cloud`;
+      countText.textContent = `${coursesList.length} paket soal tersimpan di cloud`;
 
       if (coursesList.length === 0) {
         document.getElementById('emptyCourses').classList.remove('hidden');
@@ -5855,7 +5855,7 @@
                 <button type="button" onclick="togglePinCourse('${course.id}')" title="${isPinned ? `Disematkan urutan #${currentPinRank} (klik untuk lepas pin)` : 'Sematkan ke posisi teratas'}" class="px-2 py-1 rounded-lg text-xs font-bold transition ${isPinned ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'}">
                   📌${isPinned ? ` #${currentPinRank}` : ''}
                 </button>
-                <button onclick="deleteCourse('${course.id}')" title="Hapus mata kuliah" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <button onclick="deleteCourse('${course.id}')" title="Hapus paket soal" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
@@ -5868,19 +5868,19 @@
               <button type="button" onclick="openCourseTriggerFromDashboard('${course.id}')" class="card-trig-badge px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200/80 text-amber-800 text-xs font-semibold transition cursor-pointer" title="Buka langsung PDF Mode Trigger">
                 ★ ${savedCount} trigger
               </button>
-              <button type="button" onclick="openNotesModal('${course.id}')" class="px-2.5 py-1 rounded-lg ${hasNote ? 'bg-indigo-100 hover:bg-indigo-200 border-indigo-300 text-indigo-800' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200/80 text-indigo-700'} active:scale-95 border text-xs font-semibold transition cursor-pointer" title="Buka catatan mata kuliah">
+              <button type="button" onclick="openNotesModal('${course.id}')" class="px-2.5 py-1 rounded-lg ${hasNote ? 'bg-indigo-100 hover:bg-indigo-200 border-indigo-300 text-indigo-800' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200/80 text-indigo-700'} active:scale-95 border text-xs font-semibold transition cursor-pointer" title="Buka catatan paket soal">
                 📝 Catatan${hasNote ? ' •' : ''}
               </button>
               ${completedCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-bold">✓ Tamat ${completedCount}x</span>` : ''}
             </div>
 
-            <div class="card-ms" role="group" aria-label="Status soal mata kuliah">
+            <div class="card-ms" role="group" aria-label="Status soal paket ini">
               <button type="button" class="card-ms-btn cms-r" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'ragu')"><span class="cms-l">Ragu</span><span class="cms-n">${msc.ragu}</span></button>
               <button type="button" class="card-ms-btn cms-n0" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'netral')"><span class="cms-l">Netral</span><span class="cms-n">${msc.netral}</span></button>
               <button type="button" class="card-ms-btn cms-h" onclick="event.stopPropagation(); openCourseFiltered('${course.id}', 'hafal')"><span class="cms-l">Hafal</span><span class="cms-n">${msc.hafal}</span></button>
             </div>
 
-            <div class="card-ds" role="group" aria-label="Status soal mata kuliah (desktop)">
+            <div class="card-ds" role="group" aria-label="Status soal paket ini (desktop)">
               <button type="button" class="card-ds-btn cds-r" onclick="event.stopPropagation(); openCourseFilteredDesk('${course.id}', 'ragu')"><span class="cds-l">Ragu</span><span class="cds-n">${msc.ragu}</span></button>
               <button type="button" class="card-ds-btn cds-n0" onclick="event.stopPropagation(); openCourseFilteredDesk('${course.id}', 'netral')"><span class="cds-l">Netral</span><span class="cds-n">${msc.netral}</span></button>
               <button type="button" class="card-ds-btn cds-h" onclick="event.stopPropagation(); openCourseFilteredDesk('${course.id}', 'hafal')"><span class="cds-l">Hafal</span><span class="cds-n">${msc.hafal}</span></button>
@@ -5898,7 +5898,7 @@
           </div>
 
           <div class="rk-cardrow">
-            <button type="button" id="btnEdit_${course.id}" onclick="openCourseEdit('${course.id}')" class="rk-cbtn rk-cbtn-edit" title="Edit PDF mata kuliah ini (stabilo, teks, foto)">✏️ Edit PDF</button>
+            <button type="button" id="btnEdit_${course.id}" onclick="openCourseEdit('${course.id}')" class="rk-cbtn rk-cbtn-edit" title="Edit PDF paket soal ini (stabilo, teks, foto)">✏️ Edit PDF</button>
             <button type="button" id="btnDlPdf_${course.id}" onclick="downloadHighlightedPdf('${course.id}')" class="rk-cbtn rk-cbtn-dl" title="Unduh PDF versi highlight siap kirim" aria-label="Unduh PDF versi highlight siap kirim">↓</button>
             <button onclick="openCourseStudy('${course.id}')" class="rk-cbtn rk-cbtn-go">Mulai Latihan →</button>
           </div>
@@ -5939,7 +5939,7 @@
         renderCourseGrid();
 
         if (currentlyPinned) {
-          showToast('Sematkan mata kuliah dilepas', 'info');
+          showToast('Sematkan paket soal dilepas', 'info');
         } else {
           const rank = getSortedCoursesList().findIndex(c => c.id === target.id) + 1;
           showToast(`Disematkan ke urutan #${rank} teratas`, 'success');
@@ -5953,7 +5953,7 @@
       const course = coursesList.find(c => c.id === courseId);
       if (!course) return;
       if (getTriggerCount(course) === 0) {
-        showToast('Belum ada soal yang ditandai trigger (★) di mata kuliah ini', 'warning');
+        showToast('Belum ada soal yang ditandai trigger (★) di paket soal ini', 'warning');
         return;
       }
       openCourseStudy(courseId, { startInTriggerMode: true });
@@ -5964,9 +5964,9 @@
       if (!target) return;
       await showConfirmDialog({
         title: 'Konfirmasi Hapus', icon: '🗑️', tone: 'danger',
-        message: 'Apakah Anda yakin ingin menghapus mata kuliah ini?',
+        message: 'Apakah Anda yakin ingin menghapus paket soal ini?',
         itemName: target.title,
-        warning: 'File PDF, Trigger, Highlight, dan Catatan pada mata kuliah ini akan dihapus permanen dan tidak bisa dikembalikan.',
+        warning: 'File PDF, Trigger, Highlight, dan Catatan pada paket soal ini akan dihapus permanen dan tidak bisa dikembalikan.',
         confirmLabel: 'Ya, Hapus', busyLabel: 'Menghapus...',
         onConfirm: async () => {
           try {
@@ -5978,7 +5978,7 @@
             if (error) throw error;
             try { localStorage.removeItem(getDraftStorageKey(courseId)); } catch (e) {}
             try { localStorage.removeItem(annDraftKey(courseId)); } catch (e) {}
-            showToast('Mata kuliah berhasil dihapus', 'success');
+            showToast('Paket soal berhasil dihapus', 'success');
             loadCourses(false);
           } catch (err) {
             showToast('Gagal menghapus: ' + err.message, 'error');
@@ -6245,7 +6245,7 @@
     async function submitNewCourse() {
       const title = document.getElementById('inputCourseTitle').value.trim();
       if (!title) {
-        showToast('Isi nama mata kuliah terlebih dahulu', 'warning');
+        showToast('Isi nama paket soal terlebih dahulu', 'warning');
         return;
       }
       if (!selectedSoalFile) {
@@ -6299,7 +6299,7 @@
           totalPages = Math.min(soalPageCount, kunciPageCount);
         }
 
-        setProgress(88, 'Menyimpan data mata kuliah...');
+        setProgress(88, 'Menyimpan data paket soal...');
 
         const { error: dbErr } = await coursesTbl().insert([{
           title,
@@ -13695,7 +13695,7 @@ function mobileStudyMenuHome() {
           <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2">${esc(course.title)}</h3>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="togglePinCourse('${course.id}')" title="${pinned ? `Disematkan urutan #${rank} (klik untuk lepas pin)` : 'Sematkan ke posisi teratas'}" class="px-2 py-1 rounded-lg text-xs font-bold transition ${pinned ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'}">📌${pinned ? ` #${rank}` : ''}</button>
-            <button onclick="deleteCourse('${course.id}')" title="Hapus mata kuliah" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+            <button onclick="deleteCourse('${course.id}')" title="Hapus paket soal" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
             </button>
           </div>
@@ -13756,7 +13756,7 @@ function mobileStudyMenuHome() {
     cards.forEach(c => { const ok = shelfFilter === 'all' || c.dataset.kind === shelfFilter; c.style.display = ok ? '' : 'none'; if (ok) shown++; });
     const empty = cards.length && !shown;
     shelfEmpty.classList.toggle('cbt-hidden', !empty);
-    if (empty) shelfEmpty.textContent = shelfFilter === 'cbt' ? 'Belum ada mata kuliah Pilihan Ganda. Tambahkan lewat tombol + Tambah dan pilih mode "Pilihan Ganda (CBT)".' : 'Belum ada mata kuliah Flashcard.';
+    if (empty) shelfEmpty.textContent = shelfFilter === 'cbt' ? 'Belum ada paket soal Pilihan Ganda. Tambahkan lewat tombol + Tambah dan pilih mode "Pilihan Ganda (CBT)".' : 'Belum ada paket soal Flashcard.';
   }
   if (grid) grid.addEventListener('click', e => {
     const o = e.target.closest('[data-cbt-open]'); if (o) { openCbt(o.dataset.cbtOpen); return; }
@@ -13847,7 +13847,7 @@ function mobileStudyMenuHome() {
 
   async function submitCbt() {
     const title = $('inputCourseTitle').value.trim();
-    if (!title) { toast('Isi nama mata kuliah terlebih dahulu', 'warning'); return; }
+    if (!title) { toast('Isi nama paket soal terlebih dahulu', 'warning'); return; }
     if (!selectedSoalFile || !soalPageCount) { toast('Unggah file PDF Soal (Polos) terlebih dahulu', 'warning'); return; }
     const v = upEditor.get();
     const filled = upEditor.filled();
