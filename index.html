@@ -1197,6 +1197,38 @@
     #edBtnSave { padding: 0 12px; font-size: 12px; font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; opacity: 0.55; cursor: not-allowed; transition: background .15s, box-shadow .15s, opacity .15s; }
     #edBtnSave.ed-save-on:not(:disabled) { background: #16a34a; color: #fff; border-color: #4ade80; opacity: 1; cursor: pointer; box-shadow: 0 0 10px rgba(34, 197, 94, 0.65); }
     #edBtnSave.ed-save-on:hover:not(:disabled) { background: #15803d; }
+    /* === PWA-INSTALL-BTN === */
+    #pwaInstallBtn { display: none; box-sizing: border-box; flex-shrink: 0; white-space: nowrap; align-items: center; justify-content: center; gap: 6px; height: 40px; min-width: 40px; padding: 0 12px; border-radius: 12px; background: rgba(6, 44, 48, 0.35); border: 1px solid rgba(255, 255, 255, 0.24); color: #ffffff; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.15s ease, transform 0.15s ease; }
+    #pwaInstallBtn.is-visible { display: inline-flex; }
+    #pwaInstallBtn:hover { background: rgba(6, 44, 48, 0.55); }
+    #pwaInstallBtn:active { transform: scale(0.95); }
+    #pwaInstallBtn:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+    #pwaInstallBtn svg.pwa-ic { width: 16px !important; height: 16px !important; flex: none; }
+    @media (min-width: 800px) {
+      #pwaInstallBtn.is-visible { order: 2; margin-left: auto; }
+      #pwaInstallBtn.is-visible ~ #btnHeaderEditPdf { margin-left: 0; }
+    }
+    @media (max-width: 1023px) { #pwaInstallBtn .pwa-install-label { display: none; } #pwaInstallBtn { padding: 0; width: 40px; } }
+    /* 640-799px: tidak ada celah kosong yang konsisten tanpa menggeser/menimpa elemen lain -> tombol tidak ditampilkan */
+    @media (min-width: 640px) and (max-width: 799px) { #pwaInstallBtn.is-visible { display: none; } }
+    /* HP 390-639px: ikon saja, melayang di celah kosong kanan judul (tidak masuk alur flex, nol pergeseran). <390px tidak ada celah -> disembunyikan */
+    @media (max-width: 767px) { #pwaInstallBtn.is-visible { position: absolute; top: 10px; right: 62px; width: 32px; height: 32px; min-width: 32px; padding: 0 !important; border-radius: 10px; z-index: 2; } }
+    @media (max-width: 389px) { #pwaInstallBtn.is-visible { display: none; } }
+    #pwaIosGuideModal { position: fixed; inset: 0; z-index: 10001; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 23, 0.6); }
+    #pwaIosGuideModal.is-open { display: flex; }
+    #pwaIosGuideModal .pwa-card { position: relative; width: 100%; max-width: 380px; box-sizing: border-box; padding: 20px 18px 16px; border-radius: 16px; background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
+    html.dark-mode #pwaIosGuideModal .pwa-card { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+    #pwaIosGuideModal .pwa-title { margin: 0 28px 10px 0; font-size: 16px; font-weight: 800; }
+    #pwaIosGuideModal ol { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+    #pwaIosGuideModal li { margin-bottom: 6px; }
+    #pwaIosGuideModal .pwa-note { display: none; margin: 0 0 12px; font-size: 12.5px; line-height: 1.45; color: #475569; }
+    html.dark-mode #pwaIosGuideModal .pwa-note { color: #94a3b8; }
+    #pwaIosGuideModal .pwa-note.is-shown { display: block; }
+    #pwaIosGuideModal .pwa-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; opacity: 0.7; }
+    #pwaIosGuideModal .pwa-x:hover { opacity: 1; background: rgba(148, 163, 184, 0.2); }
+    #pwaIosGuideModal .pwa-ok { width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: #4f46e5; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; }
+    #pwaIosGuideModal .pwa-ok:hover { background: #4338ca; }
+    #pwaIosGuideModal button:focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
   </style>
   <script>
     // Background scroll lock: aktif otomatis bila minimal satu modal ([id$="Modal"]) terbuka
@@ -1594,6 +1626,7 @@
           </div>
 
           <div class="flex items-center gap-2">
+            <button type="button" id="pwaInstallBtn" aria-label="Install Aplikasi" title="Install Aplikasi"><svg class="pwa-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg><span class="pwa-install-label">Install</span></button>
             <button id="btnHeaderEditPdf" onclick="edLocalPick()" class="hd-home-sec inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-sm transition" title="Edit PDF dari perangkat (stabilo, teks, foto)">
               <span style="white-space:nowrap">✏️</span>
               <span style="white-space:nowrap">Edit PDF</span>
@@ -16963,6 +16996,65 @@ function mobileStudyMenuHome() {
       return r;
     };
   });
+})();
+</script>
+<div id="pwaIosGuideModal" hidden role="dialog" aria-modal="true" aria-labelledby="pwaIosGuideTitle">
+  <div class="pwa-card">
+    <button type="button" class="pwa-x" aria-label="Tutup">&times;</button>
+    <h3 class="pwa-title" id="pwaIosGuideTitle">Pasang di Layar Utama</h3>
+    <ol>
+      <li>Ketuk ikon <b>Bagikan / Share</b> (kotak dengan panah ke atas).</li>
+      <li>Pilih <b>&ldquo;Tambahkan ke Layar Utama&rdquo;</b> (Add to Home Screen).</li>
+    </ol>
+    <p class="pwa-note">Memakai Chrome/browser lain di iPhone? Buka menu Bagikan di browser ini, lalu pilih Tambahkan ke Layar Utama.</p>
+    <button type="button" class="pwa-ok">Mengerti</button>
+  </div>
+</div>
+<script>
+// === PWA-INSTALL-BTN ===
+(function () {
+  try {
+    var btn = document.getElementById("pwaInstallBtn");
+    var modal = document.getElementById("pwaIosGuideModal");
+    if (!btn || !modal) return;
+    var deferredPrompt = null;
+    var ua = navigator.userAgent || "";
+    function isStandalone() {
+      return !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true);
+    }
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    function show() { if (!isStandalone()) btn.classList.add("is-visible"); }
+    function hide() { btn.classList.remove("is-visible"); }
+    function openGuide() {
+      var note = modal.querySelector(".pwa-note");
+      if (note) note.classList.toggle("is-shown", /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
+      modal.hidden = false; modal.classList.add("is-open");
+      var ok = modal.querySelector(".pwa-ok"); if (ok) ok.focus();
+    }
+    function closeGuide() { modal.classList.remove("is-open"); modal.hidden = true; }
+    if (isIOS) show();
+    window.addEventListener("beforeinstallprompt", function (e) {
+      try { e.preventDefault(); } catch (err) {}
+      deferredPrompt = e; show();
+    });
+    btn.addEventListener("click", function () {
+      if (deferredPrompt) {
+        var dp = deferredPrompt;
+        dp.prompt();
+        Promise.resolve(dp.userChoice).then(function (c) {
+          deferredPrompt = null;
+          if (c && c.outcome === "accepted") hide();
+        }).catch(function () { deferredPrompt = null; });
+      } else if (isIOS) {
+        openGuide();
+      }
+    });
+    window.addEventListener("appinstalled", function () { hide(); closeGuide(); deferredPrompt = null; });
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeGuide(); });
+    var x = modal.querySelector(".pwa-x"); if (x) x.addEventListener("click", closeGuide);
+    var okb = modal.querySelector(".pwa-ok"); if (okb) okb.addEventListener("click", closeGuide);
+    document.addEventListener("keydown", function (e) { if ((e.key === "Escape" || e.key === "Esc") && modal.classList.contains("is-open")) closeGuide(); });
+  } catch (err) {}
 })();
 </script>
 </body>
